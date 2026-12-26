@@ -1409,6 +1409,17 @@ class ItemSupplierService:
             )
         ).scalar_one_or_none()
 
+    def part_number(self, product_id: uuid.UUID, supplier_id: uuid.UUID | None) -> str | None:
+        """What this supplier calls the product, from their active link."""
+
+        return self._session.execute(
+            select(ItemSupplier.supplier_part_number).where(
+                ItemSupplier.product_id == product_id,
+                ItemSupplier.supplier_id == supplier_id,
+                ItemSupplier.is_active.is_(True),
+            )
+        ).scalar_one_or_none()
+
     def active_default(self, product_id: uuid.UUID) -> ItemSupplier | None:
         """The active default row itself, for per-field planning pre-fill."""
 
@@ -1430,6 +1441,7 @@ class ItemSupplierService:
         unit_cost: Decimal | int | str | None = None,
         moq: Decimal | int | str | None = None,
         order_multiple: Decimal | int | str | None = None,
+        supplier_part_number: str | None = None,
         is_default: bool = False,
         is_active: bool = True,
         request_id: str | None = None,
@@ -1461,6 +1473,7 @@ class ItemSupplierService:
             unit_cost=clean_cost,
             moq=clean_moq,
             order_multiple=clean_multiple,
+            supplier_part_number=(supplier_part_number or "").strip() or None,
             is_default=is_default,
             is_active=is_active,
             created_by=actor,
@@ -1496,6 +1509,7 @@ class ItemSupplierService:
         unit_cost: Decimal | int | str | None = None,
         moq: Decimal | int | str | None = None,
         order_multiple: Decimal | int | str | None = None,
+        supplier_part_number: str | None = None,
         is_default: bool | None = None,
         is_active: bool | None = None,
         request_id: str | None = None,
@@ -1512,6 +1526,8 @@ class ItemSupplierService:
             row.moq = self._validate_moq(moq)
         if order_multiple is not None:
             row.order_multiple = self._validate_order_multiple(order_multiple)
+        if supplier_part_number is not None:
+            row.supplier_part_number = supplier_part_number.strip() or None
         if is_active is not None:
             row.is_active = is_active
             if not is_active and row.is_default:
@@ -1629,6 +1645,7 @@ class ItemSupplierService:
             "unit_cost": row.unit_cost,
             "moq": row.moq,
             "order_multiple": row.order_multiple,
+            "supplier_part_number": row.supplier_part_number,
             "is_default": row.is_default,
             "is_active": row.is_active,
             "version": row.version,

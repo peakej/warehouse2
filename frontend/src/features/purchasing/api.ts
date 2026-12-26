@@ -72,6 +72,7 @@ export interface PurchaseOrderLineOut {
   product_id: string;
   product_sku: string;
   product_description: string;
+  supplier_part_number: string | null;
   product_type_code: string;
   uom_id: string;
   uom_code: string;

@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import ConflictError, NotFoundError, PermissionDeniedError, UnprocessableError
 from app.domains.catalog.models import Product, ProductType, Uom
+from app.domains.catalog.service import ItemSupplierService
 from app.domains.charges.calculation import ChargeCalculationService
 from app.domains.charges.document import DocumentChargeService
 from app.domains.charges.models import ChargeDefinition
@@ -605,6 +606,7 @@ class PurchaseOrderService:
             product_id=source_line.product_id,
             product_sku=source_line.product_sku,
             product_description=source_line.product_description,
+            supplier_part_number=self._part_number(order, source_line.product_id),
             product_type_code=source_line.product_type_code,
             uom_id=source_line.uom_id,
             uom_code=source_line.uom_code,
@@ -847,6 +849,9 @@ class PurchaseOrderService:
             self._session.flush()
         else:
             line_rows = old_lines
+            if effective_supplier_id != old_supplier_id:
+                for line in old_lines:
+                    line.supplier_part_number = self._part_number(order, line.product_id)
 
         # Charges: wholesale replacement, or recalculate non-overridden rows.
         if isinstance(charges, _Unset):
@@ -1939,6 +1944,9 @@ class PurchaseOrderService:
             )
         return {**resolved_map, **explicit_map}
 
+    def _part_number(self, order: PurchaseOrder, product_id: uuid.UUID) -> str | None:
+        return ItemSupplierService(self._session).part_number(product_id, order.supplier_id)
+
     def _add_line(
         self, order: PurchaseOrder, line_number: int, item: _PreparedLine
     ) -> PurchaseOrderLine:
@@ -1948,6 +1956,7 @@ class PurchaseOrderService:
             product_id=item.product.id,
             product_sku=item.product.sku,
             product_description=item.product.description,
+            supplier_part_number=self._part_number(order, item.product.id),
             product_type_code=item.product_type_code,
             uom_id=item.product.uom_id,
             uom_code=item.uom.code if item.uom is not None else "",

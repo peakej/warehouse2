@@ -385,6 +385,37 @@ def test_P2I_36_item_supplier_update_and_barcode_validation(
     assert unknown_product.status_code == 404
 
 
+def test_P2I_36_supplier_part_number_is_kept_until_it_is_changed_or_cleared(
+    admin_client: TestClient,
+) -> None:
+    uom = create_uom(admin_client)
+    product = create_product(admin_client, uom_id=uom["id"], sku="SKU-PART-NO")
+    supplier = create_supplier(admin_client, code="SUP-PART-NO")
+    url = f"/api/v1/products/{product['id']}/suppliers"
+
+    def saved(body: dict[str, object], version: int) -> str | None:
+        response = admin_client.patch(
+            f"{url}/{link['id']}",
+            json=body,
+            headers={**idempotency_headers(), "If-Match": f'"{version}"'},
+        )
+        assert response.status_code == 200, response.text
+        value: str | None = response.json()["supplier_part_number"]
+        return value
+
+    created = admin_client.post(
+        url,
+        json={"supplier_id": supplier["id"], "supplier_part_number": " ZB-100 "},
+        headers=idempotency_headers(),
+    )
+    assert created.status_code == 201, created.text
+    link = created.json()
+    assert link["supplier_part_number"] == "ZB-100"
+    assert saved({"moq": "2"}, 1) == "ZB-100"
+    assert saved({"supplier_part_number": "ZB-200"}, 2) == "ZB-200"
+    assert saved({"supplier_part_number": ""}, 3) is None
+
+
 def test_product_partial_patch_description_only(admin_client: TestClient) -> None:
     """Partial PATCH audit: a description-only body updates just that field."""
     uom = create_uom(admin_client)

@@ -348,6 +348,7 @@ export function ProductFormPage({
       unitCost: "",
       moq: "",
       orderMultiple: "",
+      supplierPartNumber: "",
       isDefault: false,
     },
   });
@@ -629,6 +630,7 @@ export function ProductFormPage({
         unit_cost: values.unitCost.trim() || null,
         moq: values.moq.trim() || null,
         order_multiple: values.orderMultiple.trim() || null,
+        supplier_part_number: values.supplierPartNumber,
         is_default: values.isDefault,
       };
       if (editingItemSupplierId) {
@@ -666,6 +668,7 @@ export function ProductFormPage({
         unitCost: "",
         moq: "",
         orderMultiple: "",
+        supplierPartNumber: "",
         isDefault: false,
       });
       setItemSupplierError(null);
@@ -1005,6 +1008,11 @@ export function ProductFormPage({
       },
     },
     {
+      key: "partNumber",
+      header: "THEIR PART NUMBER",
+      render: (row) => row.supplier_part_number ?? "—",
+    },
+    {
       key: "leadTime",
       header: "LEAD (DAYS)",
       numeric: true,
@@ -1058,6 +1066,7 @@ export function ProductFormPage({
                 setEditingItemSupplierVersion(row.version);
                 resetItemSupplier({
                   supplierId: row.supplier_id,
+                  supplierPartNumber: row.supplier_part_number ?? "",
                   leadTimeDays:
                     row.lead_time_days === null ? "" : String(row.lead_time_days),
                   unitCost: row.unit_cost ?? "",
@@ -2138,7 +2147,7 @@ export function ProductFormPage({
                     columns={itemSupplierColumns}
                     rows={itemSuppliersQuery.data?.data ?? []}
                     getRowKey={(row) => row.id}
-                    caption="Suppliers linked to this product, with lead time, unit cost, minimum order quantity, order multiple and default flag."
+                    caption="Suppliers linked to this product, with their part number, lead time, unit cost, minimum order quantity, order multiple and default flag."
                     emptyTitle="NO SUPPLIER LINKS"
                     emptyMessage="LINK A SUPPLIER TO RECORD LEAD TIME AND COST."
                   />
@@ -2170,6 +2179,20 @@ export function ProductFormPage({
                           browseLabel="Browse suppliers"
                           testId="item-supplier-display"
                         />
+                        <Field
+                          label="SUPPLIER PART NUMBER"
+                          htmlFor="item-supplier-part-number"
+                          hint="OPTIONAL · PRINTED ON PURCHASE ORDERS TO THIS SUPPLIER"
+                          error={itemSupplierErrors.supplierPartNumber?.message}
+                        >
+                          <Input
+                            id="item-supplier-part-number"
+                            maxLength={60}
+                            autoComplete="off"
+                            disabled={saveItemSupplier.isPending}
+                            {...registerItemSupplier("supplierPartNumber")}
+                          />
+                        </Field>
                         <Field
                           label="LEAD TIME (DAYS)"
                           htmlFor="item-supplier-lead"
@@ -2272,6 +2295,7 @@ export function ProductFormPage({
                                 unitCost: "",
                                 moq: "",
                                 orderMultiple: "",
+                                supplierPartNumber: "",
                                 isDefault: false,
                               });
                             }}

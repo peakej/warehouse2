@@ -787,6 +787,47 @@ def test_P2P_07_snapshots_survive_master_edits(admin_client: TestClient) -> None
 # ---------------------------------------------------------------------------
 
 
+def test_P2I_36_line_keeps_the_part_number_of_the_orders_supplier(
+    admin_client: TestClient,
+) -> None:
+    w = world(admin_client)
+    url = f"/api/v1/products/{w['product']['id']}/suppliers"
+    other = make_supplier(admin_client, code="SUP-PART-2")
+
+    def name_part(supplier_id: str, part_number: str) -> dict[str, Any]:
+        response = admin_client.post(
+            url,
+            json={"supplier_id": supplier_id, "supplier_part_number": part_number},
+            headers=idempotency_headers(),
+        )
+        assert response.status_code == 201, response.text
+        body: dict[str, Any] = response.json()
+        return body
+
+    def part_number(order: dict[str, Any]) -> str | None:
+        value: str | None = order["lines"][0]["supplier_part_number"]
+        return value
+
+    unnamed = standard_po(admin_client, w)
+    assert part_number(unnamed) is None
+    first = name_part(w["supplier"]["id"], "ZB-100")
+    name_part(other["id"], "OTHER-1")
+    order = standard_po(admin_client, w)
+    assert part_number(order) == "ZB-100"
+
+    # A later change to the link does not rewrite the order.
+    changed = admin_client.patch(
+        f"{url}/{first['id']}",
+        json={"supplier_part_number": "ZB-200"},
+        headers=idempotency_headers() | {"If-Match": '"1"'},
+    )
+    assert changed.status_code == 200, changed.text
+    assert part_number(get_po(admin_client, order["id"])) == "ZB-100"
+    # Another supplier has another number for the same product.
+    moved = patch_ok(admin_client, order["id"], {"supplier_id": other["id"]})
+    assert part_number(moved) == "OTHER-1"
+
+
 def test_P2P_08_totals_recomputed_client_totals_rejected(admin_client: TestClient) -> None:
     w = world(admin_client)
     # Client totals are forbidden on create and on PATCH.

@@ -445,6 +445,7 @@ async function mockProductAmendments(
           unit_cost: body.unit_cost ?? null,
           moq: body.moq ?? null,
           order_multiple: body.order_multiple ?? null,
+          supplier_part_number: body.supplier_part_number || null,
           is_default: body.is_default ?? false,
           is_active: true,
         };
@@ -749,6 +750,7 @@ test("item supplier default toggle posts is_default with a decimal-string cost",
     "SUP-001 · Acme Bearings Ltd",
   );
   await page.locator("#item-supplier-cost").fill("4.5000");
+  await page.locator("#item-supplier-part-number").fill("ZB-100");
   await page.locator("#item-supplier-default").check();
   await page.getByRole("button", { name: "[ ADD SUPPLIER ]" }).click();
 
@@ -756,10 +758,12 @@ test("item supplier default toggle posts is_default with a decimal-string cost",
   expect(capture.itemSupplierPostBody).toMatchObject({
     supplier_id: SUPPLIER_ID,
     unit_cost: "4.5000",
+    supplier_part_number: "ZB-100",
     is_default: true,
   });
   expect(typeof capture.itemSupplierPostBody?.unit_cost).toBe("string");
   await expect(page.getByText("[ DEFAULT ]").first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "ZB-100" })).toBeVisible();
 });
 
 test("location type select is saved on create", async ({ page }) => {

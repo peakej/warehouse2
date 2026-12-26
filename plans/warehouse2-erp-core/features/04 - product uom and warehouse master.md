@@ -19,7 +19,7 @@
 - **Amendment (post-build).** Product: `vat_code_id` FK to ledger VatCode (nullable; code only, never a rate — R2R-85).
 - **Amendment (post-build).** Product: `expiry_tracked` bool (requires `lot_tracked`; P2I-29).
 - **Amendment (post-build).** New `product_barcode` table (`product_id`, unique `barcode`, nullable `uom_id`, `is_primary`) with endpoint/lookup and product-form sub-list (P2I-37).
-- **Amendment (post-build).** New `item_supplier` table (`product_id`, `supplier_id`, optional `lead_time_days`/`unit_cost`/`moq`/`order_multiple`, `is_default`; unique per pair, ≤ 1 default) with product-form sub-grid; `default_supplier_id` derived from the default row (P2I-36).
+- **Amendment (post-build).** New `item_supplier` table (`product_id`, `supplier_id`, optional `lead_time_days`/`unit_cost`/`moq`/`order_multiple`/`supplier_part_number`, `is_default`; unique per pair, ≤ 1 default) with product-form sub-grid; `default_supplier_id` derived from the default row (P2I-36).
 - **Amendment (post-build).** Warehouse: `address` text field (X-33).
 - **Amendment (post-build).** Location: `location_type` ∈ {STANDARD, BULK, PICKING, STAGING, DAMAGED, QC_HOLD, IN_TRANSIT} (P2I-40); `is_virtual` becomes derived from type (virtual types excluded from sellable stock).
 - **Amendment (post-build).** ProductWarehouse: `allow_negative_stock` bool default false (P2I-38; DEC-22 gate for feature 07 unchanged) and `default_location_id` FK validated same-warehouse (P2I-39). Planning values (reorder/safety/MOQ/multiple/`planning_method` per P2I-03) land on this row via feature 18.

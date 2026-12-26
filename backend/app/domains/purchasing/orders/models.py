@@ -239,6 +239,8 @@ class PurchaseOrderLine(Base, DimensionedLineMixin, TimestampMixin):
     )
     product_sku: Mapped[str] = mapped_column(String(40), nullable=False)
     product_description: Mapped[str] = mapped_column(String(200), nullable=False)
+    # The supplier's own part number when the line was last saved (P2I-36).
+    supplier_part_number: Mapped[str | None] = mapped_column(String(60), nullable=True)
     product_type_code: Mapped[str] = mapped_column(String(20), nullable=False)
     uom_id: Mapped[uuid.UUID] = mapped_column(
         PgUUID(as_uuid=True),

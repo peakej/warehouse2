@@ -399,6 +399,10 @@ export const itemSupplierSchema = z.object({
   unitCost: optionalDecimal("UNIT COST"),
   moq: optionalDecimal("MOQ"),
   orderMultiple: optionalPositiveDecimal("ORDER MULTIPLE"),
+  supplierPartNumber: z
+    .string()
+    .trim()
+    .max(60, "SUPPLIER PART NUMBER MUST BE 60 CHARACTERS OR FEWER."),
   isDefault: z.boolean(),
 });
 

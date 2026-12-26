@@ -1281,6 +1281,13 @@ class DocumentDesignService:
         wording = built_in_text()["printed.purchase-order-terms"]
         return wording.replace("{location}", profile.purchase_terms_location)
 
+    @staticmethod
+    def _with_part_number(description: str, part_number: str | None) -> str:
+        if not part_number:
+            return description
+        wording = built_in_text()["printed.purchase-order-part-number"]
+        return f"{description}\n{wording.replace('{part_number}', part_number)}"
+
     def po_data(self, po_id: uuid.UUID) -> tuple[dict[str, Any], PurchaseOrder]:
         order = self._session.get(PurchaseOrder, po_id)
         if order is None:
@@ -1339,6 +1346,10 @@ class DocumentDesignService:
                 "line_number": Decimal(line.line_number),
                 "product_sku": line.product_sku,
                 "product_description": line.product_description,
+                "supplier_part_number": line.supplier_part_number,
+                "description_and_part_number": self._with_part_number(
+                    line.product_description, line.supplier_part_number
+                ),
                 "quantity": line.quantity,
                 "uom_code": line.uom_code,
                 "unit_cost": line.unit_cost,
@@ -1701,6 +1712,12 @@ class DocumentDesignService:
                     "product_sku": "EXAMPLE-SKU-WITH-A-VERY-LONG-CODE-001",
                     "product_description": "Example product with a deliberately long description "
                     "for layout testing purposes",
+                    "supplier_part_number": "EXAMPLE-PART-001",
+                    "description_and_part_number": self._with_part_number(
+                        "Example product with a deliberately long description "
+                        "for layout testing purposes",
+                        "EXAMPLE-PART-001",
+                    ),
                     "quantity": Decimal("1234.500"),
                     "uom_code": "EA",
                     "unit_cost": Decimal("1234.5600"),

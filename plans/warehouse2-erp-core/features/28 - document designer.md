@@ -249,6 +249,9 @@ sales-order data with the acknowledgement PDF follow-up.
       of each charge. A page number is level with the text beside it (DOC-45).
       Migration `20261226_0059` adds the profile fields and updates unedited
       defaults.
+- [x] The default purchase order prints the supplier's own part number under
+      the description when the line has one (DOC-46). Migration
+      `20261226_0061` updates an unedited default.
 - [x] Tables print with a shaded header and light row lines, and the grand
       total on a shaded bar, in the PDF and on the print page.
 - [x] Design actions require `documents:design:edit`; a purchase-order
