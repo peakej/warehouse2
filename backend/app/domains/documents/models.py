@@ -136,6 +136,21 @@ class CompanyDocumentProfile(Base, TimestampMixin):
         ForeignKey("document_logo.id", ondelete="RESTRICT", name="fk_cdp_logo_id_document_logo"),
         nullable=True,
     )
+    # Printed on purchase orders: where invoices go and where the terms are.
+    accounts_payable_email: Mapped[str] = mapped_column(
+        String(255), nullable=False, default="", server_default=text("''")
+    )
+    purchase_terms_location: Mapped[str] = mapped_column(
+        String(300), nullable=False, default="", server_default=text("''")
+    )
+    # Printed on sales invoices: the company's own credit terms, and any other
+    # way to pay (IBAN, payment link) below the bank details.
+    invoice_terms: Mapped[str] = mapped_column(
+        String(500), nullable=False, default="", server_default=text("''")
+    )
+    payment_note: Mapped[str] = mapped_column(
+        String(300), nullable=False, default="", server_default=text("''")
+    )
     # The one company bank account whose details print on sales invoices.
     invoice_bank_account_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),

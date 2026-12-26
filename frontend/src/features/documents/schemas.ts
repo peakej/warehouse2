@@ -263,6 +263,10 @@ export interface CompanyProfileOut {
   vat_registration_number: string;
   phone: string;
   email: string;
+  accounts_payable_email: string;
+  purchase_terms_location: string;
+  invoice_terms: string;
+  payment_note: string;
   invoice_bank_account_id: string | null;
   logo_id: string | null;
   has_logo: boolean;
@@ -288,6 +292,10 @@ export interface CompanyProfileUpdateInput {
   vat_registration_number?: string;
   phone?: string;
   email?: string;
+  accounts_payable_email?: string;
+  purchase_terms_location?: string;
+  invoice_terms?: string;
+  payment_note?: string;
   invoice_bank_account_id?: string | null;
 }
 

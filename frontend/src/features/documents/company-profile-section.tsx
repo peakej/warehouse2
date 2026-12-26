@@ -6,6 +6,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { bankAccountsQueryOptions } from "@/features/banking/queries";
 import { apiErrorMessage, companyLogoUrl, updateCompanyProfile, uploadCompanyLogo } from "./api";
@@ -24,9 +25,15 @@ const TEXT_FIELDS = [
   { key: "vat_registration_number", label: "VAT REGISTRATION NUMBER", id: "company-profile-vat" },
   { key: "phone", label: "PHONE", id: "company-profile-phone" },
   { key: "email", label: "EMAIL", id: "company-profile-email" },
+  { key: "accounts_payable_email", label: "EMAIL FOR SUPPLIER INVOICES", id: "company-profile-accounts-email" },
+  { key: "purchase_terms_location", label: "WHERE TO FIND YOUR PURCHASE TERMS (E.G. WEB ADDRESS)", id: "company-profile-purchase-terms" },
 ] as const;
 
-type ProfileFieldKey = (typeof TEXT_FIELDS)[number]["key"] | "country_code";
+type ProfileFieldKey =
+  | (typeof TEXT_FIELDS)[number]["key"]
+  | "country_code"
+  | "invoice_terms"
+  | "payment_note";
 type ProfileValues = Record<ProfileFieldKey, string>;
 
 const EMPTY_VALUES: ProfileValues = {
@@ -43,6 +50,10 @@ const EMPTY_VALUES: ProfileValues = {
   vat_registration_number: "",
   phone: "",
   email: "",
+  accounts_payable_email: "",
+  purchase_terms_location: "",
+  invoice_terms: "",
+  payment_note: "",
 };
 
 /**
@@ -127,6 +138,10 @@ export function CompanyProfileSection({
       vat_registration_number: valueFor("vat_registration_number"),
       phone: valueFor("phone"),
       email: valueFor("email"),
+      accounts_payable_email: valueFor("accounts_payable_email"),
+      purchase_terms_location: valueFor("purchase_terms_location"),
+      invoice_terms: valueFor("invoice_terms"),
+      ...(overrides.payment_note === undefined ? {} : { payment_note: overrides.payment_note }),
       ...(bankAccountOverride === null
         ? {}
         : { invoice_bank_account_id: bankAccountOverride || null }),
@@ -186,6 +201,40 @@ export function CompanyProfileSection({
                   }
                 />
               </Field>
+              <Field
+                label="TERMS PRINTED ON INVOICES"
+                htmlFor="company-profile-invoice-terms"
+                hint="E.G. LATE PAYMENT INTEREST AND WHEN GOODS BECOME THE CUSTOMER'S. LEAVE BLANK TO PRINT NOTHING"
+              >
+                <Textarea
+                  id="company-profile-invoice-terms"
+                  aria-label="TERMS PRINTED ON INVOICES"
+                  maxLength={500}
+                  rows={3}
+                  value={valueFor("invoice_terms")}
+                  onChange={(event) =>
+                    setOverrides((current) => ({ ...current, invoice_terms: event.target.value }))
+                  }
+                />
+              </Field>
+              {canChooseBankAccount ? (
+                <Field
+                  label="OTHER WAYS TO PAY"
+                  htmlFor="company-profile-payment-note"
+                  hint="PRINTS BELOW THE BANK DETAILS, E.G. IBAN AND SWIFT OR A PAYMENT LINK"
+                >
+                  <Textarea
+                    id="company-profile-payment-note"
+                    aria-label="OTHER WAYS TO PAY"
+                    maxLength={300}
+                    rows={3}
+                    value={valueFor("payment_note")}
+                    onChange={(event) =>
+                      setOverrides((current) => ({ ...current, payment_note: event.target.value }))
+                    }
+                  />
+                </Field>
+              ) : null}
               {canChooseBankAccount ? (
                 <Field
                   label="BANK ACCOUNT ON INVOICES"

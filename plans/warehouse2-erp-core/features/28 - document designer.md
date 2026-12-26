@@ -240,6 +240,15 @@ sales-order data with the acknowledgement PDF follow-up.
       number print on invoices; none chosen prints none (DOC-40). Account
       numbers stay encrypted and masked elsewhere (ADR-0047), so choosing the
       account needs `accounting:bank:reveal` (DOC-41).
+- [x] The default purchase order names the buyer, who confirmed it and when,
+      where to send the invoice, and where the purchase terms are (DOC-43).
+- [x] The default invoice prints the customer's VAT number, other ways to pay
+      and the company's own invoice terms, each only when filled in. Changing
+      other ways to pay needs `accounting:bank:reveal` (DOC-44).
+- [x] The three order documents print one net and one VAT total, and the gross
+      of each charge. A page number is level with the text beside it (DOC-45).
+      Migration `20261226_0059` adds the profile fields and updates unedited
+      defaults.
 - [x] Tables print with a shaded header and light row lines, and the grand
       total on a shaded bar, in the PDF and on the print page.
 - [x] Design actions require `documents:design:edit`; a purchase-order

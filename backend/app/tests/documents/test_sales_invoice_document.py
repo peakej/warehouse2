@@ -1,4 +1,4 @@
-"""Sales invoice documents (feature 28: DOC-39 to DOC-42).
+"""Sales invoice documents (feature 28: DOC-39 to DOC-45).
 
 Real invoice data in the shared design, the chosen company bank account, who may
 choose it, and which invoices can be printed.
@@ -6,18 +6,21 @@ choose it, and which invoices can be printed.
 
 from __future__ import annotations
 
+import re
 import uuid
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
 
+from app.domains.documents.render_pdf import render_pdf
 from app.domains.finance.banking.models import BankAccount
 from app.domains.platform.models import AuditEvent
 from app.tests.documents.test_documents import (
     PASSWORD,
+    _pdf_content_stream,
     create_template,
     default_template,
     find_blocks,
@@ -209,3 +212,100 @@ def test_DOC_42_only_a_live_invoice_prints_and_the_customer_template_applies(
     sign_in(admin_client, platform_engine, "buyer42", PASSWORD)
     assert admin_client.post(pdf_url(invoice["id"])).status_code == 403
     assert attachment_count(doc_session) == 1
+
+
+def test_DOC_44_invoice_prints_its_terms_customer_vat_number_and_other_ways_to_pay(
+    admin_client: TestClient,
+    doc_session: Session,
+    platform_engine: Engine,
+    invoice: dict[str, Any],
+) -> None:
+    template = default_template(admin_client, DOCUMENT_TYPE)
+    names = ("customer_vat_number", "payment_note", "invoice_terms")
+
+    def printed() -> dict[str, str]:
+        sections = preview(admin_client, template["id"], invoice["id"]).json()["sections"]
+        blocks = [
+            inner
+            for section in ("pre_grid", "document_footer")
+            for block in sections[section]
+            for inner in (block.get("blocks") or [block])
+        ]
+        return {
+            block["field"]: block["value"]
+            for block in blocks
+            if block.get("field") in names and block.get("visible", True)
+        }
+
+    # Nothing is promised or claimed until the company has written it.
+    assert printed() == {}
+    with platform_engine.begin() as connection:
+        connection.execute(
+            text("UPDATE customer SET vat_registration_number = 'GB 999 9999 73' WHERE id = :id"),
+            {"id": invoice["customer_id"]},
+        )
+    set_profile(
+        admin_client, invoice_terms="Payment within 30 days.", payment_note="Pay at example.com/pay"
+    )
+    assert printed() == {
+        "customer_vat_number": "GB 999 9999 73",
+        "payment_note": "Pay at example.com/pay",
+        "invoice_terms": "Payment within 30 days.",
+    }
+
+    # Changing where customers pay needs the same permission as the bank account.
+    create_user(
+        doc_session,
+        login="designer44",
+        password=PASSWORD,
+        permission_codes=["documents:design:edit"],
+    )
+    sign_in(admin_client, platform_engine, "designer44", PASSWORD)
+    etag = admin_client.get(PROFILE_URL).headers["etag"]
+    refused = admin_client.patch(
+        PROFILE_URL,
+        json={"payment_note": "Pay at example.com/other"},
+        headers=idempotency_headers() | {"If-Match": etag},
+    )
+    assert refused.status_code == 403, refused.text
+    set_profile(
+        admin_client, invoice_terms="Payment within 14 days.", payment_note="Pay at example.com/pay"
+    )
+
+
+def _text_heights(pdf: bytes) -> list[tuple[str, float]]:
+    """Each printed text with the height of its baseline above the page's foot."""
+    found: list[tuple[str, float]] = []
+    height, saved = 0.0, []
+    pattern = (
+        rb"(?m)^(?:(q)|(Q)|1 0 0 1 \S+ (\S+) cm|"
+        rb"BT 1 0 0 1 \S+ (\S+) Tm.*?\((.*?)\) Tj.*)$"
+    )
+    for save, restore, move, line, words in re.findall(pattern, _pdf_content_stream(pdf)):
+        if save:
+            saved.append(height)
+        elif restore:
+            height = saved.pop()
+        elif move:
+            height += float(move)
+        else:
+            found.append((words.decode(), height + float(line)))
+    return found
+
+
+def test_DOC_45_page_number_is_level_with_the_document_number() -> None:
+    def block(field: str, value: str, align: str) -> dict[str, Any]:
+        shown = {"kind": "field", "field": field, "value": value, "align": align}
+        return shown | {"width_pct": 50, "size_pt": 8}
+
+    footer = [block("document_number", "SI-1", "left"), block("page_number", "", "right")]
+    body = [
+        block("reference", "A", "left"),
+        {"kind": "page_break"},
+        block("reference", "B", "left"),
+    ]
+    printed = _text_heights(render_pdf({"sections": {"grid": body, "page_footer": footer}}, None))
+    numbers = [height for words, height in printed if words == "SI-1"]
+    pages = [height for words, height in printed if words in ("Page 1 of 2", "Page 2 of 2")]
+    assert len(numbers) == 2
+    assert pages == pytest.approx(numbers, abs=0.01)

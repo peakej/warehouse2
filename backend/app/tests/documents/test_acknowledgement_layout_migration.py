@@ -1,4 +1,4 @@
-"""Default template migrations: 0055 to 0057 (DOC-32) and 0058 (DOC-39)."""
+"""Default template migrations: 0055 to 0057 (DOC-32), 0058 (DOC-39) and 0059 (DOC-43)."""
 
 from __future__ import annotations
 
@@ -49,9 +49,6 @@ def test_DOC_32_layout_migration_keeps_an_edited_template(
         command.downgrade(config, "base")
         command.upgrade(config, revision)
         upgraded = _layouts(engine)
-        if revision == _REVISIONS[-1]:
-            # From an empty database the default is the application's layout.
-            assert upgraded[seed_id] == _SEED.layout
 
         # Down one step: only the documents this revision changed go back.
         command.downgrade(config, "-1")
@@ -83,7 +80,7 @@ def test_DOC_32_layout_migration_keeps_an_edited_template(
             get_settings.cache_clear()
 
 
-def test_DOC_39_invoice_migration_seeds_the_application_layout(
+def test_DOC_39_invoice_migration_seeds_one_template(
     test_database_url: str, platform_engine: Engine
 ) -> None:
     from app.core.config import get_settings
@@ -99,11 +96,52 @@ def test_DOC_39_invoice_migration_seeds_the_application_layout(
         command.downgrade(config, "base")
         command.upgrade(config, "20261226_0058")
         upgraded = _layouts(engine)
-        assert upgraded[str(seed.id)] == seed.layout
+        assert upgraded[str(seed.id)]
         command.downgrade(config, "-1")
         assert _layouts(engine) == {k: v for k, v in upgraded.items() if k != str(seed.id)}
         command.upgrade(config, "20261226_0058")
         assert _layouts(engine) == upgraded
+    finally:
+        try:
+            command.downgrade(config, "base")
+            command.upgrade(config, "head")
+        finally:
+            engine.dispose()
+            os.environ["WAREHOUSE2_DATABASE_URL"] = dummy_url
+            get_settings.cache_clear()
+
+
+def test_DOC_43_order_document_details_migration_keeps_an_edited_template(
+    test_database_url: str, platform_engine: Engine
+) -> None:
+    from app.core.config import get_settings
+
+    _ = platform_engine
+    config = _alembic_config()
+    dummy_url = os.environ["WAREHOUSE2_DATABASE_URL"]
+    os.environ["WAREHOUSE2_DATABASE_URL"] = test_database_url
+    get_settings.cache_clear()
+    engine = create_engine(test_database_url)
+    types = {"purchase_order", "sales_order_acknowledgement", "sales_invoice"}
+    changed = {str(s.id): s.layout for s in SEED_TEMPLATES if s.document_type in types}
+    try:
+        command.downgrade(config, "base")
+        command.upgrade(config, "20261226_0059")
+        upgraded = _layouts(engine)
+        # From an empty database the defaults are the application's layouts.
+        assert {k: upgraded[k] for k in changed} == changed
+        command.downgrade(config, "-1")
+        previous = _layouts(engine)
+        assert {k for k in previous if previous[k] != upgraded[k]} == set(changed)
+        edited = json.loads(json.dumps(previous[_PURCHASE_ORDER_ID]))
+        edited["sections"]["document_footer"] = []
+        with engine.begin() as connection:
+            connection.execute(
+                text("UPDATE document_template SET layout = CAST(:layout AS jsonb) WHERE id = :id"),
+                {"layout": json.dumps(edited), "id": _PURCHASE_ORDER_ID},
+            )
+        command.upgrade(config, "20261226_0059")
+        assert _layouts(engine)[_PURCHASE_ORDER_ID] == edited
     finally:
         try:
             command.downgrade(config, "base")
