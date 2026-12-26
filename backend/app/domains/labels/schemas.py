@@ -100,5 +100,5 @@ class TranslationImportOut(BaseModel):
     """False for a check, which saves nothing."""
     counts: dict[TranslationOutcome, int]
     entries: list[TranslationEntryOut]
-    """Entries worth reading, problems first. Unchanged and blank ones are only counted."""
+    """Entries worth reading, problems first. Unchanged and most blank ones are only counted."""
     entries_total: int
