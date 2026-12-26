@@ -1340,6 +1340,9 @@ class DocumentDesignService:
             "warehouse_address": _address_text(warehouse.address)
             if warehouse is not None
             else None,
+            "goods_in_instructions": warehouse.goods_in_instructions
+            if warehouse is not None
+            else None,
         }
         lines = [
             {
@@ -1676,6 +1679,7 @@ class DocumentDesignService:
                 **company,
                 **self._printed_text(profile),
                 "warehouse_address": "Example Distribution Park\nExampleton\nEX1 3AA",
+                "goods_in_instructions": "Example instructions for deliveries to this warehouse",
                 "document_number": "PO-20261211-042",
                 "order_date": sample_date,
                 "reference": "REF-EXAMPLE-LONG-REFERENCE-001",

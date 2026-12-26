@@ -19939,6 +19939,8 @@ export interface components {
             name: string;
             /** Address */
             address?: string | null;
+            /** Goods In Instructions */
+            goods_in_instructions?: string | null;
             /**
              * Is Active
              * @default true
@@ -19961,6 +19963,8 @@ export interface components {
             name: string;
             /** Address */
             address: string | null;
+            /** Goods In Instructions */
+            goods_in_instructions: string | null;
             /** Is Active */
             is_active: boolean;
             /** Version */
@@ -19991,6 +19995,8 @@ export interface components {
             name?: string | null;
             /** Address */
             address?: string | null;
+            /** Goods In Instructions */
+            goods_in_instructions?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };

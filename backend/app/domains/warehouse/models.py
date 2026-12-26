@@ -59,11 +59,18 @@ class Warehouse(Base, MasterDataMixin):
     code: Mapped[str] = mapped_column(String(30), nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # What suppliers must do when delivering here; printed on purchase orders.
+    goods_in_instructions: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
     __table_args__ = master_data_table_args(
         UniqueConstraint("code", name="uq_warehouse_code"),
         CheckConstraint("length(btrim(code)) BETWEEN 1 AND 30", name="code_present"),
         CheckConstraint("length(btrim(name)) BETWEEN 1 AND 100", name="name_present"),
+        CheckConstraint(
+            "goods_in_instructions IS NULL "
+            "OR length(btrim(goods_in_instructions)) BETWEEN 1 AND 500",
+            name="goods_in_instructions_present",
+        ),
     )
 
 

@@ -278,6 +278,10 @@ export const warehouseSchema = z.object({
     .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
   // Amendment: optional postal address text (X-33).
   address: z.string().trim().max(1000, "ADDRESS MUST BE 1000 CHARACTERS OR FEWER."),
+  goodsInInstructions: z
+    .string()
+    .trim()
+    .max(500, "GOODS-IN INSTRUCTIONS MUST BE 500 CHARACTERS OR FEWER."),
   isActive: z.boolean(),
 });
 

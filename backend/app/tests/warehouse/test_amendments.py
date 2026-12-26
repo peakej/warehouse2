@@ -21,6 +21,26 @@ from app.tests.masterdata_helpers import (
 )
 
 
+def test_X_33_goods_in_instructions_can_be_set_and_cleared(admin_client: TestClient) -> None:
+    created = create_warehouse(
+        admin_client, code="WH-GOODS-IN", goods_in_instructions=" Mon to Fri, 08:30 to 16:00 "
+    )
+    assert created["goods_in_instructions"] == "Mon to Fri, 08:30 to 16:00"
+
+    def saved(body: dict[str, str], version: int) -> str | None:
+        response = admin_client.patch(
+            f"/api/v1/warehouses/{created['id']}",
+            json=body,
+            headers=idempotency_headers() | {"If-Match": f'"{version}"'},
+        )
+        assert response.status_code == 200, response.text
+        value: str | None = response.json()["goods_in_instructions"]
+        return value
+
+    assert saved({"name": "Renamed"}, 1) == "Mon to Fri, 08:30 to 16:00"
+    assert saved({"goods_in_instructions": ""}, 2) is None
+
+
 def test_warehouse_address_roundtrip(admin_client: TestClient) -> None:
     created = create_warehouse(
         admin_client, code="WH-ADDR", address="Unit 4, 12 Industrial Way, Leeds"

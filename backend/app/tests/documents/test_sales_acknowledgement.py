@@ -549,3 +549,25 @@ def test_DOC_46_a_table_cell_can_print_on_two_lines() -> None:
         return value
 
     assert height("One\nTwo") > height("One Two")
+
+
+def test_DOC_47_purchase_order_prints_the_warehouses_goods_in_instructions(
+    admin_client: TestClient, platform_engine: Engine
+) -> None:
+    order = purchasing.standard_po(admin_client, purchasing.world(admin_client))
+    template = default_template(admin_client, "purchase_order")
+
+    def instructions() -> tuple[str, bool]:
+        resolved = preview(admin_client, template["id"], order["id"]).json()
+        column = next(
+            block
+            for block in resolved["sections"]["pre_grid"]
+            if any(b.get("field") == "goods_in_instructions" for b in block.get("blocks", []))
+        )
+        return column["blocks"][1]["value"], column.get("visible", True)
+
+    # The heading does not print without instructions.
+    assert instructions() == ("", False)
+    with platform_engine.begin() as connection:
+        connection.execute(text("UPDATE warehouse SET goods_in_instructions = 'Use bay 2.'"))
+    assert instructions() == ("Use bay 2.", True)

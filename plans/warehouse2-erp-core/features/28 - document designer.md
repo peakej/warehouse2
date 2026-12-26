@@ -252,6 +252,9 @@ sales-order data with the acknowledgement PDF follow-up.
 - [x] The default purchase order prints the supplier's own part number under
       the description when the line has one (DOC-46). Migration
       `20261226_0061` updates an unedited default.
+- [x] The default purchase order prints the warehouse's goods-in instructions
+      beside the invoice address when there are any (DOC-47). Migration
+      `20261226_0062` updates an unedited default.
 - [x] Tables print with a shaded header and light row lines, and the grand
       total on a shaded bar, in the PDF and on the print page.
 - [x] Design actions require `documents:design:edit`; a purchase-order
