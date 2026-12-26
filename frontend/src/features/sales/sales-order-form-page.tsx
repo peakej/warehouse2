@@ -17,6 +17,10 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { WorkflowStrip, type WorkflowStep } from "@/components/ui/workflow-strip";
 import { AttachmentsPanel } from "@/features/attachments/attachments-panel";
+import {
+  downloadPdfBlob,
+  generateSalesOrderAcknowledgementPdf,
+} from "@/features/documents/api";
 import { AllocationSection } from "@/features/fulfilment/allocation-section";
 import { SharedChargesPanel } from "@/features/charges/charges-panel";
 import { trimDecimalZeros } from "@/features/charges/constants";
@@ -355,8 +359,8 @@ function addDaysToISODate(dateISO: string, days: number): string {
  * The credit panel collects an optional override reason, submits the
  * acknowledgment, then presents the server's exposure/limit/warning
  * outcome and allocation counts exactly as returned (feature 16 has
- * not landed, so the stub counts are labelled honestly). No PDF
- * button: the backend generates no acknowledgement PDF yet.
+ * not landed, so the stub counts are labelled honestly).
+ * Acknowledged orders offer the acknowledgement PDF (feature 28).
  */
 export function SalesOrderFormPage({
   salesOrderId,
@@ -735,6 +739,10 @@ export function SalesOrderFormPage({
   const showPlan = !isNew && status === 20 && editable;
   const showAcknowledge =
     !isNew && status === 20 && canAcknowledge && !readOnly;
+  // Acknowledged at some point and not cancelled; the server enforces it too.
+  const showAcknowledgementPdf = Boolean(
+    detail?.acknowledged_at && status !== 99,
+  );
   const showCancelAction =
     !isNew &&
     status !== null &&
@@ -954,6 +962,26 @@ export function SalesOrderFormPage({
       });
     } catch (error) {
       surfaceError(error, t("sales.the-sales-order-could-not-be-copied", "The sales order could not be copied."));
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleAcknowledgementPdf = async () => {
+    if (!detail || busyAction) return;
+    setFormError(null);
+    setSaveAttempted(false);
+    setBusyAction("ACK_PDF");
+    try {
+      const blob = await generateSalesOrderAcknowledgementPdf(detail.id);
+      downloadPdfBlob(blob, `${detail.document_number}.pdf`);
+      showToast(t("sales.acknowledgement-pdf-saved-to-attachments", "Acknowledgement PDF saved to attachments."));
+      void queryClient.invalidateQueries({ queryKey: ["attachments"] });
+    } catch (error) {
+      surfaceError(error, t(
+        "sales.the-acknowledgement-pdf-could-not-be-generated",
+        "The acknowledgement PDF could not be generated.",
+      ));
     } finally {
       setBusyAction(null);
     }
@@ -1462,6 +1490,17 @@ export function SalesOrderFormPage({
                 onClick={() => void handleCopy()}
               >
                 {busyAction === "COPY" ? t("sales.action-copying", "Copying…") : t("sales.action-copy", "Copy")}
+              </Button>
+            ) : null}
+            {showAcknowledgementPdf ? (
+              <Button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void handleAcknowledgementPdf()}
+              >
+                {busyAction === "ACK_PDF"
+                  ? t("sales.action-generating", "Generating…")
+                  : t("sales.acknowledgement-pdf", "Acknowledgement PDF")}
               </Button>
             ) : null}
             {showCloseAction ? (
@@ -2550,8 +2589,8 @@ export function SalesOrderFormPage({
                 )}
                 <p className="cell-sub">
                   {t(
-                    "sales.acknowledgment-pdf-is-not-generated-yet-the",
-                    "Acknowledgment PDF is not generated yet — the confirmation is recorded with actor and time.",
+                    "sales.the-confirmation-is-recorded-with-actor-and",
+                    "The confirmation is recorded with actor and time.",
                   )}
                 </p>
               </PanelBody>
