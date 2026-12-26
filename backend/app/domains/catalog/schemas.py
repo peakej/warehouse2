@@ -269,6 +269,7 @@ class ItemSupplierOut(BaseModel):
     unit_cost: Decimal | None
     moq: Decimal | None
     order_multiple: Decimal | None
+    supplier_part_number: str | None
     is_default: bool
     is_active: bool
     version: int
@@ -286,6 +287,7 @@ class ItemSupplierCreateRequest(BaseModel):
     unit_cost: Decimal | None = Field(default=None, ge=0, decimal_places=4)
     moq: Decimal | None = Field(default=None, ge=0, decimal_places=4)
     order_multiple: Decimal | None = Field(default=None, gt=0, decimal_places=4)
+    supplier_part_number: str | None = Field(default=None, max_length=60)
     is_default: bool = False
     is_active: bool = True
 
@@ -297,5 +299,7 @@ class ItemSupplierUpdateRequest(BaseModel):
     unit_cost: Decimal | None = Field(default=None, ge=0, decimal_places=4)
     moq: Decimal | None = Field(default=None, ge=0, decimal_places=4)
     order_multiple: Decimal | None = Field(default=None, gt=0, decimal_places=4)
+    # An empty text removes the part number.
+    supplier_part_number: str | None = Field(default=None, max_length=60)
     is_default: bool | None = None
     is_active: bool | None = None

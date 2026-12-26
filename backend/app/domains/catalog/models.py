@@ -301,6 +301,8 @@ class ItemSupplier(Base, MasterDataMixin):
     unit_cost: Mapped[Decimal | None] = mapped_column(Money, nullable=True)
     moq: Mapped[Decimal | None] = mapped_column(Quantity, nullable=True)
     order_multiple: Mapped[Decimal | None] = mapped_column(Quantity, nullable=True)
+    # What the supplier calls this product; printed on purchase orders.
+    supplier_part_number: Mapped[str | None] = mapped_column(String(60), nullable=True)
     is_default: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
@@ -316,6 +318,10 @@ class ItemSupplier(Base, MasterDataMixin):
         CheckConstraint("moq IS NULL OR moq >= 0", name="moq_non_negative"),
         CheckConstraint(
             "order_multiple IS NULL OR order_multiple > 0", name="order_multiple_positive"
+        ),
+        CheckConstraint(
+            "supplier_part_number IS NULL OR length(btrim(supplier_part_number)) BETWEEN 1 AND 60",
+            name="supplier_part_number_present",
         ),
         Index("ix_item_supplier_product_id", "product_id"),
         Index("ix_item_supplier_supplier_id", "supplier_id"),

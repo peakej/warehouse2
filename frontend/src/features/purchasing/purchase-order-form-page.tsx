@@ -121,6 +121,8 @@ interface DraftLine {
   id: string | null;
   productId: string;
   productSku: string;
+  /** What the supplier calls it, as saved on the line. */
+  supplierPartNumber: string | null;
   productDescription: string;
   productTypeCode: string;
   uomCode: string;
@@ -145,6 +147,7 @@ function blankLine(expectedDate: string): DraftLine {
     id: null,
     productId: "",
     productSku: "",
+    supplierPartNumber: null,
     productDescription: "",
     productTypeCode: "",
     uomCode: "",
@@ -209,6 +212,7 @@ function draftLineFromServer(line: PurchaseOrderLineOut): DraftLine {
     id: line.id,
     productId: line.product_id,
     productSku: line.product_sku,
+    supplierPartNumber: line.supplier_part_number,
     productDescription: line.product_description,
     productTypeCode: line.product_type_code,
     uomCode: line.uom_code,
@@ -1081,6 +1085,7 @@ export function PurchaseOrderFormPage({
     const patch: Partial<DraftLine> = {
       productId: product.id,
       productSku: product.sku,
+      supplierPartNumber: null,
       productDescription: product.description,
       productTypeCode: product.type_code,
       uomCode: uomById.get(product.uom_id)?.code ?? target.uomCode,
@@ -1735,6 +1740,15 @@ export function PurchaseOrderFormPage({
                         </td>
                         <td className="desc">
                           {product?.description ?? line.productDescription}
+                          {line.supplierPartNumber && supplierId === detail?.supplier_id ? (
+                            <div className="cell-sub">
+                              {t(
+                                "purchasing.supplier-part-number-supplier-part-number",
+                                "Supplier part number {supplierPartNumber}",
+                                { supplierPartNumber: line.supplierPartNumber },
+                              )}
+                            </div>
+                          ) : null}
                         </td>
                         <td className="num col-qty">
                           {editable ? (

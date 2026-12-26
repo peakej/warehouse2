@@ -6,5 +6,6 @@
   "printed.payment-request": "Please pay by {due_date}, quoting invoice number {invoice_number}.",
   "printed.invoice-contact": "Questions about this invoice? Contact us on {contact}, quoting the invoice number.",
   "printed.purchase-order-authorised": "Authorised electronically by {name} on {date}.",
+  "printed.purchase-order-part-number": "Your code: {part_number}",
   "printed.purchase-order-terms": "This order is subject to our standard terms and conditions of purchase, available at {location}."
 }

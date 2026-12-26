@@ -96,6 +96,7 @@ export interface ItemSupplierRecord {
   unit_cost: string | null;
   moq: string | null;
   order_multiple: string | null;
+  supplier_part_number: string | null;
   is_default: boolean;
   is_active: boolean;
   /** Aggregate version, sent back as If-Match on update. */
@@ -108,6 +109,7 @@ export interface ItemSupplierCreateInput {
   unit_cost?: string | null;
   moq?: string | null;
   order_multiple?: string | null;
+  supplier_part_number?: string;
   is_default?: boolean;
 }
 
@@ -116,6 +118,7 @@ export interface ItemSupplierUpdateInput {
   unit_cost?: string | null;
   moq?: string | null;
   order_multiple?: string | null;
+  supplier_part_number?: string;
   is_default?: boolean;
 }
 

@@ -541,3 +541,40 @@ def test_DOC_43_purchase_order_names_the_buyer_invoice_address_and_terms(
     assert after["accounts_payable_email"] == "accounts@example.com"
     assert after["authorised_line"].startswith("Authorised electronically by ")
     assert after["terms_line"].endswith("available at www.example.com/terms.")
+
+
+def test_DOC_46_purchase_order_prints_the_suppliers_part_number(
+    admin_client: TestClient,
+) -> None:
+    w = purchasing.world(admin_client)
+    template = default_template(admin_client, "purchase_order")
+
+    def description() -> str:
+        order = purchasing.standard_po(admin_client, w)
+        resolved = preview(admin_client, template["id"], order["id"]).json()
+        table = find_blocks(resolved, "grid", "table")[0]
+        column = [c["field"] for c in table["columns"]].index("description_and_part_number")
+        assert table["columns"][column]["label"] == "Description"
+        value: str = table["rows"][0][column]
+        return value
+
+    plain = description()
+    assert plain == w["product"]["description"]
+    link = admin_client.post(
+        f"/api/v1/products/{w['product']['id']}/suppliers",
+        json={"supplier_id": w["supplier"]["id"], "supplier_part_number": "ZB-100"},
+        headers=idempotency_headers(),
+    )
+    assert link.status_code == 201, link.text
+    assert description() == f"{plain}\nYour code: ZB-100"
+
+
+def test_DOC_46_a_table_cell_can_print_on_two_lines() -> None:
+    column = {"field": "a", "width_pct": 100}
+    table = {"kind": "table", "source": "lines", "columns": [column]}
+
+    def height(cell: str) -> float:
+        value: float = _row_flowables([table | {"rows": [[cell]]}], 300, None)[0].wrap(300, 800)[1]
+        return value
+
+    assert height("One\nTwo") > height("One Two")

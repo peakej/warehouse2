@@ -429,6 +429,7 @@ function BlockView({
                           borderBottom: RULE,
                           padding: "6px 5px",
                           verticalAlign: "top",
+                          whiteSpace: "pre-line",
                           ...(column ? fontStyle(column) : {}),
                         }}
                       >

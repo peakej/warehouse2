@@ -688,6 +688,7 @@ if (fs.existsSync(PRINTED_TEXT)) {
       "printed.contact": ["sales-order-acknowledgement", "purchase-order"],
       "printed.purchase-order-note": ["purchase-order"],
       "printed.purchase-order-authorised": ["purchase-order"],
+      "printed.purchase-order-part-number": ["purchase-order"],
       "printed.purchase-order-terms": ["purchase-order"],
       "printed.payment-request": ["sales-invoice"],
       "printed.invoice-contact": ["sales-invoice"],

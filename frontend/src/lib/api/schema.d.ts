@@ -10034,6 +10034,8 @@ export interface components {
             moq?: number | string | null;
             /** Order Multiple */
             order_multiple?: number | string | null;
+            /** Supplier Part Number */
+            supplier_part_number?: string | null;
             /**
              * Is Default
              * @default false
@@ -10073,6 +10075,8 @@ export interface components {
             moq: string | null;
             /** Order Multiple */
             order_multiple: string | null;
+            /** Supplier Part Number */
+            supplier_part_number: string | null;
             /** Is Default */
             is_default: boolean;
             /** Is Active */
@@ -10107,6 +10111,8 @@ export interface components {
             moq?: number | string | null;
             /** Order Multiple */
             order_multiple?: number | string | null;
+            /** Supplier Part Number */
+            supplier_part_number?: string | null;
             /** Is Default */
             is_default?: boolean | null;
             /** Is Active */
@@ -14074,6 +14080,8 @@ export interface components {
             product_sku: string;
             /** Product Description */
             product_description: string;
+            /** Supplier Part Number */
+            supplier_part_number: string | null;
             /** Product Type Code */
             product_type_code: string;
             /**

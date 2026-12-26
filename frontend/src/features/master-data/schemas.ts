@@ -465,6 +465,13 @@ export const itemSupplierSchema = z.object({
   unitCost: optionalDecimal(t("common.unit-cost", "Unit cost")),
   moq: optionalDecimal(t("master-data.moq", "MOQ")),
   orderMultiple: optionalPositiveDecimal(t("master-data.order-multiple", "Order multiple")),
+  supplierPartNumber: z
+    .string()
+    .trim()
+    .max(60, t(
+      "master-data.supplier-part-number-must-be-60-characters",
+      "Supplier part number must be 60 characters or fewer.",
+    )),
   isDefault: z.boolean(),
 });
 

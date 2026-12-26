@@ -41173,6 +41173,18 @@
             ],
             "title": "Order Multiple"
           },
+          "supplier_part_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Part Number"
+          },
           "is_default": {
             "type": "boolean",
             "title": "Is Default",
@@ -41252,6 +41264,17 @@
             ],
             "title": "Order Multiple"
           },
+          "supplier_part_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Part Number"
+          },
           "is_default": {
             "type": "boolean",
             "title": "Is Default"
@@ -41292,6 +41315,7 @@
           "unit_cost",
           "moq",
           "order_multiple",
+          "supplier_part_number",
           "is_default",
           "is_active",
           "version",
@@ -41361,6 +41385,18 @@
               }
             ],
             "title": "Order Multiple"
+          },
+          "supplier_part_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Part Number"
           },
           "is_default": {
             "anyOf": [
@@ -52693,6 +52729,17 @@
             "type": "string",
             "title": "Product Description"
           },
+          "supplier_part_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Part Number"
+          },
           "product_type_code": {
             "type": "string",
             "title": "Product Type Code"
@@ -52879,6 +52926,7 @@
           "product_id",
           "product_sku",
           "product_description",
+          "supplier_part_number",
           "product_type_code",
           "uom_id",
           "uom_code",

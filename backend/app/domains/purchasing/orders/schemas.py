@@ -107,6 +107,7 @@ class PurchaseOrderLineOut(BaseModel):
     product_id: uuid.UUID
     product_sku: str
     product_description: str
+    supplier_part_number: str | None
     product_type_code: str
     uom_id: uuid.UUID
     uom_code: str

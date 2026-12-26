@@ -179,6 +179,13 @@ _PO_LINES = (
     _f("line_number", "Line", "quantity", group="lines", scope="lines"),
     _f("product_sku", "SKU", group="lines", scope="lines"),
     _f("product_description", "Description", group="lines", scope="lines"),
+    _f("supplier_part_number", "Supplier part number", group="lines", scope="lines"),
+    _f(
+        "description_and_part_number",
+        "Description and supplier part number",
+        group="lines",
+        scope="lines",
+    ),
     _f("quantity", "Qty", "quantity", group="lines", scope="lines"),
     _f("uom_code", "UoM", group="lines", scope="lines"),
     _f("unit_cost", "Unit cost", "money", group="lines", scope="lines"),
@@ -769,7 +776,7 @@ def _po_layout() -> dict[str, Any]:
         ],
         line_columns=[
             _line_col("product_sku", 12),
-            _line_col("product_description", 23),
+            _line_col("description_and_part_number", 23, label="Description"),
             _amount_col("quantity", 7),
             _line_col("uom_code", 7),
             _amount_col("unit_cost", 11),

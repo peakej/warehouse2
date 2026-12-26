@@ -221,7 +221,7 @@ def _table_flowable(block: dict[str, Any], width: float) -> Flowable:
     for row in rows:
         data.append(
             [
-                Paragraph(escape(str(value)) or "&nbsp;", _style(col, "colcell"))
+                _paragraph(str(value), col, "colcell")
                 for col, value in zip(columns, row, strict=False)
             ]
         )

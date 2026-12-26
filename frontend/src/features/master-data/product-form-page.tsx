@@ -350,6 +350,7 @@ export function ProductFormPage({
       unitCost: "",
       moq: "",
       orderMultiple: "",
+      supplierPartNumber: "",
       isDefault: false,
     },
   });
@@ -649,6 +650,7 @@ export function ProductFormPage({
         unit_cost: values.unitCost.trim() || null,
         moq: values.moq.trim() || null,
         order_multiple: values.orderMultiple.trim() || null,
+        supplier_part_number: values.supplierPartNumber,
         is_default: values.isDefault,
       };
       if (editingItemSupplierId) {
@@ -686,6 +688,7 @@ export function ProductFormPage({
         unitCost: "",
         moq: "",
         orderMultiple: "",
+        supplierPartNumber: "",
         isDefault: false,
       });
       setItemSupplierError(null);
@@ -1056,6 +1059,11 @@ export function ProductFormPage({
       },
     },
     {
+      key: "partNumber",
+      header: t("master-data.their-part-number", "Their part number"),
+      render: (row) => row.supplier_part_number ?? "—",
+    },
+    {
       key: "leadTime",
       header: t("master-data.lead-days", "Lead (days)"),
       numeric: true,
@@ -1109,6 +1117,7 @@ export function ProductFormPage({
                 setEditingItemSupplierVersion(row.version);
                 resetItemSupplier({
                   supplierId: row.supplier_id,
+                  supplierPartNumber: row.supplier_part_number ?? "",
                   leadTimeDays:
                     row.lead_time_days === null ? "" : String(row.lead_time_days),
                   unitCost: row.unit_cost ?? "",
@@ -2288,7 +2297,7 @@ export function ProductFormPage({
                     getRowKey={(row) => row.id}
                     caption={t(
                       "master-data.suppliers-linked-to-this-product-with-lead",
-                      "Suppliers linked to this product, with lead time, unit cost, minimum order quantity, order multiple and default flag.",
+                      "Suppliers linked to this product, with their part number, lead time, unit cost, minimum order quantity, order multiple and default flag.",
                     )}
                     emptyTitle={t("master-data.no-supplier-links", "No supplier links")}
                     emptyMessage={t(
@@ -2324,6 +2333,23 @@ export function ProductFormPage({
                           browseLabel={t("master-data.browse-suppliers", "Browse suppliers")}
                           testId="item-supplier-display"
                         />
+                        <Field
+                          label={t("master-data.supplier-part-number", "Supplier part number")}
+                          htmlFor="item-supplier-part-number"
+                          hint={t(
+                            "master-data.optional-printed-on-purchase-orders-to-this",
+                            "Optional · Printed on purchase orders to this supplier",
+                          )}
+                          error={itemSupplierErrors.supplierPartNumber?.message}
+                        >
+                          <Input
+                            id="item-supplier-part-number"
+                            maxLength={60}
+                            autoComplete="off"
+                            disabled={saveItemSupplier.isPending}
+                            {...registerItemSupplier("supplierPartNumber")}
+                          />
+                        </Field>
                         <Field
                           label={t("common.lead-time-days", "Lead time (days)")}
                           htmlFor="item-supplier-lead"
@@ -2435,6 +2461,7 @@ export function ProductFormPage({
                                 unitCost: "",
                                 moq: "",
                                 orderMultiple: "",
+                                supplierPartNumber: "",
                                 isDefault: false,
                               });
                             }}
