@@ -1,6 +1,6 @@
 """Sales order acknowledgement documents (feature 28: DOC-03, DOC-04, DOC-06).
 
-Tests DOC-25..DOC-31: real order data, stored PDF snapshots, the
+Tests DOC-25..DOC-34: real order data, stored PDF snapshots, the
 acknowledged-only rule, customer templates, permissions and the default layout.
 """
 
@@ -27,6 +27,7 @@ from app.tests.documents.test_documents import (
     seeded_layout,
 )
 from app.tests.identity.conftest import create_user, sign_in
+from app.tests.masterdata_helpers import idempotency_headers
 from app.tests.sales.test_sales_orders import (
     command,
     get_so,
@@ -315,3 +316,106 @@ def test_DOC_31_a_document_without_charges_prints_no_charges_table(
     empty_table = {**find_blocks(with_charge, "post_grid", "table")[0], "rows": []}
     assert _row_flowables([empty_table], 500.0, None) == []
     assert len(_row_flowables([{**empty_table, "source": "lines"}], 500.0, None)) == 1
+
+
+def set_profile(client: TestClient, **values: str) -> None:
+    url = "/api/v1/documents/company-profile"
+    etag = client.get(url).headers["etag"]
+    response = client.patch(url, json=values, headers=idempotency_headers() | {"If-Match": etag})
+    assert response.status_code == 200, response.text
+
+
+def printed_fields(resolved: dict[str, Any]) -> dict[str, str]:
+    """Every field block of a resolved document, inside columns or not."""
+    blocks = [block for section in resolved["sections"].values() for block in section]
+    blocks += [inner for block in blocks for inner in block.get("blocks", [])]
+    return {block["field"]: block["value"] for block in blocks if block["kind"] == "field"}
+
+
+def test_DOC_33_default_layout_prints_seller_buyer_and_next_steps(
+    admin_client: TestClient,
+) -> None:
+    w = world(admin_client)
+    order = acknowledged_so(admin_client, w)
+    template = default_template(admin_client, DOCUMENT_TYPE)
+
+    def printed() -> dict[str, str]:
+        response = preview(admin_client, template["id"], order["id"])
+        assert response.status_code == 200, response.text
+        return printed_fields(response.json())
+
+    # Nothing is claimed about a company that has not filled in its profile.
+    empty = printed()
+    assert empty["company_registration_line"] == ""
+    assert empty["company_office_line"] == ""
+    assert empty["contact_line"] == ""
+
+    set_profile(
+        admin_client,
+        company_name="Example Trading Ltd",
+        address_line1="2 Trading Road",
+        postcode="EX2 2EX",
+        vat_registration_number="GB123456789",
+        phone="01632 960000",
+    )
+    partial = printed()
+    assert partial["company_registration_line"] == ("Example Trading Ltd. VAT number GB123456789.")
+    assert partial["company_office_line"] == "2 Trading Road, EX2 2EX"
+
+    set_profile(
+        admin_client,
+        company_registration_number="01234567",
+        registered_in="England and Wales",
+        registered_office="1 Example Way, EX1 1EX",
+        email="sales@example.com",
+    )
+    full = printed()
+    assert full["company_registration_line"] == (
+        "Example Trading Ltd. Registered in England and Wales, company number 01234567. "
+        "VAT number GB123456789."
+    )
+    assert full["company_office_line"] == "Registered office: 1 Example Way, EX1 1EX"
+    assert full["currency_code"] == "GBP"
+    assert full["customer_address"] == "\n".join(
+        part
+        for part in (
+            order["customer_address_line1"],
+            order["customer_address_line2"],
+            order["customer_city"],
+            order["customer_county"],
+            order["customer_postcode"],
+        )
+        if part
+    )
+    assert full["next_steps_heading"] == "What happens next"
+    assert full["next_steps"].startswith("Please review this acknowledgement")
+    assert "01632 960000 or sales@example.com" in full["contact_line"]
+
+
+def test_DOC_34_charge_totals_print_only_when_there_are_charges(
+    admin_client: TestClient,
+) -> None:
+    w = world(admin_client)
+    definition = make_charge_definition(admin_client, code="ACK-DEL", vat_code_id=w["vat"]["id"])
+    template = default_template(admin_client, DOCUMENT_TYPE)
+
+    def totals(**overrides: Any) -> tuple[list[str], dict[str, Any]]:
+        order = acknowledged_so(admin_client, w, **overrides)
+        resolved = preview(admin_client, template["id"], order["id"]).json()
+        rows = find_blocks(resolved, "post_grid", "totals")[0]["rows"]
+        return [row["label"] for row in rows], resolved
+
+    labels, resolved = totals()
+    assert labels == ["Net total", "VAT", "Grand total (GBP)"]
+    lines = find_blocks(resolved, "grid", "table")[0]
+    rate = [column["field"] for column in lines["columns"]].index("vat_rate_pct")
+    assert lines["rows"][0][rate] == "20%"
+
+    labels, _ = totals(charges=[{"charge_definition_id": definition["id"]}])
+    assert labels == [
+        "Goods net",
+        "Carriage and charges net",
+        "VAT on goods",
+        "VAT on carriage and charges",
+        "Grand total (GBP)",
+    ]

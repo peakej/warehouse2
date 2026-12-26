@@ -34,7 +34,7 @@ FORMATS_BY_KIND: dict[str, tuple[str, ...]] = {
     "money": ("gbp_2dp", "plain_2dp", "plain_0dp"),
     "quantity": ("trimmed", "fixed_0", "fixed_1", "fixed_2", "fixed_3"),
     "date": ("uk_short", "uk_long", "iso"),
-    "percent": ("pct_1dp", "pct_2dp"),
+    "percent": ("pct_1dp", "pct_2dp", "pct_trimmed"),
 }
 DEFAULT_FORMAT_BY_KIND: dict[str, str] = {
     "text": "plain",
@@ -53,10 +53,14 @@ class FieldDef:
     group: str
     scope: str  # header | lines | charges | totals | page
     barcode_capable: bool = False
+    # Totals only: a clearer name when the document also shows charge totals.
+    label_with_charges: str | None = None
 
 
 PAGE_NUMBER_FIELD = FieldDef("page_number", "Page", "text", "page", "page", barcode_capable=False)
 PAGE_NUMBER_MARKER = "Page — of —"
+# Left out of a totals block when the document has no charges.
+CHARGE_TOTALS = ("charge_net_total", "charge_vat_total")
 
 
 def _f(
@@ -67,9 +71,16 @@ def _f(
     group: str = "document",
     scope: str = "header",
     barcode: bool = False,
+    with_charges: str | None = None,
 ) -> FieldDef:
     return FieldDef(
-        key=key, label=label, kind=kind, group=group, scope=scope, barcode_capable=barcode
+        key=key,
+        label=label,
+        kind=kind,
+        group=group,
+        scope=scope,
+        barcode_capable=barcode,
+        label_with_charges=with_charges,
     )
 
 
@@ -85,6 +96,10 @@ def _company_fields() -> tuple[FieldDef, ...]:
         _f("company_vat_registration_number", "Company VAT number", group="company"),
         _f("company_phone", "Company phone", group="company"),
         _f("company_email", "Company email", group="company"),
+        _f("company_registration_number", "Company registration number", group="company"),
+        _f("company_registered_office", "Registered office", group="company"),
+        _f("company_registration_line", "Company registration details", group="company"),
+        _f("company_office_line", "Company office line", group="company"),
     )
 
 
@@ -173,12 +188,14 @@ _SO_FIELDS: tuple[FieldDef, ...] = (
     _f("order_date", "Order date", "date"),
     _f("required_date", "Required date", "date"),
     _f("reference", "Reference"),
+    _f("currency_code", "Currency"),
     _f("status_label", "Status"),
     _f("payment_term_code", "Payment term"),
     _f("acknowledged_by", "Acknowledged by"),
     _f("acknowledged_at", "Acknowledged at", "date"),
     _f("customer_code", "Customer code", group="customer"),
     _f("customer_name", "Customer name", group="customer"),
+    _f("customer_address", "Customer address", group="customer"),
     _f("customer_address_line1", "Customer address line 1", group="customer"),
     _f("customer_address_line2", "Customer address line 2", group="customer"),
     _f("customer_city", "Customer city", group="customer"),
@@ -192,14 +209,31 @@ _SO_FIELDS: tuple[FieldDef, ...] = (
     _f("delivery_county", "Delivery county", group="delivery"),
     _f("delivery_postcode", "Delivery postcode", group="delivery"),
     _f("delivery_country_code", "Delivery country", group="delivery"),
+    _f("next_steps_heading", "Next steps heading", group="wording"),
+    _f("next_steps", "Next steps", group="wording"),
+    _f("contact_line", "Contact for questions", group="wording"),
     *_warehouse_fields(),
     *_SO_LINES,
     *_charge_fields(),
-    _f("net_total", "Net total", "money", group="totals", scope="totals"),
-    _f("vat_total", "VAT total", "money", group="totals", scope="totals"),
-    _f("charge_net_total", "Charges net total", "money", group="totals", scope="totals"),
-    _f("charge_vat_total", "Charges VAT total", "money", group="totals", scope="totals"),
-    _f("grand_total", "Grand total", "money", group="totals", scope="totals"),
+    _f(
+        "net_total",
+        "Net total",
+        "money",
+        group="totals",
+        scope="totals",
+        with_charges="Goods net",
+    ),
+    _f(
+        "vat_total",
+        "VAT",
+        "money",
+        group="totals",
+        scope="totals",
+        with_charges="VAT on goods",
+    ),
+    _f("charge_net_total", "Carriage and charges net", "money", group="totals", scope="totals"),
+    _f("charge_vat_total", "VAT on carriage and charges", "money", group="totals", scope="totals"),
+    _f("grand_total", "Grand total (GBP)", "money", group="totals", scope="totals"),
     PAGE_NUMBER_FIELD,
 )
 
@@ -337,6 +371,8 @@ def format_value(kind: str, format_key: str | None, value: Any) -> str:
         places = int(fmt.rsplit("_", 1)[1])
         return f"{_quantize(number, places):.{places}f}"
     if kind == "percent":
+        if fmt == "pct_trimmed":
+            return f"{format(number.normalize(), 'f')}%"
         places = 2 if fmt == "pct_2dp" else 1
         return f"{_quantize(number, places):.{places}f}%"
     return str(value)
@@ -606,7 +642,7 @@ def _so_layout() -> dict[str, Any]:
                     _space(6),
                 ],
                 "document_header": [
-                    _txt("Sales Order Acknowledgement", bold=True, size_pt=16, font_family="serif"),
+                    _txt("Sales Order Acknowledgement", bold=True, size_pt=16),
                     _space(2),
                     _fld("document_number", 50, show_label=False, bold=True, size_pt=12),
                     _fld("order_date", 50, format="uk_long"),
@@ -615,19 +651,30 @@ def _so_layout() -> dict[str, Any]:
                 "pre_grid": [
                     _column(
                         [
+                            _txt("Bill to", bold=True),
+                            _fld("customer_name", 100, show_label=False),
+                            _fld("customer_address", 100, show_label=False),
+                        ],
+                        32,
+                    ),
+                    _column(
+                        [
                             _txt("Deliver to", bold=True),
                             _fld("customer_name", 100, show_label=False),
                             _fld("delivery_address", 100, show_label=False),
-                        ]
+                        ],
+                        32,
                     ),
                     _column(
                         [
                             _fld("reference", 100, label="Your reference"),
-                            _fld("warehouse_name", 100),
                             _fld("required_date", 100, format="uk_long"),
                             _fld("payment_term_code", 100),
+                            _fld("currency_code", 100),
                             _fld("status_label", 100),
-                        ]
+                            _fld("warehouse_name", 100, label="Warehouse"),
+                        ],
+                        36,
                     ),
                     _space(6),
                 ],
@@ -637,15 +684,23 @@ def _so_layout() -> dict[str, Any]:
                         "source": "lines",
                         "width_pct": 100,
                         "columns": [
-                            _col("product_sku", 12),
-                            _col("product_description", 24),
-                            _col("quantity", 7, align="right"),
-                            _col("uom_code", 7),
-                            _col("unit_price", 11, align="right"),
-                            _col("discount_percent", 10, align="right", label="Disc %"),
-                            _col("net_amount", 11, align="right"),
-                            _col("vat_amount", 10, align="right"),
-                            _col("gross_amount", 12, align="right"),
+                            _col("product_sku", 12, size_pt=9),
+                            _col("product_description", 24, size_pt=9),
+                            _col("quantity", 7, align="right", size_pt=9),
+                            _col("uom_code", 7, size_pt=9),
+                            _col("unit_price", 11, align="right", size_pt=9),
+                            _col(
+                                "discount_percent",
+                                9,
+                                align="right",
+                                size_pt=9,
+                                label="Disc %",
+                                format="pct_trimmed",
+                            ),
+                            _col("net_amount", 11, align="right", size_pt=9),
+                            _col("vat_rate_pct", 8, align="right", size_pt=9, format="pct_trimmed"),
+                            _col("vat_amount", 10, align="right", size_pt=9),
+                            _col("gross_amount", 12, align="right", size_pt=9),
                         ],
                     }
                 ],
@@ -656,12 +711,14 @@ def _so_layout() -> dict[str, Any]:
                         "source": "charges",
                         "width_pct": 100,
                         "columns": [
-                            _col("definition_name", 35, label="Additional charges"),
-                            _col("basis_quantity", 15, align="right", label="Qty"),
-                            _col("rate", 15, align="right"),
-                            _col("effective_amount", 15, align="right", label="Net"),
-                            _col("vat_rate_pct", 10, align="right"),
-                            _col("vat_amount", 10, align="right"),
+                            _col("definition_name", 35, size_pt=9, label="Carriage and charges"),
+                            _col("basis_quantity", 15, align="right", size_pt=9, label="Qty"),
+                            _col("rate", 15, align="right", size_pt=9),
+                            _col("effective_amount", 15, align="right", size_pt=9, label="Net"),
+                            _col(
+                                "vat_rate_pct", 10, align="right", size_pt=9, format="pct_trimmed"
+                            ),
+                            _col("vat_amount", 10, align="right", size_pt=9),
                         ],
                     },
                     _space(4),
@@ -675,22 +732,27 @@ def _so_layout() -> dict[str, Any]:
                             "grand_total",
                         ],
                         "width_pct": 50,
-                        "bold": True,
                         # Position (row placement) is right; align (content
                         # inside the block) stays at its "right" default.
                         "position": "right",
                     },
                 ],
                 "document_footer": [
-                    _space(6),
-                    _txt(
-                        "Thank you for your order. Please quote the sales order number "
-                        "on all correspondence.",
-                        italic=True,
-                        size_pt=8,
-                    ),
+                    _space(8),
+                    _fld("next_steps_heading", 100, show_label=False, bold=True),
+                    _fld("next_steps", 100, show_label=False),
+                    _space(2),
+                    _fld("contact_line", 100, show_label=False),
                 ],
                 "page_footer": [
+                    _fld(
+                        "company_registration_line",
+                        100,
+                        show_label=False,
+                        align="center",
+                        size_pt=7,
+                    ),
+                    _fld("company_office_line", 100, show_label=False, align="center", size_pt=7),
                     _fld("document_number", 50, show_label=False, size_pt=8),
                     _fld("page_number", 50, show_label=False, align="right", size_pt=8),
                 ],

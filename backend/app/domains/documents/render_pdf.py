@@ -19,6 +19,7 @@ from typing import Any
 from xml.sax.saxutils import escape
 
 from reportlab.graphics.barcode.code128 import Code128
+from reportlab.lib.colors import HexColor
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.utils import ImageReader
@@ -39,6 +40,10 @@ from reportlab.platypus.flowables import Flowable
 
 _MM = 72.0 / 25.4
 _COUNTER = itertools.count()
+
+# Light table styling, matched by document-renderer.tsx (#edeff2 and #c7ccd1).
+_SHADE = HexColor(0xEDEFF2)
+_RULE = HexColor(0xC7CCD1)
 
 _FONT_FACES: dict[tuple[str, bool, bool], str] = {
     ("sans", False, False): "Helvetica",
@@ -151,13 +156,13 @@ def _table_flowable(block: dict[str, Any], width: float) -> Flowable:
     table.setStyle(
         TableStyle(
             [
-                ("BOX", (0, 0), (-1, -1), 0.5, (0, 0, 0)),
-                ("INNERGRID", (0, 0), (-1, -1), 0.5, (0, 0, 0)),
+                ("BACKGROUND", (0, 0), (-1, 0), _SHADE),
+                ("LINEBELOW", (0, 0), (-1, -1), 0.5, _RULE),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 3),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 3),
-                ("TOPPADDING", (0, 0), (-1, -1), 2),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+                ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                ("TOPPADDING", (0, 0), (-1, -1), 4.5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
             ]
         )
     )
@@ -166,16 +171,32 @@ def _table_flowable(block: dict[str, Any], width: float) -> Flowable:
 
 def _totals_flowable(block: dict[str, Any], width: float) -> Flowable:
     rows: list[dict[str, Any]] = block.get("rows", [])
-    data = [
-        [
-            Paragraph(escape(str(row.get("label", ""))), _style(block, "totlabel")),
-            Paragraph(
-                escape(str(row.get("value", ""))),
-                _style(block, "totvalue"),
-            ),
-        ]
-        for row in rows
-    ]
+    if not rows:
+        return Spacer(1, 1)
+    # Right-aligned totals read as a list: names on the left, amounts on the right.
+    label_block = {**block, "align": "left"} if block.get("align") == "right" else block
+    data: list[list[Any]] = []
+    grand_total_style: list[tuple[Any, ...]] = []
+    for index, row in enumerate(rows):
+        is_grand_total = row.get("key") == "grand_total"
+        bold = True if is_grand_total else None
+        data.append(
+            [
+                Paragraph(
+                    escape(str(row.get("label", ""))),
+                    _style(label_block, "totlabel", bold=bold),
+                ),
+                Paragraph(
+                    escape(str(row.get("value", ""))),
+                    _style(block, "totvalue", bold=bold),
+                ),
+            ]
+        )
+        if is_grand_total:
+            grand_total_style = [
+                ("BACKGROUND", (0, index), (-1, index), _SHADE),
+                ("LINEABOVE", (0, index), (-1, index), 0.75, (0, 0, 0)),
+            ]
     table = Table(data, colWidths=[width * 0.65, width * 0.35])
     align_map = {"left": "LEFT", "center": "CENTER", "right": "RIGHT"}
     table.hAlign = align_map.get(str(block.get("align", "right")), "RIGHT")
@@ -183,12 +204,12 @@ def _totals_flowable(block: dict[str, Any], width: float) -> Flowable:
         TableStyle(
             [
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 3),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 3),
-                ("TOPPADDING", (0, 0), (-1, -1), 1),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
-                ("LINEBELOW", (0, -1), (-1, -1), 0.5, (0, 0, 0)),
-                ("ALIGN", (1, 0), (1, -1), "RIGHT"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("LINEABOVE", (0, 0), (-1, 0), 0.5, _RULE),
+                *grand_total_style,
             ]
         )
     )

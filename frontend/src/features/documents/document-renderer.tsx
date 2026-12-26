@@ -22,6 +22,16 @@ import { SECTION_ORDER } from "./constants";
 const MM_TO_PX = 96 / 25.4;
 const PT_TO_PX = 96 / 72;
 
+/** Light table styling, matched by render_pdf.py (_SHADE and _RULE). */
+const SHADE = "#edeff2";
+const RULE = "1px solid #c7ccd1";
+/** Browsers drop backgrounds when printing unless a page asks for them. */
+const SHADED: CSSProperties = {
+  background: SHADE,
+  printColorAdjust: "exact",
+  WebkitPrintColorAdjust: "exact",
+};
+
 const FONT_STACKS: Record<FontFamily, string> = {
   sans: "'Liberation Sans'",
   serif: "'Liberation Serif'",
@@ -338,10 +348,11 @@ function BlockView({
                     key={column.field}
                     scope="col"
                     style={{
-                      border: "1px solid #999999",
-                      padding: "3px 5px",
-                      fontWeight: column.bold ? 700 : 600,
                       ...fontStyle(column),
+                      ...SHADED,
+                      borderBottom: RULE,
+                      padding: "6px 5px",
+                      fontWeight: 700,
                     }}
                   >
                     {column.label}
@@ -358,8 +369,9 @@ function BlockView({
                       <td
                         key={cellIndex}
                         style={{
-                          border: "1px solid #999999",
-                          padding: "3px 5px",
+                          borderBottom: RULE,
+                          padding: "6px 5px",
+                          verticalAlign: "top",
                           ...(column ? fontStyle(column) : {}),
                         }}
                       >
@@ -375,7 +387,7 @@ function BlockView({
       );
     case "totals":
       return (
-        <div style={{ width: "100%", ...fontStyle(block) }}>
+        <div style={{ width: "100%", borderTop: RULE, ...fontStyle(block) }}>
           {block.rows.map((row) => (
             <div
               key={row.key}
@@ -388,6 +400,10 @@ function BlockView({
                       ? "center"
                       : "flex-start",
                 gap: "12px",
+                padding: "4px 5px",
+                ...(row.key === "grand_total"
+                  ? { ...SHADED, borderTop: "1px solid #000000", fontWeight: 700 }
+                  : {}),
               }}
             >
               <span>{row.label}</span>

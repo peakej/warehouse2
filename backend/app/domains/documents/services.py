@@ -27,6 +27,7 @@ from app.domains.documents.models import (
     DocumentLogo,
     DocumentTemplate,
 )
+from app.domains.documents.printed_text import built_in_text
 from app.domains.documents.render_pdf import render_pdf
 from app.domains.documents.schemas import TemplateLayout
 from app.domains.identity.context import ActorContext
@@ -54,6 +55,9 @@ _PROFILE_FIELDS = (
     "county",
     "postcode",
     "country_code",
+    "company_registration_number",
+    "registered_in",
+    "registered_office",
     "vat_registration_number",
     "phone",
     "email",
@@ -90,6 +94,39 @@ def _font_dict(block: Any) -> dict[str, Any]:
 def _address_text(*parts: str | None) -> str:
     """One address as text, a line per part, leaving out the empty ones."""
     return "\n".join(part.strip() for part in parts if part and part.strip())
+
+
+def _registration_line(profile: CompanyDocumentProfile) -> str:
+    """Name, registration and VAT number as one line, from what is filled in."""
+    registered = []
+    if profile.registered_in:
+        registered.append(f"Registered in {profile.registered_in}")
+    if profile.company_registration_number:
+        registered.append(f"company number {profile.company_registration_number}")
+    sentence = ", ".join(registered)
+    parts = (
+        profile.company_name,
+        sentence[:1].upper() + sentence[1:],
+        f"VAT number {profile.vat_registration_number}" if profile.vat_registration_number else "",
+    )
+    return " ".join(f"{part}." for part in parts if part)
+
+
+def _office_line(profile: CompanyDocumentProfile) -> str:
+    """The registered office, or the postal address when none is recorded."""
+    if profile.registered_office:
+        return f"Registered office: {profile.registered_office}"
+    return ", ".join(
+        part
+        for part in (
+            profile.address_line1,
+            profile.address_line2,
+            profile.city,
+            profile.county,
+            profile.postcode,
+        )
+        if part
+    )
 
 
 def _position_of(block: Any) -> str:
@@ -261,6 +298,22 @@ class DocumentDesignService:
             "company_vat_registration_number": profile.vat_registration_number,
             "company_phone": profile.phone,
             "company_email": profile.email,
+            "company_registration_number": profile.company_registration_number,
+            "company_registered_office": profile.registered_office,
+            "company_registration_line": _registration_line(profile),
+            "company_office_line": _office_line(profile),
+        }
+
+    def _printed_text(self, profile: CompanyDocumentProfile) -> dict[str, Any]:
+        """The next-steps wording; no contact line until there is a contact."""
+        texts = built_in_text()
+        contact = " or ".join(part for part in (profile.phone, profile.email) if part)
+        return {
+            "next_steps_heading": texts["printed.next-steps-heading"],
+            "next_steps": texts["printed.next-steps"],
+            "contact_line": texts["printed.contact"].replace("{contact}", contact)
+            if contact
+            else "",
         }
 
     # -- template validation helpers --------------------------------------------
@@ -944,9 +997,14 @@ class DocumentDesignService:
             totals_map = {f.key: f for f in fields_mod.totals_for(document_type)}
             totals_data: dict[str, Any] = data.get("totals", {})
             rows_out_totals = []
+            has_charges = any(totals_data.get(key) for key in fields_mod.CHARGE_TOTALS)
             for key in block.rows:
+                if key in fields_mod.CHARGE_TOTALS and not has_charges:
+                    continue
                 total_def = totals_map.get(key)
                 label = total_def.label if total_def is not None else key
+                if has_charges and total_def is not None and total_def.label_with_charges:
+                    label = total_def.label_with_charges
                 value = fields_mod.format_value("money", "gbp_2dp", totals_data.get(key))
                 rows_out_totals.append({"key": key, "label": label, "value": value})
             return {
@@ -1053,11 +1111,17 @@ class DocumentDesignService:
         if order.payment_term_id is not None:
             term = self._session.get(PaymentTerm, order.payment_term_id)
             term_code = term.code if term is not None else None
+        # A domestic address does not print its own country code; until the
+        # company profile names a country, domestic means GB.
+        domestic = profile.country_code or "GB"
         flat: dict[str, Any] = {
             **self._company_fields(profile),
+            **self._printed_text(profile),
             "document_number": order.document_number,
             "order_date": order.order_date,
             "required_date": order.required_date,
+            # Orders are priced in sterling until they carry a currency (FX-04).
+            "currency_code": "GBP",
             "reference": order.reference,
             "status_label": order.status_label,
             "payment_term_code": term_code,
@@ -1071,17 +1135,21 @@ class DocumentDesignService:
             "customer_county": order.customer_county,
             "customer_postcode": order.customer_postcode,
             "customer_country_code": order.customer_country_code,
+            "customer_address": _address_text(
+                order.customer_address_line1,
+                order.customer_address_line2,
+                order.customer_city,
+                order.customer_county,
+                order.customer_postcode,
+                order.customer_country_code if order.customer_country_code != domestic else None,
+            ),
             "delivery_address": _address_text(
                 order.delivery_address_line1,
                 order.delivery_address_line2,
                 order.delivery_city,
                 order.delivery_county,
                 order.delivery_postcode,
-                # A domestic address does not print its own country code; until
-                # the company profile names a country, domestic means GB.
-                order.delivery_country_code
-                if order.delivery_country_code != (profile.country_code or "GB")
-                else None,
+                order.delivery_country_code if order.delivery_country_code != domestic else None,
             ),
             "delivery_address_line1": order.delivery_address_line1,
             "delivery_address_line2": order.delivery_address_line2,
@@ -1287,7 +1355,9 @@ class DocumentDesignService:
         if document_type == "sales_order_acknowledgement":
             flat = {
                 **company,
+                **self._printed_text(profile),
                 "document_number": "SO-20261211-042",
+                "currency_code": "GBP",
                 "order_date": sample_date,
                 "required_date": sample_date,
                 "reference": "REF-EXAMPLE-LONG-REFERENCE-001",
@@ -1303,6 +1373,8 @@ class DocumentDesignService:
                 "customer_county": "Exampleshire",
                 "customer_postcode": "EX1 2AM",
                 "customer_country_code": "GB",
+                "customer_address": "1 Example Street\nExample District\nExampleton\n"
+                "Exampleshire\nEX1 2AM",
                 "delivery_address": "Unit 9 Example Logistics Park\nExample Avenue\n"
                 "Deliverton\nDeliveryshire\nDE2 3LI",
                 "delivery_address_line1": "Unit 9 Example Logistics Park",

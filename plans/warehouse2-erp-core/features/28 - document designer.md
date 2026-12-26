@@ -15,7 +15,8 @@ sales-order data with the acknowledgement PDF follow-up.
 
 - **Company profile.** One singleton row (`company_document_profile`, id = 1,
   seeded with empty strings): company name, postal address, country code
-  (alpha-2), VAT registration number, phone, email and an optional logo. Empty
+  (alpha-2), company registration number, place of registration, registered
+  office, VAT registration number, phone, email and an optional logo. Empty
   strings mean "unset". Only `documents:design:edit` may read or change the
   profile through the designer API; the logo bytes are served to any
   authenticated user so documents and previews can render them.
@@ -63,7 +64,8 @@ sales-order data with the acknowledgement PDF follow-up.
   `date`/`percent`), group, scope (header/lines/charges/totals/page) and
   barcode capability (text fields only). Formats per kind: money
   `gbp_2dp`/`plain_2dp`/`plain_0dp`; quantity `trimmed`/`fixed_0`–`fixed_3`;
-  date `uk_short`/`uk_long`/`iso`; percent `pct_1dp`/`pct_2dp`; text `plain`.
+  date `uk_short`/`uk_long`/`iso`; percent
+  `pct_1dp`/`pct_2dp`/`pct_trimmed`; text `plain`.
   Line/charge fields are usable only inside tables of that source; totals
   blocks select catalogue total keys. Unknown fields, formats, barcode
   fields, table sources or totals keys are rejected at template save time
@@ -214,6 +216,14 @@ sales-order data with the acknowledgement PDF follow-up.
       Printed documents leave out a charges table that has no rows; the
       designer preview still shows it (DOC-31). Migration `20261226_0055`
       updates the default only where nobody has edited it (DOC-32).
+- [x] The default acknowledgement also prints the bill-to address, currency
+      (GBP until orders carry one, FX-04), VAT rate, next steps with a contact,
+      and a seller footer. Missing company details print nothing (DOC-33).
+      Charge totals print only when there are charges (DOC-34). The next-steps
+      wording is held in `printed_text.json`, not in a template. Migration
+      `20261226_0056` adds the profile fields and updates an unedited default.
+- [x] Tables print with a shaded header and light row lines, and the grand
+      total on a shaded bar, in the PDF and on the print page.
 - [x] Design actions require `documents:design:edit`; a purchase-order
       viewer can read document data and generate PDFs but cannot design;
       without `purchasing:order:view` the PO PDF endpoints return 403.
