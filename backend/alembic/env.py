@@ -25,6 +25,7 @@ from app.domains.identity import models as identity_models
 from app.domains.inventory.counts import models as count_models
 from app.domains.inventory.lots import models as lot_models
 from app.domains.inventory.stock import models as stock_models
+from app.domains.labels import models as label_models
 from app.domains.partners import models as partners_models
 from app.domains.planning import models as planning_models
 from app.domains.platform import models as platform_models
@@ -45,6 +46,7 @@ from app.models import Base
 # metadata. The imports are intentionally for that side effect.
 _ = platform_models
 _ = identity_models
+_ = label_models
 _ = catalog_models
 _ = warehouse_models
 _ = partners_models

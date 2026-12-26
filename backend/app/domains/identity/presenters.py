@@ -72,6 +72,7 @@ def auth_user(
         theme=user.theme,
         theme_mode=user.theme_mode,
         density=user.density,
+        language=user.language,
         break_glass=[active_break_glass_out(grant) for grant in access.break_glass_grants],
         reauthenticated_until=reauthenticated_until,
     )
@@ -93,6 +94,7 @@ def user_out(session: Session, settings: Settings, user: AppUser) -> UserOut:
         theme=user.theme,
         theme_mode=user.theme_mode,
         density=user.density,
+        language=user.language,
         roles=[role_summary(role) for role in roles],
         permissions=sorted(access.permissions),
         explicit_permissions=sorted(access.explicit_permissions),

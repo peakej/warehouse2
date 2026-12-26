@@ -29,6 +29,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.domains.labels.models import LabelLanguage
 from app.models.base import Base, TimestampMixin
 
 THEMES = ("standard", "colour-blind")
@@ -73,6 +74,9 @@ class AppUser(Base, TimestampMixin):
     theme: Mapped[str | None] = mapped_column(String(20), nullable=True)
     theme_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
     density: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    language: Mapped[str | None] = mapped_column(
+        String(12), ForeignKey(LabelLanguage.code, ondelete="RESTRICT"), nullable=True
+    )
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     failed_password_attempts: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default=text("0")

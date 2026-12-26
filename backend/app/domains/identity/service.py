@@ -54,6 +54,7 @@ from app.domains.identity.policy import (
     ensure_not_break_glass,
     is_sensitive_permission,
 )
+from app.domains.labels.models import LabelLanguage
 from app.domains.platform.audit import AuditService
 
 _SESSION_TOUCH_SECONDS = 30
@@ -551,12 +552,14 @@ class UserService:
         theme: str | None,
         theme_mode: str | None,
         density: str | None = None,
+        language: str | None = None,
         request_id: str | None = None,
     ) -> AppUser:
         before = {
             "theme": user.theme,
             "theme_mode": user.theme_mode,
             "density": user.density,
+            "language": user.language,
         }
         if theme is not None:
             if theme not in THEMES:
@@ -570,6 +573,11 @@ class UserService:
             if density not in DENSITIES:
                 raise UnprocessableError("density must be 'comfy' or 'compact'.")
             user.density = density
+        if language is not None:
+            row = self._session.get(LabelLanguage, language)
+            if row is None or not row.is_active:
+                raise UnprocessableError("This language is not available.")
+            user.language = language
         self._audit.record(
             actor=actor.login,
             action="identity.display_preferences_changed",
@@ -580,6 +588,7 @@ class UserService:
                 "theme": user.theme,
                 "theme_mode": user.theme_mode,
                 "density": user.density,
+                "language": user.language,
             },
             request_id=request_id,
         )
