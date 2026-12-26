@@ -112,6 +112,27 @@ def _warehouse_fields() -> tuple[FieldDef, ...]:
     )
 
 
+def _customer_and_delivery_fields() -> tuple[FieldDef, ...]:
+    return (
+        _f("customer_code", "Customer code", group="customer"),
+        _f("customer_name", "Customer name", group="customer"),
+        _f("customer_address", "Customer address", group="customer"),
+        _f("customer_address_line1", "Customer address line 1", group="customer"),
+        _f("customer_address_line2", "Customer address line 2", group="customer"),
+        _f("customer_city", "Customer city", group="customer"),
+        _f("customer_county", "Customer county", group="customer"),
+        _f("customer_postcode", "Customer postcode", group="customer"),
+        _f("customer_country_code", "Customer country", group="customer"),
+        _f("delivery_address", "Delivery address", group="delivery"),
+        _f("delivery_address_line1", "Delivery address line 1", group="delivery"),
+        _f("delivery_address_line2", "Delivery address line 2", group="delivery"),
+        _f("delivery_city", "Delivery city", group="delivery"),
+        _f("delivery_county", "Delivery county", group="delivery"),
+        _f("delivery_postcode", "Delivery postcode", group="delivery"),
+        _f("delivery_country_code", "Delivery country", group="delivery"),
+    )
+
+
 def _charge_fields() -> tuple[FieldDef, ...]:
     return (
         _f("definition_code", "Charge code", group="charges", scope="charges"),
@@ -219,24 +240,33 @@ _SO_FIELDS: tuple[FieldDef, ...] = (
     _f("payment_term_code", "Payment term"),
     _f("acknowledged_by", "Acknowledged by"),
     _f("acknowledged_at", "Acknowledged at", "date"),
-    _f("customer_code", "Customer code", group="customer"),
-    _f("customer_name", "Customer name", group="customer"),
-    _f("customer_address", "Customer address", group="customer"),
-    _f("customer_address_line1", "Customer address line 1", group="customer"),
-    _f("customer_address_line2", "Customer address line 2", group="customer"),
-    _f("customer_city", "Customer city", group="customer"),
-    _f("customer_county", "Customer county", group="customer"),
-    _f("customer_postcode", "Customer postcode", group="customer"),
-    _f("customer_country_code", "Customer country", group="customer"),
-    _f("delivery_address", "Delivery address", group="delivery"),
-    _f("delivery_address_line1", "Delivery address line 1", group="delivery"),
-    _f("delivery_address_line2", "Delivery address line 2", group="delivery"),
-    _f("delivery_city", "Delivery city", group="delivery"),
-    _f("delivery_county", "Delivery county", group="delivery"),
-    _f("delivery_postcode", "Delivery postcode", group="delivery"),
-    _f("delivery_country_code", "Delivery country", group="delivery"),
+    *_customer_and_delivery_fields(),
     _f("next_steps_heading", "Next steps heading", group="wording"),
     _f("next_steps", "Next steps", group="wording"),
+    _f("contact_line", "Contact for questions", group="wording"),
+    *_warehouse_fields(),
+    *_SO_LINES,
+    *_charge_fields(),
+    *_vat_summary_fields(),
+    *_total_fields("net_total", "vat_total"),
+    PAGE_NUMBER_FIELD,
+)
+
+_INVOICE_FIELDS: tuple[FieldDef, ...] = (
+    *_company_fields(),
+    _f("document_number", "Invoice number"),
+    _f("invoice_date", "Invoice date (tax point)", "date"),
+    _f("due_date", "Payment due", "date"),
+    _f("sales_order_number", "Our order"),
+    _f("reference", "Reference"),
+    _f("currency_code", "Currency"),
+    _f("status_label", "Status"),
+    _f("payment_term_code", "Payment term"),
+    *_customer_and_delivery_fields(),
+    _f("bank_account_name", "Account name", group="payment"),
+    _f("bank_sort_code", "Sort code", group="payment"),
+    _f("bank_account_number", "Account number", group="payment"),
+    _f("payment_request", "Payment request", group="wording"),
     _f("contact_line", "Contact for questions", group="wording"),
     *_warehouse_fields(),
     *_SO_LINES,
@@ -281,6 +311,7 @@ _PACKAGE_FIELDS: tuple[FieldDef, ...] = (
 CATALOGUES: dict[str, tuple[FieldDef, ...]] = {
     "purchase_order": _PO_FIELDS,
     "sales_order_acknowledgement": _SO_FIELDS,
+    "sales_invoice": _INVOICE_FIELDS,
     "putaway_label": _PUTAWAY_FIELDS,
     "package_label": _PACKAGE_FIELDS,
 }
@@ -288,11 +319,12 @@ CATALOGUES: dict[str, tuple[FieldDef, ...]] = {
 ALLOWED_TABLE_SOURCES: dict[str, tuple[str, ...]] = {
     "purchase_order": ("lines", "charges", "vat_summary"),
     "sales_order_acknowledgement": ("lines", "charges", "vat_summary"),
+    "sales_invoice": ("lines", "charges", "vat_summary"),
     "putaway_label": (),
     "package_label": (),
 }
 
-ORDER_DOCUMENT_TYPES = ("purchase_order", "sales_order_acknowledgement")
+ORDER_DOCUMENT_TYPES = ("purchase_order", "sales_order_acknowledgement", "sales_invoice")
 
 
 def field_map(document_type: str) -> dict[str, FieldDef]:
@@ -724,6 +756,21 @@ def _po_layout() -> dict[str, Any]:
     )
 
 
+def _sales_line_columns() -> list[dict[str, Any]]:
+    return [
+        _line_col("product_sku", 12),
+        _line_col("product_description", 24),
+        _amount_col("quantity", 7),
+        _line_col("uom_code", 7),
+        _amount_col("unit_price", 11),
+        _amount_col("discount_percent", 9, label="Disc %", format="pct_trimmed"),
+        _amount_col("net_amount", 11),
+        _amount_col("vat_rate_pct", 8, format="pct_trimmed"),
+        _amount_col("vat_amount", 10),
+        _amount_col("gross_amount", 12),
+    ]
+
+
 def _so_layout() -> dict[str, Any]:
     return _family_layout(
         title="Sales Order Acknowledgement",
@@ -743,23 +790,53 @@ def _so_layout() -> dict[str, Any]:
                 36,
             ),
         ],
-        line_columns=[
-            _line_col("product_sku", 12),
-            _line_col("product_description", 24),
-            _amount_col("quantity", 7),
-            _line_col("uom_code", 7),
-            _amount_col("unit_price", 11),
-            _amount_col("discount_percent", 9, label="Disc %", format="pct_trimmed"),
-            _amount_col("net_amount", 11),
-            _amount_col("vat_rate_pct", 8, format="pct_trimmed"),
-            _amount_col("vat_amount", 10),
-            _amount_col("gross_amount", 12),
-        ],
+        line_columns=_sales_line_columns(),
         net_total="net_total",
         vat_total="vat_total",
         footer=[
             _fld("next_steps_heading", show_label=False, bold=True),
             _fld("next_steps", show_label=False),
+            _space(2),
+            _fld("contact_line", show_label=False),
+        ],
+    )
+
+
+def _invoice_layout() -> dict[str, Any]:
+    def when_set(field: str, **extra: Any) -> dict[str, Any]:
+        return _fld(field, visible_when={"field": field, "op": "is_set"}, **extra)
+
+    return _family_layout(
+        title="Sales Invoice",
+        date_field="invoice_date",
+        pre_grid=[
+            _address_column("Bill to", "customer_name", "customer_address"),
+            _address_column("Delivered to", "customer_name", "delivery_address"),
+            _column(
+                [
+                    when_set("reference", label="Your reference"),
+                    _fld("sales_order_number"),
+                    when_set("payment_term_code"),
+                    _fld("due_date", format="uk_long"),
+                    _fld("currency_code"),
+                ],
+                36,
+            ),
+        ],
+        line_columns=_sales_line_columns(),
+        net_total="net_total",
+        vat_total="vat_total",
+        footer=[
+            _fld("payment_request", show_label=False, bold=True),
+            _space(2),
+            _txt(
+                "Bank details",
+                bold=True,
+                visible_when={"field": "bank_account_number", "op": "is_set"},
+            ),
+            when_set("bank_account_name"),
+            when_set("bank_sort_code"),
+            when_set("bank_account_number"),
             _space(2),
             _fld("contact_line", show_label=False),
         ],
@@ -874,6 +951,15 @@ SEED_TEMPLATES: tuple[SeedTemplate, ...] = (
         page_height_mm=Decimal("297"),
         margin_mm=Decimal("10"),
         layout=_so_layout(),
+    ),
+    SeedTemplate(
+        id=seed_template_id("sales_invoice", "Default sales invoice"),
+        document_type="sales_invoice",
+        name="Default sales invoice",
+        page_width_mm=Decimal("210"),
+        page_height_mm=Decimal("297"),
+        margin_mm=Decimal("10"),
+        layout=_invoice_layout(),
     ),
     SeedTemplate(
         id=seed_template_id("putaway_label", "Default putaway label"),

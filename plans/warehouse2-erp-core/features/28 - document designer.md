@@ -230,6 +230,16 @@ sales-order data with the acknowledgement PDF follow-up.
       purchase order uses them (DOC-38). A document with mixed VAT rates prints
       a net and VAT summary by rate that agrees with its totals (DOC-37).
       Migration `20261226_0057` updates unedited defaults.
+- [x] Sales invoices are a document type in the same design (DOC-39). They
+      print the invoice's own frozen lines and totals, the invoice date as tax
+      point (ADR-0044), the due date and a VAT-by-rate summary. The PDF is
+      stored on the invoice. Void invoices and credit notes are refused
+      (DOC-42). Migration `20261226_0058`; its downgrade deletes sales invoice
+      templates.
+- [x] The company profile names one bank account whose sort code and account
+      number print on invoices; none chosen prints none (DOC-40). Account
+      numbers stay encrypted and masked elsewhere (ADR-0047), so choosing the
+      account needs `accounting:bank:reveal` (DOC-41).
 - [x] Tables print with a shaded header and light row lines, and the grand
       total on a shaded bar, in the PDF and on the print page.
 - [x] Design actions require `documents:design:edit`; a purchase-order

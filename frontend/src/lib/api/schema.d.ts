@@ -982,6 +982,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/templates/{template_id}/resolve-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve a draft layout for the designer canvas */
+        post: operations["resolve_template_preview_api_v1_documents_templates__template_id__resolve_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/purchase-orders/{po_id}/document-data": {
         parameters: {
             query?: never;
@@ -1027,6 +1044,23 @@ export interface paths {
         put?: never;
         /** Generate a sales order acknowledgement PDF */
         post: operations["generate_sales_order_acknowledgement_pdf_api_v1_documents_sales_orders__order_id__acknowledgement_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/sales-invoices/{invoice_id}/document.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate a sales invoice PDF */
+        post: operations["generate_sales_invoice_pdf_api_v1_documents_sales_invoices__invoice_id__document_pdf_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7203,6 +7237,11 @@ export interface components {
              */
             align: "left" | "center" | "right";
             /**
+             * Colour
+             * @default #000000
+             */
+            colour: string;
+            /**
              * Width Pct
              * @default 100
              */
@@ -7213,6 +7252,7 @@ export interface components {
              * @enum {string}
              */
             position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -7699,13 +7739,14 @@ export interface components {
              * @enum {string}
              */
             position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "column";
             /** Blocks */
-            blocks?: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"])[];
+            blocks?: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"])[];
         };
         /** CompanyProfileOut */
         CompanyProfileOut: {
@@ -7737,6 +7778,8 @@ export interface components {
             phone: string;
             /** Email */
             email: string;
+            /** Invoice Bank Account Id */
+            invoice_bank_account_id: string | null;
             /** Logo Id */
             logo_id: string | null;
             /** Has Logo */
@@ -7790,6 +7833,8 @@ export interface components {
             phone?: string | null;
             /** Email */
             email?: string | null;
+            /** Invoice Bank Account Id */
+            invoice_bank_account_id?: string | null;
         };
         /**
          * CreditNoteCreateRequest
@@ -9013,6 +9058,11 @@ export interface components {
              */
             align: "left" | "center" | "right";
             /**
+             * Colour
+             * @default #000000
+             */
+            colour: string;
+            /**
              * Width Pct
              * @default 100
              */
@@ -9023,6 +9073,7 @@ export interface components {
              * @enum {string}
              */
             position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -10165,19 +10216,19 @@ export interface components {
          */
         LayoutSections: {
             /** Page Header */
-            page_header: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+            page_header: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Document Header */
-            document_header: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+            document_header: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Pre Grid */
-            pre_grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+            pre_grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Grid */
-            grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+            grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Post Grid */
-            post_grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+            post_grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Document Footer */
-            document_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+            document_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Page Footer */
-            page_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+            page_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
         };
         /**
          * LocationCreateRequest
@@ -10313,6 +10364,7 @@ export interface components {
              * @enum {string}
              */
             position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -14531,6 +14583,34 @@ export interface components {
             reason?: string | null;
         };
         /**
+         * QrBlock
+         * @description QR code of a barcode-capable text field (slice 4).
+         *
+         *     The module matrix is computed once in ``resolve()`` so both renderers draw
+         *     identical codes; QR modules stay black regardless of element colour.
+         */
+        QrBlock: {
+            /**
+             * Width Pct
+             * @default 100
+             */
+            width_pct: number;
+            /**
+             * Position
+             * @default left
+             * @enum {string}
+             */
+            position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "qr";
+            /** Field */
+            field: string;
+        };
+        /**
          * QuantityValidationOut
          * @description The canonical quantity and the precision it was checked against.
          */
@@ -15586,6 +15666,29 @@ export interface components {
             created_at: string | null;
         };
         /**
+         * ResolvePreviewPage
+         * @description Draft page setup override for the resolve-preview endpoint.
+         *
+         *     Same constraints as template create; all three fields are required inside
+         *     the override so a partial page cannot silently reset the saved margin.
+         */
+        ResolvePreviewPage: {
+            /** Width Mm */
+            width_mm: number | string;
+            /** Height Mm */
+            height_mm: number | string;
+            /** Margin Mm */
+            margin_mm: number | string;
+        };
+        /**
+         * ResolvePreviewRequest
+         * @description Body for ``POST /templates/{id}/resolve-preview``: draft layout + page.
+         */
+        ResolvePreviewRequest: {
+            layout: components["schemas"]["TemplateLayout"];
+            page?: components["schemas"]["ResolvePreviewPage"] | null;
+        };
+        /**
          * ReturnLineRequest
          * @description One return line: stocked (disposition) or non-stocked RMA (DEC-24).
          */
@@ -15723,6 +15826,34 @@ export interface components {
             description?: string | null;
             /** Requires Mfa */
             requires_mfa?: boolean | null;
+        };
+        /**
+         * RuleBlock
+         * @description Horizontal rule (divider line); fixed 0.5 mm, colour configurable.
+         */
+        RuleBlock: {
+            /**
+             * Width Pct
+             * @default 100
+             */
+            width_pct: number;
+            /**
+             * Position
+             * @default left
+             * @enum {string}
+             */
+            position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "rule";
+            /**
+             * Colour
+             * @default #000000
+             */
+            colour: string;
         };
         /** SalesAnalysisOut */
         SalesAnalysisOut: {
@@ -17555,6 +17686,7 @@ export interface components {
              * @default 5
              */
             height_mm: number | string;
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
         };
         /**
          * StatementAgeingOut
@@ -18802,6 +18934,7 @@ export interface components {
              * @enum {string}
              */
             position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -18811,7 +18944,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "lines" | "charges";
+            source: "lines" | "charges" | "vat_summary";
             /** Columns */
             columns: components["schemas"]["TableColumn"][];
         };
@@ -18845,6 +18978,11 @@ export interface components {
              */
             align: "left" | "center" | "right";
             /**
+             * Colour
+             * @default #000000
+             */
+            colour: string;
+            /**
              * Width Pct
              * @default 100
              */
@@ -18862,7 +19000,7 @@ export interface components {
              * Document Type
              * @enum {string}
              */
-            document_type: "purchase_order" | "sales_order_acknowledgement" | "putaway_label" | "package_label";
+            document_type: "purchase_order" | "sales_order_acknowledgement" | "sales_invoice" | "putaway_label" | "package_label";
             /** Name */
             name: string;
             /** Supplier Id */
@@ -19039,6 +19177,11 @@ export interface components {
              */
             align: "left" | "center" | "right";
             /**
+             * Colour
+             * @default #000000
+             */
+            colour: string;
+            /**
              * Width Pct
              * @default 100
              */
@@ -19049,6 +19192,7 @@ export interface components {
              * @enum {string}
              */
             position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -19094,6 +19238,11 @@ export interface components {
              */
             align: "left" | "center" | "right";
             /**
+             * Colour
+             * @default #000000
+             */
+            colour: string;
+            /**
              * Width Pct
              * @default 100
              */
@@ -19104,6 +19253,7 @@ export interface components {
              * @enum {string}
              */
             position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -19733,6 +19883,26 @@ export interface components {
             box6_net_raw: string;
             /** Box7 Net Raw */
             box7_net_raw: string;
+        };
+        /**
+         * VisibleWhen
+         * @description Declarative conditional-visibility rule (DOC-25, slice 4).
+         *
+         *     Pick-list only: a catalogue field (header/page scope, checked semantically
+         *     in ``fields.validate_layout``), one of four fixed operators and an optional
+         *     comparison value. No expression language exists anywhere in the model.
+         */
+        VisibleWhen: {
+            /** Field */
+            field: string;
+            /**
+             * Op
+             * @default is_set
+             * @enum {string}
+             */
+            op: "is_set" | "is_not_set" | "equals" | "not_equals";
+            /** Value */
+            value?: string | null;
         };
         /**
          * WarehouseCreateRequest
@@ -22111,6 +22281,43 @@ export interface operations {
             };
         };
     };
+    resolve_template_preview_api_v1_documents_templates__template_id__resolve_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolvePreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_po_document_data_api_v1_documents_purchase_orders__po_id__document_data_get: {
         parameters: {
             query?: {
@@ -22187,6 +22394,41 @@ export interface operations {
             header?: never;
             path: {
                 order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GeneratePdfRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_sales_invoice_pdf_api_v1_documents_sales_invoices__invoice_id__document_pdf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
             };
             cookie?: never;
         };
