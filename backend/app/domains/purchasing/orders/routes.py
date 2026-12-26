@@ -138,6 +138,7 @@ def _detail_out(order: PurchaseOrder, session: Session) -> PurchaseOrderOut:
         payment_term_id=order.payment_term_id,
         payment_term_code=term_code,
         reference=order.reference,
+        delivery_terms=order.delivery_terms,
         line_net_total=order.line_net_total,
         line_vat_total=order.line_vat_total,
         charge_net_total=order.charge_net_total,
@@ -386,6 +387,9 @@ def create_purchase_order(
         order_date=payload.order_date,
         payment_term_id=payment_term_id,
         reference=payload.reference,
+        delivery_terms=(
+            payload.delivery_terms if "delivery_terms" in payload.model_fields_set else UNSET
+        ),
         initial_status=payload.initial_status,
         lines=_line_inputs(payload.lines),
         charges=_charge_inputs(payload.charges),
@@ -441,6 +445,7 @@ def update_purchase_order(
         order_date=payload.order_date if "order_date" in fields else UNSET,
         payment_term_id=payload.payment_term_id if "payment_term_id" in fields else UNSET,
         reference=payload.reference if "reference" in fields else UNSET,
+        delivery_terms=payload.delivery_terms if "delivery_terms" in fields else UNSET,
         lines=_line_inputs(payload.lines or []) if "lines" in fields else UNSET,
         charges=_charge_inputs(payload.charges or []) if "charges" in fields else UNSET,
         request_id=request_id(request),

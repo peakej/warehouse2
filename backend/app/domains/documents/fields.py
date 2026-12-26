@@ -204,6 +204,7 @@ _PO_FIELDS: tuple[FieldDef, ...] = (
     _f("reference", "Reference"),
     _f("currency_code", "Currency"),
     _f("payment_term_code", "Payment term"),
+    _f("delivery_terms", "Delivery terms"),
     _f("confirmed_by", "Confirmed by"),
     _f("confirmed_at", "Confirmed at", "date"),
     _f("status_label", "Status"),
@@ -221,6 +222,7 @@ _PO_FIELDS: tuple[FieldDef, ...] = (
     _f("supplier_country_code", "Supplier country", group="supplier"),
     *_warehouse_fields(),
     _f("warehouse_address", "Warehouse address", group="warehouse"),
+    _f("goods_in_instructions", "Goods-in instructions", group="warehouse"),
     _f("authorised_line", "Authorisation", group="wording"),
     _f("closing_note", "Closing note", group="wording"),
     _f("terms_line", "Terms and conditions", group="wording"),
@@ -758,6 +760,7 @@ def _po_layout() -> dict[str, Any]:
                     _when_set("buyer_name"),
                     _when_set("buyer_email", show_label=False),
                     _when_set("payment_term_code"),
+                    _when_set("delivery_terms"),
                     _fld("currency_code"),
                     _fld("status_label"),
                 ],
@@ -771,8 +774,18 @@ def _po_layout() -> dict[str, Any]:
                     _fld("company_address", show_label=False),
                     _when_set("accounts_payable_email", show_label=False),
                 ],
-                100,
+                32,
             ),
+            {
+                **_column(
+                    [
+                        _txt("Delivery instructions", bold=True),
+                        _fld("goods_in_instructions", show_label=False),
+                    ],
+                    68,
+                ),
+                "visible_when": {"field": "goods_in_instructions", "op": "is_set"},
+            },
         ],
         line_columns=[
             _line_col("product_sku", 12),

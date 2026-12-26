@@ -41,6 +41,7 @@ export interface SupplierOut extends PostalAddressFields {
   email: string | null;
   phone: string | null;
   lead_time_days: number | null;
+  delivery_terms: string | null;
   has_bank_details: boolean;
   account_number_masked: string | null;
   created_at: string;
@@ -70,6 +71,7 @@ export interface SupplierCreateInput {
   email?: string | null;
   phone?: string | null;
   lead_time_days?: number | null;
+  delivery_terms?: string | null;
   address_line1?: string | null;
   address_line2?: string | null;
   city?: string | null;
@@ -91,6 +93,7 @@ export interface SupplierUpdateInput {
   email?: string | null;
   phone?: string | null;
   lead_time_days?: number | null;
+  delivery_terms?: string | null;
   address_line1?: string | null;
   address_line2?: string | null;
   city?: string | null;

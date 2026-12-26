@@ -1,5 +1,4 @@
-"""Default template migrations: 0055 to 0057 (DOC-32), 0058 (DOC-39), 0059 (DOC-43)
-and 0061 (DOC-46)."""
+"""Default template migrations: 0055 to 0057 (DOC-32) and 0058 to 0063 (DOC-39 to DOC-48)."""
 
 from __future__ import annotations
 
@@ -120,9 +119,11 @@ def test_DOC_39_invoice_migration_seeds_one_template(
             {"purchase_order", "sales_order_acknowledgement", "sales_invoice"},
         ),
         ("20261226_0061", {"purchase_order"}),
+        ("20261226_0062", {"purchase_order"}),
+        ("20261226_0063", {"purchase_order"}),
     ],
 )
-def test_DOC_43_DOC_46_document_details_migration_keeps_an_edited_template(
+def test_DOC_43_DOC_46_to_DOC_48_document_details_migration_keeps_an_edited_template(
     test_database_url: str, platform_engine: Engine, revision: str, types: set[str]
 ) -> None:
     from app.core.config import get_settings
@@ -139,7 +140,7 @@ def test_DOC_43_DOC_46_document_details_migration_keeps_an_edited_template(
         command.upgrade(config, revision)
         upgraded = _layouts(engine)
         # From an empty database the defaults are the application's layouts.
-        if revision == "20261226_0061":
+        if revision == "20261226_0063":
             current = {
                 str(s.id): s.layout for s in SEED_TEMPLATES if "label" not in s.document_type
             }

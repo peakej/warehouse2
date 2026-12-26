@@ -104,6 +104,7 @@ def create_warehouse(
         code=payload.code,
         name=payload.name,
         address=payload.address,
+        goods_in_instructions=payload.goods_in_instructions,
         is_active=payload.is_active,
         request_id=request_id(request),
     )
@@ -161,6 +162,7 @@ def update_warehouse(
         code=payload.code,
         name=payload.name,
         address=payload.address,
+        goods_in_instructions=payload.goods_in_instructions,
         is_active=payload.is_active,
         request_id=request_id(request),
     )

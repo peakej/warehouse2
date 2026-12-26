@@ -146,6 +146,7 @@ const SUPPLIERS = [
     email: "orders@northwind.example",
     phone: "0113 496 0000",
     lead_time_days: 7,
+    delivery_terms: "DAP Crewe",
     has_bank_details: false,
     account_number_masked: null,
     address_line1: "Unit 4, Canal Works",
@@ -1036,6 +1037,7 @@ async function mockPurchaseOrders(page: Page, state: PoMockState) {
               ? "NET14"
               : null,
         reference: (body.reference as string | null) ?? null,
+        delivery_terms: (body.delivery_terms as string | null) ?? null,
         ...totalsOf(lines, charges),
         received_pct: "0.00",
         earliest_expected_date: lines[0]?.expected_date ?? null,
@@ -1490,6 +1492,27 @@ test("confirm saves dirty edits first, then confirms and stays editable with PRI
   await expect(quantity).toBeEnabled();
   await quantity.fill("3");
   await expect(quantity).toHaveValue("3");
+});
+
+test("delivery terms come from the supplier until the buyer types their own", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  const terms = page.locator("#po-delivery-terms");
+  await page.goto("/purchasing/purchase-orders/new");
+  await pickSupplier(page, "Northwind Components");
+  await expect(terms).toHaveValue("DAP Crewe");
+  await pickSupplier(page, "HydraFlow Ltd");
+  await expect(terms).toHaveValue("");
+
+  await terms.fill("EXW Leeds");
+  await pickSupplier(page, "Northwind Components");
+  await expect(terms).toHaveValue("EXW Leeds");
+
+  await page.getByRole("button", { name: "Planned", exact: true }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => state.createBodies.length).toBe(1);
+  expect(state.createBodies[0]?.delivery_terms).toBe("EXW Leeds");
 });
 
 test("editing a confirmed order sends If-Match and stays CONFIRMED", async ({

@@ -1321,6 +1321,7 @@ class DocumentDesignService:
             "reference": order.reference,
             "currency_code": order.currency_code,
             "payment_term_code": term_code,
+            "delivery_terms": order.delivery_terms,
             "confirmed_by": order.confirmed_by,
             "confirmed_at": order.confirmed_at,
             "status_label": STATUS_LABELS.get(order.status, str(order.status)),
@@ -1346,6 +1347,9 @@ class DocumentDesignService:
             "warehouse_code": order.warehouse_code,
             "warehouse_name": order.warehouse_name,
             "warehouse_address": _address_text(warehouse.address)
+            if warehouse is not None
+            else None,
+            "goods_in_instructions": warehouse.goods_in_instructions
             if warehouse is not None
             else None,
         }
@@ -1684,11 +1688,13 @@ class DocumentDesignService:
                 **company,
                 **self._printed_text(profile),
                 "warehouse_address": "Example Distribution Park\nExampleton\nEX1 3AA",
+                "goods_in_instructions": "Example instructions for deliveries to this warehouse",
                 "document_number": "PO-20261211-042",
                 "order_date": sample_date,
                 "reference": "REF-EXAMPLE-LONG-REFERENCE-001",
                 "currency_code": "GBP",
                 "payment_term_code": "30 DAYS FROM INVOICE",
+                "delivery_terms": "EXAMPLE DELIVERY TERMS",
                 "confirmed_by": "example.buyer-with-a-long-login-name",
                 "confirmed_at": sample_date,
                 "status_label": "Confirmed",

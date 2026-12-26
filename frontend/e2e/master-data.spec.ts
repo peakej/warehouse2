@@ -972,6 +972,43 @@ test("warehouse and location lists render, including virtual labels", async ({
   await expect(table.locator("tbody").getByText("Virtual")).toBeVisible();
 });
 
+test("a warehouse's goods-in instructions can be changed and cleared", async ({
+  page,
+}) => {
+  let warehouse: Record<string, unknown> = {
+    ...WAREHOUSE,
+    goods_in_instructions: "Use bay 2.",
+  };
+  const bodies: Array<Record<string, unknown>> = [];
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockWarehouses(page);
+  await page.route(`**/api/v1/warehouses/${WAREHOUSE_ID}`, async (route) => {
+    if (route.request().method() === "PATCH") {
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      bodies.push(body);
+      warehouse = { ...warehouse, ...body };
+    }
+    return json(route, warehouse, 200, '"1"');
+  });
+
+  const instructions = page.getByLabel("GOODS-IN INSTRUCTIONS");
+  await page.goto(`/master-data/warehouses/${WAREHOUSE_ID}`);
+  await expect(instructions).toHaveValue("Use bay 2.");
+  await instructions.fill("Book a slot first.\nUse bay 3.");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => bodies.length).toBe(1);
+  expect(bodies[0]?.goods_in_instructions).toBe(
+    "Book a slot first.\nUse bay 3.",
+  );
+
+  await page.goto(`/master-data/warehouses/${WAREHOUSE_ID}`);
+  await expect(instructions).toHaveValue("Book a slot first.\nUse bay 3.");
+  await instructions.fill("");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => bodies.length).toBe(2);
+  expect(bodies[1]?.goods_in_instructions).toBe("");
+});
+
 test("view-only sessions get the no-permission state and read-only screens", async ({
   page,
 }) => {

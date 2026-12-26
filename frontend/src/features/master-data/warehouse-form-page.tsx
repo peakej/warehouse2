@@ -48,6 +48,7 @@ const EMPTY_VALUES: WarehouseFormValues = {
   code: "",
   name: "",
   address: "",
+  goodsInInstructions: "",
   isActive: true,
 };
 
@@ -56,6 +57,7 @@ function toFormValues(warehouse: WarehouseRecord): WarehouseFormValues {
     code: warehouse.code,
     name: warehouse.name,
     address: warehouse.address ?? "",
+    goodsInInstructions: warehouse.goods_in_instructions ?? "",
     isActive: warehouse.is_active,
   };
 }
@@ -131,6 +133,7 @@ export function WarehouseFormPage({
             code: values.code,
             name: values.name,
             address: values.address.trim() || null,
+            goods_in_instructions: values.goodsInInstructions,
             is_active: values.isActive,
           },
           currentEtag,
@@ -140,6 +143,7 @@ export function WarehouseFormPage({
         code: values.code,
         name: values.name,
         address: values.address.trim() || null,
+        goods_in_instructions: values.goodsInInstructions || null,
         is_active: values.isActive,
       });
     },
@@ -406,6 +410,25 @@ export function WarehouseFormPage({
                     autoComplete="off"
                     disabled={!canEdit}
                     {...register("address")}
+                  />
+                </Field>
+                <Field
+                  label={t("master-data.goods-in-instructions", "Goods-in instructions")}
+                  htmlFor="warehouse-goods-in"
+                  hint={t(
+                    "master-data.optional-printed-on-purchase-orders-delivering-here",
+                    "Optional · Printed on purchase orders delivering here, for example opening hours",
+                  )}
+                  error={errors.goodsInInstructions?.message}
+                  className="field--full"
+                >
+                  <Textarea
+                    id="warehouse-goods-in"
+                    rows={3}
+                    maxLength={500}
+                    autoComplete="off"
+                    disabled={!canEdit}
+                    {...register("goodsInInstructions")}
                   />
                 </Field>
                 <Field

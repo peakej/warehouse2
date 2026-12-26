@@ -160,6 +160,7 @@ class SupplierOut(BaseModel):
     email: str | None
     phone: str | None
     lead_time_days: int | None
+    delivery_terms: str | None
     address_line1: str | None
     address_line2: str | None
     city: str | None
@@ -193,6 +194,7 @@ class SupplierCreateRequest(BaseModel):
     email: str | None = Field(default=None, max_length=255)
     phone: str | None = Field(default=None, max_length=50)
     lead_time_days: int | None = Field(default=None, ge=0)
+    delivery_terms: str | None = Field(default=None, max_length=100)
     address_line1: str | None = _ADDRESS_LINE1
     address_line2: str | None = _ADDRESS_LINE2
     city: str | None = _CITY
@@ -218,6 +220,7 @@ class SupplierUpdateRequest(BaseModel):
     email: str | None = Field(default=None, max_length=255)
     phone: str | None = Field(default=None, max_length=50)
     lead_time_days: int | None = Field(default=None, ge=0)
+    delivery_terms: str | None = Field(default=None, max_length=100)
     address_line1: str | None = _ADDRESS_LINE1
     address_line2: str | None = _ADDRESS_LINE2
     city: str | None = _CITY

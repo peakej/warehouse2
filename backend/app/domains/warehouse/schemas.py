@@ -21,6 +21,7 @@ class WarehouseOut(BaseModel):
     code: str
     name: str
     address: str | None
+    goods_in_instructions: str | None
     is_active: bool
     version: int
     created_by: str
@@ -35,6 +36,7 @@ class WarehouseCreateRequest(BaseModel):
     code: str = Field(min_length=1, max_length=30)
     name: str = Field(min_length=1, max_length=100)
     address: str | None = Field(default=None, max_length=1000)
+    goods_in_instructions: str | None = Field(default=None, max_length=500)
     is_active: bool = True
 
 
@@ -44,6 +46,7 @@ class WarehouseUpdateRequest(BaseModel):
     code: str | None = Field(default=None, min_length=1, max_length=30)
     name: str | None = Field(default=None, min_length=1, max_length=100)
     address: str | None = Field(default=None, max_length=1000)
+    goods_in_instructions: str | None = Field(default=None, max_length=500)
     is_active: bool | None = None
 
 

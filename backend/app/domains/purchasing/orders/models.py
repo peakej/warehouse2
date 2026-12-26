@@ -93,6 +93,8 @@ class PurchaseOrder(Base, DocumentMixin, TimestampMixin):
         nullable=True,
     )
     reference: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # The supplier's delivery terms unless this order says otherwise.
+    delivery_terms: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # Supplier snapshot, refreshed only when the supplier changes (P2P-07).
     supplier_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
     supplier_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
@@ -163,6 +165,10 @@ class PurchaseOrder(Base, DocumentMixin, TimestampMixin):
         CheckConstraint(
             "reference IS NULL OR length(btrim(reference)) BETWEEN 1 AND 100",
             name="reference_present",
+        ),
+        CheckConstraint(
+            "delivery_terms IS NULL OR length(btrim(delivery_terms)) BETWEEN 1 AND 100",
+            name="delivery_terms_present",
         ),
         CheckConstraint(
             "supplier_code IS NULL OR length(btrim(supplier_code)) BETWEEN 1 AND 30",

@@ -14034,6 +14034,8 @@ export interface components {
             payment_term_id?: string | null;
             /** Reference */
             reference?: string | null;
+            /** Delivery Terms */
+            delivery_terms?: string | null;
             /** Lines */
             lines?: components["schemas"]["PurchaseOrderLineRequest"][];
             /** Charges */
@@ -14300,6 +14302,8 @@ export interface components {
             payment_term_code?: string | null;
             /** Reference */
             reference: string | null;
+            /** Delivery Terms */
+            delivery_terms: string | null;
             /** Line Net Total */
             line_net_total: string;
             /** Line Vat Total */
@@ -14462,6 +14466,8 @@ export interface components {
             payment_term_id?: string | null;
             /** Reference */
             reference?: string | null;
+            /** Delivery Terms */
+            delivery_terms?: string | null;
             /** Lines */
             lines?: components["schemas"]["PurchaseOrderLineRequest"][] | null;
             /** Charges */
@@ -18906,6 +18912,8 @@ export interface components {
             phone?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
+            /** Delivery Terms */
+            delivery_terms?: string | null;
             /** Address Line1 */
             address_line1?: string | null;
             /** Address Line2 */
@@ -18961,6 +18969,8 @@ export interface components {
             phone: string | null;
             /** Lead Time Days */
             lead_time_days: number | null;
+            /** Delivery Terms */
+            delivery_terms: string | null;
             /** Address Line1 */
             address_line1: string | null;
             /** Address Line2 */
@@ -19072,6 +19082,8 @@ export interface components {
             phone?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
+            /** Delivery Terms */
+            delivery_terms?: string | null;
             /** Address Line1 */
             address_line1?: string | null;
             /** Address Line2 */
@@ -20085,6 +20097,8 @@ export interface components {
             name: string;
             /** Address */
             address?: string | null;
+            /** Goods In Instructions */
+            goods_in_instructions?: string | null;
             /**
              * Is Active
              * @default true
@@ -20107,6 +20121,8 @@ export interface components {
             name: string;
             /** Address */
             address: string | null;
+            /** Goods In Instructions */
+            goods_in_instructions: string | null;
             /** Is Active */
             is_active: boolean;
             /** Version */
@@ -20137,6 +20153,8 @@ export interface components {
             name?: string | null;
             /** Address */
             address?: string | null;
+            /** Goods In Instructions */
+            goods_in_instructions?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };

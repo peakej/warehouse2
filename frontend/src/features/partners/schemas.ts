@@ -179,6 +179,7 @@ export const supplierSchema = z.object({
   email: optionalEmail("EMAIL"),
   phone: optionalText(t("common.phone", "Phone"), 50),
   leadTimeDays: optionalNonNegativeInteger(t("partners.lead-time", "Lead time")),
+  deliveryTerms: optionalText(t("partners.delivery-terms", "Delivery terms"), 100),
   ...postalAddressFields,
   isActive: z.boolean(),
 });

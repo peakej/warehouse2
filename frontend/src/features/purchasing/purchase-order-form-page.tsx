@@ -258,6 +258,7 @@ interface DetailDraft {
   orderDate: string;
   paymentTermId: string;
   reference: string;
+  deliveryTerms: string;
   headerExpectedDate: string;
   lines: DraftLine[];
   charges: DocumentChargeSnapshot[];
@@ -270,6 +271,7 @@ function draftFromDetail(detail: PurchaseOrderOut): DetailDraft {
     orderDate: detail.order_date,
     paymentTermId: detail.payment_term_id ?? "",
     reference: detail.reference ?? "",
+    deliveryTerms: detail.delivery_terms ?? "",
     headerExpectedDate: detail.earliest_expected_date ?? "",
     lines: detail.lines.map(draftLineFromServer),
     charges: chargesFromDetail(detail),
@@ -326,6 +328,7 @@ export function PurchaseOrderFormPage({
   );
   const [paymentTermId, setPaymentTermId] = useState("");
   const [reference, setReference] = useState("");
+  const [deliveryTerms, setDeliveryTerms] = useState("");
   const [intendedStatus, setIntendedStatus] = useState<10 | 20>(20);
   const [lines, setLines] = useState<DraftLine[]>(() => [
     blankLine(addDaysToISODate(todayISODate(), 7)),
@@ -352,6 +355,7 @@ export function PurchaseOrderFormPage({
 
   const initializedRef = useRef<string | null>(null);
   const termsTouchedRef = useRef(false);
+  const deliveryTermsTouchedRef = useRef(false);
   const documentTemplateTouchedRef = useRef(false);
 
   const applyResult = useCallback(
@@ -372,6 +376,7 @@ export function PurchaseOrderFormPage({
       setOrderDate(draft.orderDate);
       setPaymentTermId(draft.paymentTermId);
       setReference(draft.reference);
+      setDeliveryTerms(draft.deliveryTerms);
       setHeaderExpectedDate(draft.headerExpectedDate);
       setLines(
         EDITABLE_STATUSES.includes(data.status) && draft.lines.length === 0
@@ -754,6 +759,7 @@ export function PurchaseOrderFormPage({
     order_date: orderDate || null,
     payment_term_id: paymentTermId || null,
     reference: reference.trim() || null,
+    delivery_terms: deliveryTerms.trim() || null,
     lines: buildLinePayloads(mode),
     charges: buildChargePayloads(),
   });
@@ -1111,6 +1117,9 @@ export function PurchaseOrderFormPage({
     setIsDirty(true);
     if (supplier && !termsTouchedRef.current) {
       setPaymentTermId(supplier.payment_term_id ?? "");
+    }
+    if (supplier && !deliveryTermsTouchedRef.current) {
+      setDeliveryTerms(supplier.delivery_terms ?? "");
     }
     for (const line of lines) {
       if (line.productId && !line.id) {
@@ -1601,6 +1610,22 @@ export function PurchaseOrderFormPage({
                   placeholder={t("purchasing.e-g-req-2026-0412", "e.g. REQ-2026-0412")}
                   onChange={(event) => {
                     setReference(event.target.value);
+                    setIsDirty(true);
+                  }}
+                />
+              </Field>
+              <Field label={t("purchasing.delivery-terms", "Delivery terms")} htmlFor="po-delivery-terms">
+                <Input
+                  id="po-delivery-terms"
+                  aria-label={t("purchasing.delivery-terms", "Delivery terms")}
+                  autoComplete="off"
+                  maxLength={100}
+                  disabled={!editable}
+                  value={deliveryTerms}
+                  placeholder={t("purchasing.e-g-dap-crewe-incoterms-2020", "e.g. DAP Crewe, Incoterms 2020")}
+                  onChange={(event) => {
+                    deliveryTermsTouchedRef.current = true;
+                    setDeliveryTerms(event.target.value);
                     setIsDirty(true);
                   }}
                 />

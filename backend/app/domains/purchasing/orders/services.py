@@ -435,6 +435,7 @@ class PurchaseOrderService:
         order_date: date | None = None,
         payment_term_id: uuid.UUID | _Unset | None = UNSET,
         reference: str | None = None,
+        delivery_terms: str | _Unset | None = UNSET,
         initial_status: int = 20,
         lines: builtins.list[LineInput] | None = None,
         charges: builtins.list[ChargeInput] | None = None,
@@ -462,6 +463,10 @@ class PurchaseOrderService:
         )
         term_id = self._resolve_payment_term_on_create(payment_term_id, supplier, strict=strict)
         clean_reference = self._clean_reference(reference)
+        # Unsaid terms come from the supplier; an explicit null leaves them off.
+        if isinstance(delivery_terms, _Unset):
+            delivery_terms = supplier.delivery_terms if supplier is not None else None
+        clean_delivery_terms = self._clean_delivery_terms(delivery_terms)
         prepared = [
             self._prepare_line(
                 line,
@@ -488,6 +493,7 @@ class PurchaseOrderService:
             order_date=effective_date,
             payment_term_id=term_id,
             reference=clean_reference,
+            delivery_terms=clean_delivery_terms,
             created_by=login,
             updated_by=login,
             created_by_user_id=user_id,
@@ -555,6 +561,7 @@ class PurchaseOrderService:
             order_date=reference_date,
             payment_term_id=source.payment_term_id,
             reference=source.reference,
+            delivery_terms=source.delivery_terms,
             supplier_code=source.supplier_code,
             supplier_name=source.supplier_name,
             supplier_address_line1=source.supplier_address_line1,
@@ -674,6 +681,7 @@ class PurchaseOrderService:
         order_date: date | _Unset | None = UNSET,
         payment_term_id: uuid.UUID | _Unset | None = UNSET,
         reference: str | _Unset | None = UNSET,
+        delivery_terms: str | _Unset | None = UNSET,
         lines: builtins.list[LineInput] | _Unset | None = UNSET,
         charges: builtins.list[ChargeInput] | _Unset | None = UNSET,
         request_id: str | None = None,
@@ -710,6 +718,11 @@ class PurchaseOrderService:
             effective_date = order_date or today or date.today()
         effective_reference = (
             order.reference if isinstance(reference, _Unset) else self._clean_reference(reference)
+        )
+        effective_delivery_terms = (
+            order.delivery_terms
+            if isinstance(delivery_terms, _Unset)
+            else self._clean_delivery_terms(delivery_terms)
         )
 
         supplier = self._load_supplier(effective_supplier_id, strict=strict, hint=hint)
@@ -813,6 +826,7 @@ class PurchaseOrderService:
         order.order_date = effective_date
         order.payment_term_id = effective_term_id
         order.reference = effective_reference
+        order.delivery_terms = effective_delivery_terms
         if effective_supplier_id != old_supplier_id:
             self._snapshot_supplier(order, supplier)
         if effective_warehouse_id != old_warehouse_id:
@@ -1658,6 +1672,16 @@ class PurchaseOrderService:
         return cleaned
 
     @staticmethod
+    def _clean_delivery_terms(delivery_terms: str | None) -> str | None:
+        cleaned = (delivery_terms or "").strip()
+        if len(cleaned) > 100:
+            raise UnprocessableError(
+                "delivery_terms must be at most 100 characters.",
+                details={"field": "delivery_terms"},
+            )
+        return cleaned or None
+
+    @staticmethod
     def _clean_reason(reason: str, *, field: str) -> str:
         cleaned = reason.strip() if isinstance(reason, str) else ""
         if not cleaned:
@@ -2356,6 +2380,7 @@ class PurchaseOrderService:
             "order_date": order.order_date.isoformat(),
             "payment_term_id": str(order.payment_term_id) if order.payment_term_id else None,
             "reference": order.reference,
+            "delivery_terms": order.delivery_terms,
             "line_net_total": str(order.line_net_total),
             "line_vat_total": str(order.line_vat_total),
             "charge_net_total": str(order.charge_net_total),

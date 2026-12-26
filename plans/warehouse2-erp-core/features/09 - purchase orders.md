@@ -30,6 +30,9 @@
   expected date may be omitted. The number is generated at creation
   (`PO-YYYYMMDD-NNN`) and never reused. Client-supplied totals are rejected
   (422); totals are always server-recomputed.
+  `delivery_terms` (up to 100 characters) defaults to the supplier's when
+  omitted, can be changed or left empty on each order, and is not rewritten by
+  later supplier changes (P2P-07).
 - **Enter.** `POST /{id}/enter` moves 10 → 20 after re-running the full strict
   validation. It is the only way out of Planned besides cancel.
 - **Plan (demote).** `POST /{id}/plan` moves 20 → 10 (permission: edit, same as

@@ -334,6 +334,13 @@ export const warehouseSchema = z.object({
     "master-data.address-must-be-1000-characters-or-fewer",
     "Address must be 1000 characters or fewer.",
   )),
+  goodsInInstructions: z
+    .string()
+    .trim()
+    .max(500, t(
+      "master-data.goods-in-instructions-must-be-500-characters",
+      "Goods-in instructions must be 500 characters or fewer.",
+    )),
   isActive: z.boolean(),
 });
 
