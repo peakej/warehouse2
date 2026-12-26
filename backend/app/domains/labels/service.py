@@ -26,6 +26,12 @@ def _language_snapshot(language: LabelLanguage) -> dict[str, object]:
     return {"code": language.code, "name": language.name, "is_active": language.is_active}
 
 
+def audit_id(language: str, key: str) -> str:
+    """The audit log's reference is short, so the event's values hold the full key."""
+
+    return f"{language}:{key}"[:64]
+
+
 class LanguageService:
     """The languages users can choose from."""
 
@@ -195,7 +201,7 @@ class LabelService:
         self._validate(label, cleaned)
         row = self._session.get(LabelText, (language, key), with_for_update=True)
         self._check_version(row, expected_version)
-        before = {"text": row.text} if row is not None else None
+        before = {"key": key, "text": row.text} if row is not None else None
         source = self._current_english(label) if language != DEFAULT_LANGUAGE else label.english
         if row is None:
             row = LabelText(
@@ -217,9 +223,9 @@ class LabelService:
             actor=actor,
             action="labels.text_changed",
             entity_type="label_text",
-            entity_id=f"{language}:{key}",
+            entity_id=audit_id(language, key),
             before=before,
-            after={"text": cleaned},
+            after={"key": key, "text": cleaned},
             request_id=request_id,
         )
         return self.get(key=key, language=language)
@@ -244,8 +250,8 @@ class LabelService:
                 actor=actor,
                 action="labels.text_reset",
                 entity_type="label_text",
-                entity_id=f"{language}:{key}",
-                before={"text": row.text},
+                entity_id=audit_id(language, key),
+                before={"key": key, "text": row.text},
                 request_id=request_id,
             )
         return self.get(key=key, language=language)

@@ -22,6 +22,7 @@ from app.tests.identity.conftest import seeded_identity as seeded_identity
 PASSWORD = "password-123456"
 SAVE = "test.save"
 LINES = "test.lines"
+LONG_KEY = "test." + "long-" * 20 + "key"
 LABELS = {
     SAVE: Label(SAVE, "Save", "button", ("src/a.tsx",)),
     LINES: Label(LINES, "{count} lines on {document}", "text", ("src/b.tsx",)),
@@ -190,7 +191,7 @@ def test_label_changes_need_permission_and_are_audited(
     ).all()
     assert [event.action for event in events] == ["labels.text_changed", "labels.text_reset"]
     assert events[0].actor == "labeller"
-    assert events[1].before_values == {"text": "Keep"}
+    assert events[1].before_values == {"key": SAVE, "text": "Keep"}
 
     create_role(identity_session, code="BASIC", permission_codes=["identity:self"])
     create_user(identity_session, login="basic", password=PASSWORD, role_codes=["BASIC"])
@@ -224,3 +225,19 @@ def test_built_in_catalogue_is_usable() -> None:
     assert len(labels) > 1000
     assert labels["code.partially_paid"].english == "Partially paid"
     assert all(label.english.strip() and len(label.key) <= 200 for label in labels.values())
+
+
+def test_a_label_with_a_long_key_can_be_saved_and_reset(
+    manager: TestClient, platform_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    label = Label(LONG_KEY, "Long", "text", ())
+    monkeypatch.setattr(service, "built_in_labels", lambda: {LONG_KEY: label})
+    assert put(manager, LONG_KEY, "en", "Lengthy").status_code == 200
+    reset = manager.delete(f"/api/v1/labels/{LONG_KEY}/texts/en", headers={"If-Match": '"1"'})
+    assert reset.status_code == 200, reset.text
+    with Session(platform_engine) as session:
+        events = session.scalars(
+            select(AuditEvent).where(AuditEvent.entity_id == f"en:{LONG_KEY}"[:64])
+        ).all()
+    assert [event.action for event in events[-2:]] == ["labels.text_changed", "labels.text_reset"]
+    assert events[-1].before_values == {"key": LONG_KEY, "text": "Lengthy"}
