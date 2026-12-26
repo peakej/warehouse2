@@ -1,4 +1,4 @@
-"""Theme preference tests (feature 03, COBALT and PETROL business themes)."""
+"""Display preference tests: colour set, light or dark mode, and density."""
 
 from __future__ import annotations
 
@@ -18,10 +18,19 @@ from app.domains.identity.service import UserService
 from app.tests.identity.conftest import create_role, create_user, sign_in
 
 PASSWORD = "password-123456"
-REMOVED_THEMES = ("as400", "classic", "nord", "gruvbox", "solarized", "meridian")
+REMOVED_THEMES = (
+    "as400",
+    "classic",
+    "nord",
+    "gruvbox",
+    "solarized",
+    "meridian",
+    "cobalt",
+    "petrol",
+)
 
 
-def test_theme_preferences_accept_business_themes_and_persist(
+def test_theme_preferences_accept_shipped_themes_and_persist(
     identity_client: TestClient,
     identity_session: Session,
     platform_engine: Engine,
@@ -29,14 +38,14 @@ def test_theme_preferences_accept_business_themes_and_persist(
     create_role(identity_session, code="BASIC", permission_codes=["dashboard:view"])
     user = create_user(
         identity_session,
-        login="theme-business",
+        login="theme-shipped",
         password=PASSWORD,
         role_codes=["BASIC"],
     )
     user_id = user.id
-    sign_in(identity_client, platform_engine, "theme-business", PASSWORD)
+    sign_in(identity_client, platform_engine, "theme-shipped", PASSWORD)
 
-    for theme in ("cobalt", "petrol"):
+    for theme in ("standard", "colour-blind"):
         updated = identity_client.patch(
             "/api/v1/auth/preferences",
             json={"theme": theme, "theme_mode": "dark"},
@@ -62,7 +71,7 @@ def test_theme_preferences_accept_business_themes_and_persist(
         json={"theme_mode": "light"},
     )
     assert mode_only.status_code == 200, mode_only.text
-    assert mode_only.json()["user"]["theme"] == "petrol"
+    assert mode_only.json()["user"]["theme"] == "colour-blind"
     assert mode_only.json()["user"]["theme_mode"] == "light"
 
     for rejected in (*REMOVED_THEMES, "not-a-theme"):
@@ -74,15 +83,15 @@ def test_theme_preferences_accept_business_themes_and_persist(
         identity_session.expire_all()
         unchanged = identity_session.get(AppUser, user_id)
         assert unchanged is not None
-        assert unchanged.theme == "petrol"
+        assert unchanged.theme == "colour-blind"
         assert unchanged.theme_mode == "light"
 
 
-def test_set_theme_accepts_business_themes_and_rejects_removed_values(
+def test_set_display_preferences_accepts_shipped_themes_and_rejects_removed_values(
     seeded_identity: object,
     identity_session: Session,
 ) -> None:
-    assert THEMES == ("cobalt", "petrol")
+    assert THEMES == ("standard", "colour-blind")
     create_role(identity_session, code="BASIC", permission_codes=["dashboard:view"])
     user = create_user(
         identity_session,
@@ -98,32 +107,61 @@ def test_set_theme_accepts_business_themes_and_rejects_removed_values(
     )
     service = UserService(identity_session, get_settings())
 
-    for theme, mode in (("cobalt", "light"), ("petrol", "dark")):
-        service.set_theme(actor=actor, user=user, theme=theme, theme_mode=mode)
+    for theme, mode in (("standard", "light"), ("colour-blind", "dark")):
+        service.set_display_preferences(actor=actor, user=user, theme=theme, theme_mode=mode)
         assert user.theme == theme
         assert user.theme_mode == mode
 
-    service.set_theme(actor=actor, user=user, theme=None, theme_mode="light")
-    assert user.theme == "petrol"
+    service.set_display_preferences(actor=actor, user=user, theme=None, theme_mode="light")
+    assert user.theme == "colour-blind"
     assert user.theme_mode == "light"
 
     for rejected in (*REMOVED_THEMES, "unknown"):
         with pytest.raises(UnprocessableError, match=r"Unknown theme\."):
-            service.set_theme(actor=actor, user=user, theme=rejected, theme_mode=None)
-        assert user.theme == "petrol"
+            service.set_display_preferences(actor=actor, user=user, theme=rejected, theme_mode=None)
+        assert user.theme == "colour-blind"
 
     with pytest.raises(UnprocessableError):
-        service.set_theme(actor=actor, user=user, theme=None, theme_mode="sepia")
+        service.set_display_preferences(actor=actor, user=user, theme=None, theme_mode="sepia")
     assert user.theme_mode == "light"
 
 
-def test_openapi_theme_enum_is_business_themes_only(client: TestClient) -> None:
+def test_openapi_theme_enum_is_shipped_themes_only(client: TestClient) -> None:
     application = cast(FastAPI, client.app)
     schemas = application.openapi()["components"]["schemas"]
-    for name in ("AuthUserOut", "UserOut", "ThemePreferenceRequest"):
+    for name in ("AuthUserOut", "UserOut", "DisplayPreferenceRequest"):
         theme_schema = schemas[name]["properties"]["theme"]
         branches = theme_schema["anyOf"]
         assert {"type": "null"} in branches, name
         non_null = [branch for branch in branches if branch.get("type") != "null"]
         assert len(non_null) == 1, name
-        assert non_null[0].get("enum") == ["cobalt", "petrol"], name
+        assert non_null[0].get("enum") == ["standard", "colour-blind"], name
+
+
+def test_density_preference_persists_and_rejects_unknown_values(
+    identity_client: TestClient,
+    identity_session: Session,
+    platform_engine: Engine,
+) -> None:
+    create_role(identity_session, code="BASIC", permission_codes=["dashboard:view"])
+    user_id = create_user(
+        identity_session,
+        login="density-user",
+        password=PASSWORD,
+        role_codes=["BASIC"],
+    ).id
+    sign_in(identity_client, platform_engine, "density-user", PASSWORD)
+    assert identity_client.get("/api/v1/auth/session").json()["user"]["density"] is None
+
+    for density in ("compact", "comfy"):
+        updated = identity_client.patch("/api/v1/auth/preferences", json={"density": density})
+        assert updated.status_code == 200, updated.text
+        assert updated.json()["user"]["density"] == density
+
+    invalid = identity_client.patch("/api/v1/auth/preferences", json={"density": "tiny"})
+    assert invalid.status_code == 422
+    identity_session.expire_all()
+    stored = identity_session.get(AppUser, user_id)
+    assert stored is not None
+    assert stored.density == "comfy"
+    assert stored.theme is None

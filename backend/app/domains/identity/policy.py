@@ -28,7 +28,7 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "dashboard:view", "dashboard", "View dashboard", "Open the operations dashboard."
     ),
     PermissionDefinition(
-        "identity:self", "identity", "Self service", "Manage own MFA and theme preference."
+        "identity:self", "identity", "Self service", "Manage own MFA and display preferences."
     ),
     PermissionDefinition(
         "audit:view", "identity", "View audit", "Read the append-only audit trail."
