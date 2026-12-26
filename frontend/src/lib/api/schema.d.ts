@@ -7916,6 +7916,14 @@ export interface components {
             phone: string;
             /** Email */
             email: string;
+            /** Accounts Payable Email */
+            accounts_payable_email: string;
+            /** Purchase Terms Location */
+            purchase_terms_location: string;
+            /** Invoice Terms */
+            invoice_terms: string;
+            /** Payment Note */
+            payment_note: string;
             /** Invoice Bank Account Id */
             invoice_bank_account_id: string | null;
             /** Logo Id */
@@ -7971,6 +7979,14 @@ export interface components {
             phone?: string | null;
             /** Email */
             email?: string | null;
+            /** Accounts Payable Email */
+            accounts_payable_email?: string | null;
+            /** Purchase Terms Location */
+            purchase_terms_location?: string | null;
+            /** Invoice Terms */
+            invoice_terms?: string | null;
+            /** Payment Note */
+            payment_note?: string | null;
             /** Invoice Bank Account Id */
             invoice_bank_account_id?: string | null;
         };

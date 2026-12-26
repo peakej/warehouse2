@@ -10,6 +10,7 @@ default.
 from __future__ import annotations
 
 import io
+import re
 import uuid
 from collections.abc import Sequence
 from datetime import date
@@ -35,6 +36,7 @@ from app.domains.documents.schemas import DEFAULT_COLOUR, TemplateLayout
 from app.domains.finance.banking.models import BankAccount
 from app.domains.finance.banking.services import REVEAL_SCOPE, BankAccountService
 from app.domains.identity.context import ActorContext
+from app.domains.identity.models import AppUser
 from app.domains.labels.service import LabelService
 from app.domains.partners.models import Customer, PaymentTerm, Supplier
 from app.domains.platform.attachments.service import AttachmentService
@@ -67,6 +69,10 @@ _PROFILE_FIELDS = (
     "vat_registration_number",
     "phone",
     "email",
+    "accounts_payable_email",
+    "purchase_terms_location",
+    "invoice_terms",
+    "payment_note",
 )
 
 _LOCATION_TYPE_LABELS = {
@@ -172,6 +178,19 @@ def _vat_summary(
     ]
 
 
+def _with_combined_totals(totals: dict[str, Any]) -> dict[str, Any]:
+    """Add the net and VAT of the lines and charges together."""
+
+    def added(*keys: str) -> Decimal:
+        return sum((totals.get(key) or ZERO for key in keys), ZERO)
+
+    return {
+        **totals,
+        "total_net": added("line_net_total", "net_total", "charge_net_total"),
+        "total_vat": added("line_vat_total", "vat_total", "charge_vat_total"),
+    }
+
+
 def _sort_code_text(value: str | None) -> str:
     """Six digits print as 12-34-56; anything else prints as it was entered."""
     digits = (value or "").replace("-", "").replace(" ", "")
@@ -180,9 +199,16 @@ def _sort_code_text(value: str | None) -> str:
     return value or ""
 
 
+_POSTCODE_SPACE = re.compile(r"\b([A-Z]{1,2}\d[A-Z\d]?) (\d[A-Z]{2})\b")
+
+
 def _address_text(*parts: str | None) -> str:
-    """One address as text, a line per part, leaving out the empty ones."""
-    return "\n".join(part.strip() for part in parts if part and part.strip())
+    """One address as text, a line per part, leaving out the empty ones.
+
+    A UK postcode never breaks across two lines.
+    """
+    address = "\n".join(part.strip() for part in parts if part and part.strip())
+    return _POSTCODE_SPACE.sub("\\1\u00a0\\2", address)
 
 
 def _registration_line(profile: CompanyDocumentProfile) -> str:
@@ -268,21 +294,21 @@ class DocumentDesignService:
             )
         before: dict[str, Any] = {}
         after: dict[str, Any] = {}
-        if "invoice_bank_account_id" in fields:
-            chosen = fields["invoice_bank_account_id"]
-            current = profile.invoice_bank_account_id
-            if chosen != current:
-                # Choosing an account publishes its full number on every invoice.
-                if not actor.has_permission(REVEAL_SCOPE):
-                    raise PermissionDeniedError(
-                        "You need permission to reveal bank details to choose the bank "
-                        "account printed on invoices.",
-                        details={"scope": REVEAL_SCOPE},
-                    )
-                self._validate_invoice_bank_account(chosen)
-                profile.invoice_bank_account_id = chosen
-                before["invoice_bank_account_id"] = str(current) if current else None
-                after["invoice_bank_account_id"] = str(chosen) if chosen else None
+        chosen = fields.get("invoice_bank_account_id", profile.invoice_bank_account_id)
+        current = profile.invoice_bank_account_id
+        note_changed = fields.get("payment_note", profile.payment_note) != profile.payment_note
+        # Both tell customers where to send money, and the account's number prints.
+        if (chosen != current or note_changed) and not actor.has_permission(REVEAL_SCOPE):
+            raise PermissionDeniedError(
+                "You need permission to reveal bank details to change the payment "
+                "details printed on invoices.",
+                details={"scope": REVEAL_SCOPE},
+            )
+        if chosen != current:
+            self._validate_invoice_bank_account(chosen)
+            profile.invoice_bank_account_id = chosen
+            before["invoice_bank_account_id"] = str(current) if current else None
+            after["invoice_bank_account_id"] = str(chosen) if chosen else None
         for name in _PROFILE_FIELDS:
             if name in fields and fields[name] is not UNSET:
                 before[name] = getattr(profile, name)
@@ -419,6 +445,13 @@ class DocumentDesignService:
             "company_vat_registration_number": profile.vat_registration_number,
             "company_phone": profile.phone,
             "company_email": profile.email,
+            "company_address": _address_text(
+                profile.address_line1,
+                profile.address_line2,
+                profile.city,
+                profile.county,
+                profile.postcode,
+            ),
             "company_registration_number": profile.company_registration_number,
             "company_registered_office": profile.registered_office,
             "company_registration_line": _registration_line(profile),
@@ -1163,9 +1196,10 @@ class DocumentDesignService:
             totals_map = {f.key: f for f in fields_mod.totals_for(document_type)}
             totals_data: dict[str, Any] = data.get("totals", {})
             rows_out_totals = []
+            totals_data = _with_combined_totals(totals_data)
             has_charges = any(totals_data.get(key) for key in fields_mod.CHARGE_TOTALS)
             for key in block.rows:
-                if key in fields_mod.CHARGE_TOTALS and not has_charges:
+                if key in fields_mod.TOTALS_WITH_CHARGES and not has_charges:
                     continue
                 total_def = totals_map.get(key)
                 label = total_def.label if total_def is not None else key
@@ -1227,6 +1261,35 @@ class DocumentDesignService:
 
     # -- data assembly ---------------------------------------------------------------
 
+    def _buyer_fields(self, order: PurchaseOrder) -> dict[str, Any]:
+        """Who raised the order, and who confirmed it once it is confirmed."""
+
+        def user(user_id: uuid.UUID | None) -> AppUser | None:
+            return self._session.get(AppUser, user_id) if user_id is not None else None
+
+        buyer = user(order.created_by_user_id)
+        authorised = ""
+        if order.confirmed_at is not None:
+            confirmer = user(order.confirmed_by_user_id)
+            authorised = (
+                self._texts()["printed.purchase-order-authorised"]
+                .replace(
+                    "{name}", confirmer.display_name if confirmer else order.confirmed_by or ""
+                )
+                .replace("{date}", fields_mod.format_value("date", "uk_long", order.confirmed_at))
+            )
+        return {
+            "buyer_name": buyer.display_name if buyer else order.created_by,
+            "buyer_email": buyer.email if buyer else None,
+            "authorised_line": authorised,
+        }
+
+    def _terms_line(self, profile: CompanyDocumentProfile) -> str:
+        if not profile.purchase_terms_location:
+            return ""
+        wording = self._texts()["printed.purchase-order-terms"]
+        return wording.replace("{location}", profile.purchase_terms_location)
+
     def po_data(self, po_id: uuid.UUID) -> tuple[dict[str, Any], PurchaseOrder]:
         order = self._session.get(PurchaseOrder, po_id)
         if order is None:
@@ -1255,6 +1318,9 @@ class DocumentDesignService:
             "confirmed_by": order.confirmed_by,
             "confirmed_at": order.confirmed_at,
             "status_label": STATUS_LABELS.get(order.status, str(order.status)),
+            **self._buyer_fields(order),
+            "accounts_payable_email": profile.accounts_payable_email,
+            "terms_line": self._terms_line(profile),
             "supplier_code": order.supplier_code,
             "supplier_name": order.supplier_name,
             "supplier_address": _address_text(
@@ -1273,7 +1339,9 @@ class DocumentDesignService:
             "supplier_country_code": order.supplier_country_code,
             "warehouse_code": order.warehouse_code,
             "warehouse_name": order.warehouse_name,
-            "warehouse_address": warehouse.address if warehouse is not None else None,
+            "warehouse_address": _address_text(warehouse.address)
+            if warehouse is not None
+            else None,
         }
         lines = [
             {
@@ -1462,6 +1530,7 @@ class DocumentDesignService:
             if invoice.payment_term_id is not None
             else None
         )
+        customer = self._session.get_one(Customer, invoice.customer_id)
         domestic = profile.country_code or "GB"
         flat: dict[str, Any] = {
             **self._company_fields(profile),
@@ -1469,6 +1538,9 @@ class DocumentDesignService:
             **self._bank_fields(profile),
             **self._customer_fields(invoice, domestic),
             **self._delivery_fields(order, domestic),
+            "customer_vat_number": customer.vat_registration_number,
+            "invoice_terms": profile.invoice_terms,
+            "payment_note": profile.payment_note,
             "document_number": invoice.document_number,
             "invoice_date": invoice.document_date,
             "due_date": invoice.due_date,
@@ -1610,6 +1682,15 @@ class DocumentDesignService:
                 "confirmed_by": "example.buyer-with-a-long-login-name",
                 "confirmed_at": sample_date,
                 "status_label": "Confirmed",
+                "buyer_name": "Example Buyer With A Long Name",
+                "buyer_email": "buyer@example.com",
+                "accounts_payable_email": profile.accounts_payable_email or "accounts@example.com",
+                "authorised_line": self._texts()["printed.purchase-order-authorised"]
+                .replace("{name}", "Example Buyer With A Long Name")
+                .replace("{date}", "11 Dec 2026"),
+                "terms_line": self._texts()["printed.purchase-order-terms"].replace(
+                    "{location}", profile.purchase_terms_location or "www.example.com"
+                ),
                 "supplier_code": "SUP-EXAMPLE-001",
                 "supplier_name": "Example Supplier With A Particularly Long Trading Name Limited",
                 "supplier_address": "Unit 12 Example Industrial Estate\nExample Road\n"
@@ -1714,6 +1795,9 @@ class DocumentDesignService:
                     "bank_account_name": "Example Company Limited",
                     "bank_sort_code": "00-00-00",
                     "bank_account_number": "00000000",
+                    "customer_vat_number": "GB 000 0000 00",
+                    "payment_note": "Example of another way to pay",
+                    "invoice_terms": profile.invoice_terms or "Example of your invoice terms",
                 }
             lines = [
                 {

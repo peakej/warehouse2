@@ -63,6 +63,8 @@ PAGE_NUMBER_MARKER = "Page — of —"
 OPTIONAL_TABLES = ("charges", "vat_summary")
 # Left out of a totals block when the document has no charges.
 CHARGE_TOTALS = ("charge_net_total", "charge_vat_total")
+# Rows that only say something new when there are charges.
+TOTALS_WITH_CHARGES = (*CHARGE_TOTALS, "total_net")
 
 
 def _f(
@@ -98,6 +100,7 @@ def _company_fields() -> tuple[FieldDef, ...]:
         _f("company_vat_registration_number", "Company VAT number", group="company"),
         _f("company_phone", "Company phone", group="company"),
         _f("company_email", "Company email", group="company"),
+        _f("company_address", "Company address", group="company"),
         _f("company_registration_number", "Company registration number", group="company"),
         _f("company_registered_office", "Registered office", group="company"),
         _f("company_registration_line", "Company registration details", group="company"),
@@ -154,6 +157,8 @@ def _total_fields(net_key: str, vat_key: str) -> tuple[FieldDef, ...]:
         (vat_key, "VAT", "VAT on goods"),
         ("charge_net_total", "Carriage and charges net", None),
         ("charge_vat_total", "VAT on carriage and charges", None),
+        ("total_net", "Total net", None),
+        ("total_vat", "VAT", "Total VAT"),
         ("grand_total", "Grand total (GBP)", None),
     )
     return tuple(
@@ -195,6 +200,9 @@ _PO_FIELDS: tuple[FieldDef, ...] = (
     _f("confirmed_by", "Confirmed by"),
     _f("confirmed_at", "Confirmed at", "date"),
     _f("status_label", "Status"),
+    _f("buyer_name", "Buyer"),
+    _f("buyer_email", "Buyer email"),
+    _f("accounts_payable_email", "Invoice email", group="company"),
     _f("supplier_code", "Supplier code", group="supplier"),
     _f("supplier_name", "Supplier name", group="supplier"),
     _f("supplier_address", "Supplier address", group="supplier"),
@@ -206,7 +214,9 @@ _PO_FIELDS: tuple[FieldDef, ...] = (
     _f("supplier_country_code", "Supplier country", group="supplier"),
     *_warehouse_fields(),
     _f("warehouse_address", "Warehouse address", group="warehouse"),
+    _f("authorised_line", "Authorisation", group="wording"),
     _f("closing_note", "Closing note", group="wording"),
+    _f("terms_line", "Terms and conditions", group="wording"),
     _f("contact_line", "Contact for questions", group="wording"),
     *_PO_LINES,
     *_charge_fields(),
@@ -266,7 +276,10 @@ _INVOICE_FIELDS: tuple[FieldDef, ...] = (
     _f("bank_account_name", "Account name", group="payment"),
     _f("bank_sort_code", "Sort code", group="payment"),
     _f("bank_account_number", "Account number", group="payment"),
+    _f("payment_note", "Other ways to pay", group="payment"),
     _f("payment_request", "Payment request", group="wording"),
+    _f("invoice_terms", "Invoice terms", group="wording"),
+    _f("customer_vat_number", "VAT number", group="customer"),
     _f("contact_line", "Contact for questions", group="wording"),
     *_warehouse_fields(),
     *_SO_LINES,
@@ -583,6 +596,11 @@ def _fld(field: str, width: int = 100, **extra: Any) -> dict[str, Any]:
     return {"type": "field", "field": field, "width_pct": width, **extra}
 
 
+def _when_set(field: str, **extra: Any) -> dict[str, Any]:
+    """A field that leaves no empty label behind when it has no value."""
+    return _fld(field, visible_when={"field": field, "op": "is_set"}, **extra)
+
+
 def _txt(text: str, width: int = 100, **extra: Any) -> dict[str, Any]:
     return {"type": "text", "text": text, "width_pct": width, **extra}
 
@@ -615,12 +633,15 @@ def _amount_col(field: str, width: int, **extra: Any) -> dict[str, Any]:
     return _line_col(field, width, align="right", **extra)
 
 
-def _address_column(heading: str, name: str, address: str) -> dict[str, Any]:
+def _address_column(
+    heading: str, name: str, address: str, *extra: dict[str, Any]
+) -> dict[str, Any]:
     return _column(
         [
             _txt(heading, bold=True),
             _fld(name, show_label=False),
             _fld(address, show_label=False),
+            *extra,
         ],
         32,
     )
@@ -637,7 +658,6 @@ def _family_layout(
     pre_grid: list[dict[str, Any]],
     line_columns: list[dict[str, Any]],
     net_total: str,
-    vat_total: str,
     footer: list[dict[str, Any]],
 ) -> dict[str, Any]:
     """The shared design: only the title, parties, columns and closing text vary."""
@@ -663,12 +683,13 @@ def _family_layout(
                     _table(
                         "charges",
                         [
-                            _line_col("definition_name", 35, label="Carriage and charges"),
-                            _amount_col("basis_quantity", 15, label="Qty"),
-                            _amount_col("rate", 15),
-                            _amount_col("effective_amount", 15, label="Net"),
-                            _amount_col("vat_rate_pct", 10, format="pct_trimmed"),
+                            _line_col("definition_name", 38, label="Carriage and charges"),
+                            _amount_col("basis_quantity", 9, label="Qty"),
+                            _amount_col("rate", 11),
+                            _amount_col("effective_amount", 12, label="Net"),
+                            _amount_col("vat_rate_pct", 8, format="pct_trimmed"),
                             _amount_col("vat_amount", 10),
+                            _amount_col("gross_amount", 12),
                         ],
                     ),
                     _space(4),
@@ -677,8 +698,8 @@ def _family_layout(
                         "rows": [
                             net_total,
                             "charge_net_total",
-                            vat_total,
-                            "charge_vat_total",
+                            "total_net",
+                            "total_vat",
                             "grand_total",
                         ],
                         "width_pct": 50,
@@ -726,12 +747,24 @@ def _po_layout() -> dict[str, Any]:
             _address_column("Deliver to", "warehouse_name", "warehouse_address"),
             _column(
                 [
-                    _fld("reference", label="Our reference"),
-                    _fld("payment_term_code"),
+                    _when_set("reference", label="Our reference"),
+                    _when_set("buyer_name"),
+                    _when_set("buyer_email", show_label=False),
+                    _when_set("payment_term_code"),
                     _fld("currency_code"),
                     _fld("status_label"),
                 ],
                 36,
+            ),
+            _space(4),
+            _column(
+                [
+                    _txt("Send invoices to", bold=True),
+                    _fld("company_name", show_label=False),
+                    _fld("company_address", show_label=False),
+                    _when_set("accounts_payable_email", show_label=False),
+                ],
+                100,
             ),
         ],
         line_columns=[
@@ -744,12 +777,13 @@ def _po_layout() -> dict[str, Any]:
             _amount_col("vat_rate_pct", 8, format="pct_trimmed"),
             _amount_col("vat_amount", 10),
             _amount_col("gross_amount", 12),
-            _amount_col("expected_date", 12, format="uk_long"),
+            _amount_col("expected_date", 14, format="uk_long"),
         ],
         net_total="line_net_total",
-        vat_total="line_vat_total",
         footer=[
+            _when_set("authorised_line", show_label=False),
             _fld("closing_note", show_label=False),
+            _when_set("terms_line", show_label=False),
             _space(2),
             _fld("contact_line", show_label=False),
         ],
@@ -792,7 +826,6 @@ def _so_layout() -> dict[str, Any]:
         ],
         line_columns=_sales_line_columns(),
         net_total="net_total",
-        vat_total="vat_total",
         footer=[
             _fld("next_steps_heading", show_label=False, bold=True),
             _fld("next_steps", show_label=False),
@@ -803,20 +836,22 @@ def _so_layout() -> dict[str, Any]:
 
 
 def _invoice_layout() -> dict[str, Any]:
-    def when_set(field: str, **extra: Any) -> dict[str, Any]:
-        return _fld(field, visible_when={"field": field, "op": "is_set"}, **extra)
-
     return _family_layout(
         title="Sales Invoice",
         date_field="invoice_date",
         pre_grid=[
-            _address_column("Bill to", "customer_name", "customer_address"),
+            _address_column(
+                "Bill to",
+                "customer_name",
+                "customer_address",
+                _when_set("customer_vat_number"),
+            ),
             _address_column("Delivered to", "customer_name", "delivery_address"),
             _column(
                 [
-                    when_set("reference", label="Your reference"),
+                    _when_set("reference", label="Your reference"),
                     _fld("sales_order_number"),
-                    when_set("payment_term_code"),
+                    _when_set("payment_term_code"),
                     _fld("due_date", format="uk_long"),
                     _fld("currency_code"),
                 ],
@@ -825,7 +860,6 @@ def _invoice_layout() -> dict[str, Any]:
         ],
         line_columns=_sales_line_columns(),
         net_total="net_total",
-        vat_total="vat_total",
         footer=[
             _fld("payment_request", show_label=False, bold=True),
             _space(2),
@@ -834,9 +868,12 @@ def _invoice_layout() -> dict[str, Any]:
                 bold=True,
                 visible_when={"field": "bank_account_number", "op": "is_set"},
             ),
-            when_set("bank_account_name"),
-            when_set("bank_sort_code"),
-            when_set("bank_account_number"),
+            _when_set("bank_account_name"),
+            _when_set("bank_sort_code"),
+            _when_set("bank_account_number"),
+            _when_set("payment_note", show_label=False),
+            _space(2),
+            _when_set("invoice_terms", show_label=False),
             _space(2),
             _fld("contact_line", show_label=False),
         ],

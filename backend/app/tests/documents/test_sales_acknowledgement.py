@@ -11,7 +11,7 @@ import uuid
 from typing import Any
 
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, func, select, text
 from sqlalchemy.orm import Session
 
 from app.domains.documents.render_pdf import _row_flowables
@@ -111,6 +111,7 @@ def test_DOC_36_acknowledgement_resolves_real_order_data(admin_client: TestClien
     charge_columns = [column["field"] for column in charges["columns"]]
     charge = dict(zip(charge_columns, charges["rows"][0], strict=True))
     assert charge["effective_amount"] == "£5.00"
+    assert charge["gross_amount"] == "£6.00"
 
     totals = {
         row["key"]: row["value"] for row in find_blocks(resolved, "post_grid", "totals")[0]["rows"]
@@ -118,8 +119,8 @@ def test_DOC_36_acknowledgement_resolves_real_order_data(admin_client: TestClien
     assert totals == {
         "net_total": "£100.00",
         "charge_net_total": "£5.00",
-        "vat_total": "£20.00",
-        "charge_vat_total": "£1.00",
+        "total_net": "£105.00",
+        "total_vat": "£21.00",
         "grand_total": "£126.00",
     }
 
@@ -283,7 +284,7 @@ def test_DOC_30_default_layout_prints_the_address_and_reference(admin_client: Te
 
     address, reference = address_block(order["id"])
     # Empty lines and the domestic country (GB by default) are left out, unlabelled.
-    assert address["value"] == "Unit 4 Dock Road\nPortville\nPortshire\nPV1 1AA"
+    assert address["value"] == "Unit 4 Dock Road\nPortville\nPortshire\nPV1\u00a01AA"
     assert not address["label"]
     assert reference["value"] == "CUST-PO-778"
     assert reference["label"] == "Your reference"
@@ -385,7 +386,7 @@ def test_DOC_33_default_layout_prints_seller_buyer_and_next_steps(
             order["customer_address_line2"],
             order["customer_city"],
             order["customer_county"],
-            order["customer_postcode"],
+            order["customer_postcode"].replace(" ", "\u00a0"),
         )
         if part
     )
@@ -417,8 +418,8 @@ def test_DOC_34_charge_totals_print_only_when_there_are_charges(
     assert labels == [
         "Goods net",
         "Carriage and charges net",
-        "VAT on goods",
-        "VAT on carriage and charges",
+        "Total net",
+        "Total VAT",
         "Grand total (GBP)",
     ]
 
@@ -502,3 +503,41 @@ def test_DOC_38_purchase_order_shares_the_acknowledgement_design(
     assert layout["page_footer"] == sales["page_footer"]
     labels = [row["label"] for row in find_blocks(resolved, "post_grid", "totals")[0]["rows"]]
     assert labels == ["Net total", "VAT", "Grand total (GBP)"]
+
+
+def test_DOC_43_purchase_order_names_the_buyer_invoice_address_and_terms(
+    admin_client: TestClient, platform_engine: Engine
+) -> None:
+    w = purchasing.world(admin_client)
+    order = purchasing.standard_po(admin_client, w)
+    template = default_template(admin_client, "purchase_order")
+    with platform_engine.begin() as connection:
+        connection.execute(
+            text("UPDATE warehouse SET address = '1 Example Park, Exampleton, EX1 1EX'")
+        )
+
+    def printed() -> dict[str, str]:
+        return printed_fields(preview(admin_client, template["id"], order["id"]).json())
+
+    before = printed()
+    assert before["buyer_name"]
+    # Nothing is authorised, and no terms are cited, until there is something to say.
+    assert before["authorised_line"] == before["terms_line"] == ""
+    assert before["warehouse_address"].endswith("EX1\u00a01EX")
+
+    set_profile(
+        admin_client,
+        address_line1="2 Example Road",
+        postcode="EX2 2EX",
+        accounts_payable_email="accounts@example.com",
+        purchase_terms_location="www.example.com/terms",
+    )
+    confirmed = admin_client.post(
+        f"/api/v1/purchase-orders/{order['id']}/confirm", json={}, headers=idempotency_headers()
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    after = printed()
+    assert after["company_address"] == "2 Example Road\nEX2\u00a02EX"
+    assert after["accounts_payable_email"] == "accounts@example.com"
+    assert after["authorised_line"].startswith("Authorised electronically by ")
+    assert after["terms_line"].endswith("available at www.example.com/terms.")

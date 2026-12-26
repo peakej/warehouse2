@@ -3,8 +3,8 @@
 Consumes exactly the dict ``DocumentDesignService.resolve`` produces — the
 same structure the browser designer renders — so preview and print agree.
 Header/footer blocks repeat on every page (drawn from the page callback);
-``page_number`` field blocks in header/footer are excluded from the frame
-flowables and stamped by the NumberedCanvas pass (the browser side composes
+``page_number`` field blocks keep their place in the header/footer row and are
+written there by the NumberedCanvas pass (the browser side composes
 "Page — of —" from the marker value instead — documented asymmetry).
 Built-in Helvetica/Times/Courier faces only.
 """
@@ -328,6 +328,8 @@ def _block_flowable(block: dict[str, Any], width: float, logo_bytes: bytes | Non
         return _logo_flowable(block, width, logo_bytes)
     if kind == "text":
         return _paragraph(str(block.get("text", "")), block)
+    if _is_page_number_field(block):
+        return _PageNumber(block, width)
     if kind == "field":
         return _paragraph(_field_text(block), block)
     if kind == "table":
@@ -358,6 +360,39 @@ def _is_empty_optional_table(block: dict[str, Any]) -> bool:
 
 def _is_page_number_field(block: dict[str, Any]) -> bool:
     return block.get("kind") == "field" and block.get("field") == "page_number"
+
+
+class _PageNumber(Flowable):  # type: ignore[misc]
+    """Holds the place of a page number, level with the other text in its row."""
+
+    def __init__(self, block: dict[str, Any], width: float) -> None:
+        super().__init__()
+        self._block = block
+        self.width = width
+        self.height = float(_style(block, "pagenumber").leading)
+
+    def wrap(self, _width: float, _height: float) -> tuple[float, float]:
+        return self.width, self.height
+
+    def draw(self) -> None:
+        x, y = self.canv.absolutePosition(0, 0)
+        self.canv.page_number_places.append((self, x, y))
+
+    def write(self, canv: pdf_canvas.Canvas, x: float, y: float, text: str) -> None:
+        size = float(self._block.get("size_pt", 10))
+        font = _font_name(self._block)
+        # A paragraph sets its first line one font size below its top.
+        baseline = y + self.height - size
+        canv.saveState()
+        canv.setFont(font, size)
+        align = str(self._block.get("align", "left"))
+        if align == "center":
+            canv.drawCentredString(x + self.width / 2, baseline, text)
+        elif align == "right":
+            canv.drawRightString(x + self.width, baseline, text)
+        else:
+            canv.drawString(x, baseline, text)
+        canv.restoreState()
 
 
 def _block_position(block: dict[str, Any]) -> str:
@@ -501,49 +536,21 @@ def _measure(flowables: list[Flowable], width: float) -> float:
 
 
 class _NumberedCanvas(pdf_canvas.Canvas):  # type: ignore[misc]
-    """NumberedCanvas: stamps page_number header/footer blocks on save()."""
+    """Writes the page numbers on save(), once the number of pages is known."""
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        self.page_number_specs: list[dict[str, Any]] = []
-        self.page_width: float = 0.0
-        self.page_height: float = 0.0
-        self.margin: float = 0.0
+        self.page_number_places: list[tuple[_PageNumber, float, float]] = []
         self._saved_states: list[dict[str, Any]] = []
 
     def showPage(self) -> None:
         self._saved_states.append(dict(self.__dict__))
+        self.page_number_places = []
         self._startPage()
 
     def _draw_page_numbers(self, page: int, total: int) -> None:
-        text = f"Page {page} of {total}"
-        header_specs = [s for s in self.page_number_specs if s.get("position") == "header"]
-        footer_specs = [s for s in self.page_number_specs if s.get("position") == "footer"]
-        cursor = self.page_height - self.margin
-        for spec in header_specs:
-            size = float(spec.get("size_pt", 10))
-            cursor -= size * 1.25
-            self._draw_at(spec, text, cursor)
-        cursor = self.margin
-        for spec in footer_specs:
-            size = float(spec.get("size_pt", 10))
-            self._draw_at(spec, text, cursor)
-            cursor += size * 1.25
-
-    def _draw_at(self, spec: dict[str, Any], text: str, y: float) -> None:
-        size = float(spec.get("size_pt", 10))
-        self.saveState()
-        self.setFont(_font_name(spec), size)
-        x_left = self.margin
-        x_right = self.page_width - self.margin
-        align = str(spec.get("align", "left"))
-        if align == "center":
-            self.drawCentredString((x_left + x_right) / 2, y, text)
-        elif align == "right":
-            self.drawRightString(x_right, y, text)
-        else:
-            self.drawString(x_left, y, text)
-        self.restoreState()
+        for place, x, y in self.page_number_places:
+            place.write(self, x, y, f"Page {page} of {total}")
 
     def save(self) -> None:
         total = len(self._saved_states)
@@ -565,26 +572,10 @@ def render_pdf(resolved: dict[str, Any], logo_bytes: bytes | None) -> bytes:
 
     header_blocks = [b for b in sections.get("page_header", [])]
     footer_blocks = [b for b in sections.get("page_footer", [])]
-    page_number_specs: list[dict[str, Any]] = []
-    for block in header_blocks:
-        if _is_page_number_field(block) and block.get("visible", True) is not False:
-            page_number_specs.append({**block, "position": "header"})
-    for block in footer_blocks:
-        if _is_page_number_field(block) and block.get("visible", True) is not False:
-            page_number_specs.append({**block, "position": "footer"})
-    header_flowables = _row_flowables(
-        [b for b in header_blocks if not _is_page_number_field(b)], frame_w, logo_bytes
-    )
-    footer_flowables = _row_flowables(
-        [b for b in footer_blocks if not _is_page_number_field(b)], frame_w, logo_bytes
-    )
+    header_flowables = _row_flowables(header_blocks, frame_w, logo_bytes)
+    footer_flowables = _row_flowables(footer_blocks, frame_w, logo_bytes)
     header_h = _measure(header_flowables, frame_w) if header_flowables else 0.0
     footer_h = _measure(footer_flowables, frame_w) if footer_flowables else 0.0
-    # Small allowance so stamped page numbers never collide with the body.
-    if any(s.get("position") == "header" for s in page_number_specs):
-        header_h += max(float(s.get("size_pt", 10)) * 1.25 for s in page_number_specs)
-    if any(s.get("position") == "footer" for s in page_number_specs):
-        footer_h += max(float(s.get("size_pt", 10)) * 1.25 for s in page_number_specs)
 
     body_h = page_h - 2 * margin - header_h - footer_h
     if body_h < 36:
@@ -633,15 +624,7 @@ def render_pdf(resolved: dict[str, Any], logo_bytes: bytes | None) -> bytes:
     if not story:
         story.append(Spacer(1, 1))
 
-    def _canvas_maker(*args: Any, **kwargs: Any) -> _NumberedCanvas:
-        canv = _NumberedCanvas(*args, **kwargs)
-        canv.page_number_specs = page_number_specs
-        canv.page_width = page_w
-        canv.page_height = page_h
-        canv.margin = margin
-        return canv
-
-    doc.build(story, canvasmaker=_canvas_maker)
+    doc.build(story, canvasmaker=_NumberedCanvas)
     return buffer.getvalue()
 
 

@@ -6,6 +6,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { bankAccountsQueryOptions } from "@/features/banking/queries";
 import { t } from "@/lib/labels";
@@ -25,9 +26,18 @@ const TEXT_FIELDS = [
   { key: "vat_registration_number", label: t("documents.vat-registration-number", "VAT registration number"), id: "company-profile-vat" },
   { key: "phone", label: t("common.phone", "Phone"), id: "company-profile-phone" },
   { key: "email", label: t("common.email", "Email"), id: "company-profile-email" },
+  { key: "accounts_payable_email", label: t("documents.email-for-supplier-invoices", "Email for supplier invoices"), id: "company-profile-accounts-email" },
+  { key: "purchase_terms_location", label: t(
+    "documents.where-to-find-your-purchase-terms-e",
+    "Where to find your purchase terms (e.g. web address)",
+  ), id: "company-profile-purchase-terms" },
 ] as const;
 
-type ProfileFieldKey = (typeof TEXT_FIELDS)[number]["key"] | "country_code";
+type ProfileFieldKey =
+  | (typeof TEXT_FIELDS)[number]["key"]
+  | "country_code"
+  | "invoice_terms"
+  | "payment_note";
 type ProfileValues = Record<ProfileFieldKey, string>;
 
 const EMPTY_VALUES: ProfileValues = {
@@ -44,6 +54,10 @@ const EMPTY_VALUES: ProfileValues = {
   vat_registration_number: "",
   phone: "",
   email: "",
+  accounts_payable_email: "",
+  purchase_terms_location: "",
+  invoice_terms: "",
+  payment_note: "",
 };
 
 /**
@@ -131,6 +145,10 @@ export function CompanyProfileSection({
       vat_registration_number: valueFor("vat_registration_number"),
       phone: valueFor("phone"),
       email: valueFor("email"),
+      accounts_payable_email: valueFor("accounts_payable_email"),
+      purchase_terms_location: valueFor("purchase_terms_location"),
+      invoice_terms: valueFor("invoice_terms"),
+      ...(overrides.payment_note === undefined ? {} : { payment_note: overrides.payment_note }),
       ...(bankAccountOverride === null
         ? {}
         : { invoice_bank_account_id: bankAccountOverride || null }),
@@ -193,6 +211,46 @@ export function CompanyProfileSection({
                   }
                 />
               </Field>
+              <Field
+                label={t("documents.terms-printed-on-invoices", "Terms printed on invoices")}
+                htmlFor="company-profile-invoice-terms"
+                hint={t(
+                  "documents.for-example-late-payment-interest-and-when",
+                  "For example late payment interest and when goods become the customer's. Leave blank to print nothing",
+                )}
+              >
+                <Textarea
+                  id="company-profile-invoice-terms"
+                  aria-label={t("documents.terms-printed-on-invoices", "Terms printed on invoices")}
+                  maxLength={500}
+                  rows={3}
+                  value={valueFor("invoice_terms")}
+                  onChange={(event) =>
+                    setOverrides((current) => ({ ...current, invoice_terms: event.target.value }))
+                  }
+                />
+              </Field>
+              {canChooseBankAccount ? (
+                <Field
+                  label={t("documents.other-ways-to-pay", "Other ways to pay")}
+                  htmlFor="company-profile-payment-note"
+                  hint={t(
+                    "documents.prints-below-the-bank-details-e-g",
+                    "Prints below the bank details, e.g. IBAN and SWIFT or a payment link",
+                  )}
+                >
+                  <Textarea
+                    id="company-profile-payment-note"
+                    aria-label={t("documents.other-ways-to-pay", "Other ways to pay")}
+                    maxLength={300}
+                    rows={3}
+                    value={valueFor("payment_note")}
+                    onChange={(event) =>
+                      setOverrides((current) => ({ ...current, payment_note: event.target.value }))
+                    }
+                  />
+                </Field>
+              ) : null}
               {canChooseBankAccount ? (
                 <Field
                   label={t("documents.bank-account-on-invoices", "Bank account on invoices")}
