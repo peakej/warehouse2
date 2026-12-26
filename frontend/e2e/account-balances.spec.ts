@@ -30,8 +30,9 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [],
   locationScope: null,
-  theme: "cobalt" as const,
-  themeMode: "dark" as const,
+  theme: "standard" as const,
+  themeMode: "light" as const,
+  density: "comfy" as const,
   breakGlass: [],
   reauthenticatedUntil: null,
 };
@@ -91,6 +92,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -456,7 +458,7 @@ test("account detail shows the normal-side balance figure and totals", async ({
   const panel = page.getByTestId("account-balance-strip");
   await expect(panel).toBeVisible();
   await expect(
-    panel.getByText("BALANCE (DEBIT)", { exact: true }),
+    panel.getByText("Balance (debit)", { exact: true }),
   ).toBeVisible();
   await expect(page.getByTestId("account-balance-amount")).toHaveText(
     "£350.00",
@@ -466,7 +468,7 @@ test("account detail shows the normal-side balance figure and totals", async ({
     "£250.00",
   );
   await expect(panel).toContainText("1100");
-  await expect(panel).toContainText("ASSET");
+  await expect(panel).toContainText("Asset");
 });
 
 test("movements render dates, debit, credit, running balance, dimensions and links", async ({
@@ -492,14 +494,14 @@ test("movements render dates, debit, credit, running balance, dimensions and lin
   await expect(paymentRow).toContainText("£40.00");
   await expect(paymentRow).toContainText("£310.00");
   // PAYMENT has no single obvious detail route: plain text, never the GUID.
-  await expect(paymentRow).toContainText("PAYMENT");
+  await expect(paymentRow).toContainText("Payment");
   await expect(table).not.toContainText(PAYMENT_SOURCE_ID);
 
   await expect(
     page.getByTestId("account-movement-dimension-DEPT"),
   ).toContainText("DEPT=OPS");
 
-  const sourceLink = table.getByRole("link", { name: "SALES INVOICE" });
+  const sourceLink = table.getByRole("link", { name: "Sales invoice" });
   await expect(sourceLink).toHaveAttribute(
     "href",
     `/sales/sales-invoices/${SALES_INVOICE_SOURCE_ID}`,
@@ -519,13 +521,13 @@ test("REVERSED, REVERSAL and CLOSING badges mark their rows", async ({
 
   const table = page.locator(".account-movements-table");
   await expect(
-    table.locator("tbody tr").filter({ hasText: "[ REVERSED ]" }),
+    table.locator("tbody tr").filter({ hasText: "Reversed" }),
   ).toContainText("JE-2026-003");
   await expect(
-    table.locator("tbody tr").filter({ hasText: "[ REVERSAL ]" }),
+    table.locator("tbody tr").filter({ hasText: "Reversal" }),
   ).toContainText("JE-2026-004");
   await expect(
-    table.locator("tbody tr").filter({ hasText: "[ CLOSING ]" }),
+    table.locator("tbody tr").filter({ hasText: "Closing" }),
   ).toContainText("JE-2026-000");
 });
 
@@ -542,7 +544,7 @@ test("date filter narrows movements and the opening/closing strip follows", asyn
 
   await page.locator("#account-movements-from-date").fill("2026-04-02");
   await page.locator("#account-movements-to-date").fill("2026-04-03");
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
 
   // Opening is the balance before 2026-04-02 (250.00 + 100.00).
   await expect(page.getByTestId("account-opening-balance")).toHaveText(
@@ -558,7 +560,7 @@ test("date filter narrows movements and the opening/closing strip follows", asyn
     "£360.00",
   );
   await expect(page.getByTestId("account-opening-row")).toContainText(
-    "OPENING BALANCE",
+    "Opening balance",
   );
   await expect(page.getByTestId("account-opening-row")).toContainText(
     "£350.00",
@@ -573,7 +575,7 @@ test("date filter narrows movements and the opening/closing strip follows", asyn
     table.locator("tbody tr").filter({ hasText: "JE-2026-002" }),
   ).toContainText("£310.00");
 
-  await page.getByRole("button", { name: "[ RESET ]" }).click();
+  await page.getByRole("button", { name: "Reset" }).click();
   await expect(table.getByText("JE-2026-001")).toBeVisible();
   await expect(page.getByTestId("account-opening-row")).toHaveCount(0);
 });
@@ -598,9 +600,9 @@ test("a range with no movements shows the empty state", async ({ page }) => {
 
   await page.locator("#account-movements-from-date").fill("2027-01-01");
   await page.locator("#account-movements-to-date").fill("2027-01-31");
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
 
-  await expect(page.getByText("NO MOVEMENTS IN THIS RANGE")).toBeVisible();
+  await expect(page.getByText("No movements in this range")).toBeVisible();
   await expect(page.getByTestId("account-opening-balance")).toHaveText(
     "£310.00",
   );
@@ -621,7 +623,7 @@ test("header rollup shows descendant account codes on their rows", async ({
     "£800.00",
   );
   await expect(page.getByTestId("account-balance-strip")).toContainText(
-    "HEADER ROLLUP",
+    "Header rollup",
   );
 
   const table = page.locator(".account-movements-table");
@@ -639,9 +641,9 @@ test("balance section is not shown on the create screen", async ({ page }) => {
   await page.goto("/finance/accounts/new");
 
   await expect(
-    page.getByRole("heading", { name: "NEW ACCOUNT" }),
+    page.getByRole("heading", { name: "New account" }),
   ).toBeVisible();
-  await expect(page.getByText("BALANCE & MOVEMENTS")).toHaveCount(0);
+  await expect(page.getByText("Balance & movements")).toHaveCount(0);
 });
 
 test("account detail without the view scope is denied and shows no balance section", async ({
@@ -653,7 +655,7 @@ test("account detail without the view scope is denied and shows no balance secti
 
   await page.goto(`/finance/accounts/${ACCOUNT_CASH_ID}`);
 
-  await expect(page.getByText("NO PERMISSION")).toBeVisible();
+  await expect(page.getByText("No permission")).toBeVisible();
   await expect(page.getByText("accounting:account:view")).toBeVisible();
-  await expect(page.getByText("BALANCE & MOVEMENTS")).toHaveCount(0);
+  await expect(page.getByText("Balance & movements")).toHaveCount(0);
 });

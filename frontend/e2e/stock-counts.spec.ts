@@ -47,8 +47,9 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [],
   locationScope: null,
-  theme: "cobalt" as const,
-  themeMode: "dark" as const,
+  theme: "standard" as const,
+  themeMode: "light" as const,
+  density: "comfy" as const,
   breakGlass: [],
   reauthenticatedUntil: null,
 };
@@ -69,6 +70,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -1083,16 +1085,16 @@ async function decideWithReauth(
 ) {
   const dialog = page.getByRole("dialog");
   await dialog.locator("#count-decision-reason").fill(reason);
-  await dialog.getByRole("button", { name: `[ ${kind} ]` }).click();
+  await dialog.getByRole("button", { name: kind }).click();
   // First attempt is refused until the user re-authenticates.
   await expect(
-    page.getByRole("heading", { name: "RE-AUTHENTICATE" }),
+    page.getByRole("heading", { name: "Re-authenticate" }),
   ).toBeVisible();
   await page.locator("#reauth-password").fill("secret");
-  await page.getByRole("button", { name: "[ CONFIRM ]" }).click();
-  await expect(page.getByText(/RE-AUTHENTICATED/)).toBeVisible();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByText(/RE-AUTHENTICATED/i)).toBeVisible();
   // The decision dialog is still open: record the decision again.
-  await dialog.getByRole("button", { name: `[ ${kind} ]` }).click();
+  await dialog.getByRole("button", { name: kind }).click();
 }
 
 test("count list renders sessions with status, scope and variance", async ({
@@ -1103,14 +1105,14 @@ test("count list renders sessions with status, scope and variance", async ({
   await page.goto("/inventory/counts");
 
   await expect(
-    page.getByRole("heading", { name: "STOCK COUNTS" }).first(),
+    page.getByRole("heading", { name: "Stock counts" }).first(),
   ).toBeVisible();
   await expect(page.getByText("SC-2026-001")).toBeVisible();
   await expect(page.getByText("SC-2026-002")).toBeVisible();
-  await expect(page.getByText("[ DRAFT ]")).toBeVisible();
-  await expect(page.getByText("[ COUNTING ]")).toBeVisible();
-  await expect(page.getByText("2 LOCATIONS · ALL PRODUCTS").first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "[ NEW COUNT ]" })).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Draft" }).first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Counting" }).first()).toBeVisible();
+  await expect(page.getByText("2 locations · All products").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "New count" })).toBeVisible();
 });
 
 test("create flow posts warehouse, sellable + ticked virtual locations and a product subset", async ({
@@ -1120,11 +1122,11 @@ test("create flow posts warehouse, sellable + ticked virtual locations and a pro
 
   await page.goto("/inventory/counts/new");
   await expect(
-    page.getByRole("heading", { name: "NEW STOCK COUNT" }),
+    page.getByRole("heading", { name: "New stock count" }),
   ).toBeVisible();
-  await expect(page.getByText(/WAREHOUSE IS REQUIRED/)).toBeVisible();
+  await expect(page.getByText(/WAREHOUSE IS REQUIRED/i)).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ CREATE COUNT SESSION ]" }),
+    page.getByRole("button", { name: "Create count session" }),
   ).toBeDisabled();
 
   await page.locator("#count-warehouse").selectOption(WAREHOUSE_MAIN_ID);
@@ -1132,16 +1134,16 @@ test("create flow posts warehouse, sellable + ticked virtual locations and a pro
   await expect(page.locator(`#count-location-${LOCATION_QA_ID}`)).not.toBeChecked();
 
   await page.locator(`#count-location-${LOCATION_QA_ID}`).check();
-  await page.getByRole("button", { name: "[ ADD PRODUCT ]" }).click();
+  await page.getByRole("button", { name: "Add product" }).click();
   const picker = page.getByRole("dialog");
-  await picker.getByPlaceholder("SEARCH SKU OR DESCRIPTION").fill("FG-001-01");
+  await picker.getByPlaceholder("Search SKU or description").fill("FG-001-01");
   await picker
     .getByRole("row")
     .filter({ hasText: "Industrial Bearing 6204" })
     .click();
   await expect(page.getByText("FG-001-01 · Industrial Bearing 6204")).toBeVisible();
 
-  await page.getByRole("button", { name: "[ CREATE COUNT SESSION ]" }).click();
+  await page.getByRole("button", { name: "Create count session" }).click();
 
   await expect.poll(() => state.createBody).not.toBeNull();
   const body = state.createBody as Row;
@@ -1156,28 +1158,28 @@ test("create flow posts warehouse, sellable + ticked virtual locations and a pro
   await expect(
     page.getByRole("heading", { name: "SC-2026-099" }),
   ).toBeVisible();
-  await expect(page.getByText("[ DRAFT ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Draft" }).first()).toBeVisible();
 });
 
 test("detail DRAFT start counting opens the sheet", async ({ page }) => {
   const state = await setup(page, COUNTER_PERMISSIONS);
 
   await page.goto(`/inventory/counts/${SESSION_DRAFT_ID}`);
-  await expect(page.getByText("NOT STARTED")).toBeVisible();
+  await expect(page.getByText("Not started")).toBeVisible();
 
-  await page.getByRole("button", { name: "[ START COUNTING ]" }).click();
+  await page.getByRole("button", { name: "Start counting" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "START COUNTING" }),
+    dialog.getByRole("heading", { name: "Start counting" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "[ START COUNTING ]" }).click();
+  await dialog.getByRole("button", { name: "Start counting" }).click();
 
-  await expect(page.getByText("[ COUNTING ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Counting" }).first()).toBeVisible();
   await expect(state.lastIfMatch).toBe('"1"');
-  await expect(page.getByText(/BLIND COUNTING/)).toBeVisible();
+  await expect(page.getByText(/BLIND COUNTING/i)).toBeVisible();
   // Blind: no SNAPSHOT column header in the count sheet thead.
   await expect(
-    page.locator(".doc-table thead").getByText("SNAPSHOT", { exact: true }),
+    page.locator(".doc-table thead").getByText("Snapshot", { exact: true }),
   ).toHaveCount(0);
 });
 
@@ -1189,12 +1191,12 @@ test("blind sheet: counted entry is a decimal string and serial FOUND sends 1", 
   const serialLine = lineId(2, 3);
 
   await page.goto(`/inventory/counts/${SESSION_COUNTING_ID}`);
-  await expect(page.getByText(/BLIND COUNTING/)).toBeVisible();
+  await expect(page.getByText(/BLIND COUNTING/i)).toBeVisible();
   await expect(
-    page.locator(".doc-table thead").getByText("SNAPSHOT", { exact: true }),
+    page.locator(".doc-table thead").getByText("Snapshot", { exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.locator(".doc-table thead").getByText("EXPECTED", { exact: true }),
+    page.locator(".doc-table thead").getByText("Expected", { exact: true }),
   ).toHaveCount(0);
   // Location group headers carry loaded counted/total.
   await expect(page.getByText(/A-01-03/)).toBeVisible();
@@ -1209,7 +1211,7 @@ test("blind sheet: counted entry is a decimal string and serial FOUND sends 1", 
 
   await page
     .getByRole("group", { name: "Counted quantity for SER-001" })
-    .getByRole("button", { name: "FOUND", exact: true })
+    .getByRole("button", { name: "Found", exact: true })
     .click();
   await expect.poll(() => state.putBodies.get(serialLine)?.counted_quantity).toBe("1");
 });
@@ -1220,13 +1222,13 @@ test("add line dialog posts a tracked lot line with a counted quantity", async (
   const state = await setup(page, COUNTER_PERMISSIONS);
 
   await page.goto(`/inventory/counts/${SESSION_COUNTING_ID}`);
-  await page.getByRole("button", { name: "[ ADD LINE ]" }).first().click();
+  await page.getByRole("button", { name: "Add line" }).first().click();
 
-  const dialog = page.getByRole("dialog").filter({ hasText: "FOUND STOCK AT SNAPSHOT ZERO" });
+  const dialog = page.getByRole("dialog").filter({ hasText: "Found stock at snapshot zero" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Browse product" }).click();
   const picker = page.getByRole("dialog").last();
-  await picker.getByPlaceholder("SEARCH SKU OR DESCRIPTION").fill("LT-001");
+  await picker.getByPlaceholder("Search SKU or description").fill("LT-001");
   await picker
     .getByRole("row")
     .filter({ hasText: "Lot Tracked Widget" })
@@ -1236,7 +1238,7 @@ test("add line dialog posts a tracked lot line with a counted quantity", async (
   await expect(dialog.locator("#count-add-lot")).toBeVisible();
   await dialog.locator("#count-add-lot").selectOption(LOT_ID);
   await dialog.locator("#count-add-counted").fill("3");
-  await dialog.getByRole("button", { name: "[ ADD LINE ]" }).click();
+  await dialog.getByRole("button", { name: "Add line" }).click();
 
   await expect.poll(() => state.addLineBody).not.toBeNull();
   expect(state.addLineBody).toMatchObject({
@@ -1262,22 +1264,22 @@ test("submit freezes variances and review columns appear", async ({ page }) => {
   await countedInput.press("Enter");
   await expect.poll(() => state.putBodies.size).toBeGreaterThan(0);
 
-  await page.getByRole("button", { name: "[ SUBMIT FOR APPROVAL ]" }).click();
+  await page.getByRole("button", { name: "Submit for approval" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText(/BLANK \(NOT COUNTED/)).toBeVisible();
-  await dialog.getByRole("button", { name: "[ SUBMIT FOR APPROVAL ]" }).click();
+  await expect(dialog.getByText(/BLANK \(NOT COUNTED/i)).toBeVisible();
+  await dialog.getByRole("button", { name: "Submit for approval" }).click();
 
-  await expect(page.getByText("[ SUBMITTED ]").first()).toBeVisible();
+  await expect(page.getByText("Submitted").first()).toBeVisible();
   const head = page.locator(".doc-table thead");
-  await expect(head.getByText("SNAPSHOT", { exact: true })).toBeVisible();
-  await expect(head.getByText("EXPECTED", { exact: true })).toBeVisible();
-  await expect(head.getByText("VARIANCE", { exact: true })).toBeVisible();
+  await expect(head.getByText("Snapshot", { exact: true })).toBeVisible();
+  await expect(head.getByText("Expected", { exact: true })).toBeVisible();
+  await expect(head.getByText("Variance", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "REVIEW" }),
+    page.getByRole("heading", { name: "Review" }),
   ).toBeVisible();
-  await expect(page.getByText(/NOT COUNTED LINES/)).toBeVisible();
-  await expect(page.getByText(/ALLOCATED EXCEEDS COUNTED/).first()).toBeVisible();
-  await expect(page.getByText("[ PENDING ]")).toBeVisible();
+  await expect(page.getByText(/NOT COUNTED LINES/i)).toBeVisible();
+  await expect(page.getByText(/ALLOCATED EXCEEDS COUNTED/i).first()).toBeVisible();
+  await expect(page.getByText("Pending")).toBeVisible();
 });
 
 test("approve goes through re-authentication and unlocks posting", async ({
@@ -1286,18 +1288,18 @@ test("approve goes through re-authentication and unlocks posting", async ({
   const state = await setup(page, FULL_PERMISSIONS);
 
   await page.goto(`/inventory/counts/${SESSION_SUBMITTED_ID}`);
-  await expect(page.getByText("[ SUBMITTED ]").first()).toBeVisible();
+  await expect(page.getByText("Submitted").first()).toBeVisible();
 
-  await page.getByRole("button", { name: "[ APPROVE ]" }).click();
+  await page.getByRole("button", { name: "Approve" }).click();
   await decideWithReauth(page, "APPROVE", "Counts checked and agreed");
 
   await expect.poll(() => state.decideBodies.length).toBe(2);
   expect(state.decideBodies[1]).toMatchObject({
     reason: "Counts checked and agreed",
   });
-  await expect(page.getByText("[ APPROVED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Approved" }).first()).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ POST VARIANCE ]" }),
+    page.getByRole("button", { name: "Post variance" }),
   ).toBeVisible();
   await expect(page.getByText(/Counts checked and agreed/)).toBeVisible();
 });
@@ -1306,14 +1308,14 @@ test("reject returns the count to counting for a recount", async ({ page }) => {
   const state = await setup(page, FULL_PERMISSIONS);
 
   await page.goto(`/inventory/counts/${SESSION_SUBMITTED_ID}`);
-  await page.getByRole("button", { name: "[ REJECT ]" }).click();
+  await page.getByRole("button", { name: "Reject" }).click();
   await decideWithReauth(page, "REJECT", "Recount the pick faces");
 
   await expect.poll(() => state.decideBodies.length).toBe(2);
-  await expect(page.getByText("[ COUNTING ]").first()).toBeVisible();
-  await expect(page.getByText("[ REJECTED ]")).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Counting" }).first()).toBeVisible();
+  await expect(page.getByText("Rejected")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ SUBMIT FOR APPROVAL ]" }),
+    page.getByRole("button", { name: "Submit for approval" }),
   ).toBeVisible();
 });
 
@@ -1323,24 +1325,24 @@ test("post variance ends POSTED with the adjustment document link", async ({
   const state = await setup(page, FULL_PERMISSIONS);
 
   await page.goto(`/inventory/counts/${SESSION_APPROVED_ID}`);
-  await page.getByRole("button", { name: "[ POST VARIANCE ]" }).click();
+  await page.getByRole("button", { name: "Post variance" }).click();
 
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator("#count-post-reason")).toHaveValue(
     "Stock count SC-2026-004",
   );
-  await dialog.getByRole("button", { name: "[ POST VARIANCE ]" }).click();
+  await dialog.getByRole("button", { name: "Post variance" }).click();
 
   await expect.poll(() => state.postBody).not.toBeNull();
   expect(state.postBody).toMatchObject({ reason: "Stock count SC-2026-004" });
-  await expect(page.getByText("[ POSTED ]").first()).toBeVisible();
-  await expect(page.getByText(/BLANK LINES WERE SKIPPED/)).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Posted" }).first()).toBeVisible();
+  await expect(page.getByText(/BLANK LINES WERE SKIPPED/i)).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "VIEW ADJUSTMENT DOCUMENT" }).first(),
+    page.getByRole("link", { name: "View adjustment document" }).first(),
   ).toBeVisible();
 
   await page
-    .getByRole("link", { name: "VIEW ADJUSTMENT DOCUMENT" })
+    .getByRole("link", { name: "View adjustment document" })
     .first()
     .click();
   await expect(page).toHaveURL(new RegExp(`/inventory/documents/${DOCUMENT_1_ID}$`));
@@ -1353,19 +1355,19 @@ test("cancel with an empty reason is blocked client-side", async ({ page }) => {
   const state = await setup(page, FULL_PERMISSIONS);
 
   await page.goto(`/inventory/counts/${SESSION_DRAFT_ID}`);
-  await page.getByRole("button", { name: "[ CANCEL COUNT ]" }).click();
+  await page.getByRole("button", { name: "Cancel count" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("button", { name: "[ CANCEL COUNT ]" }),
+    dialog.getByRole("button", { name: "Cancel count" }),
   ).toBeDisabled();
   expect(state.cancelBody).toBeNull();
 
   await dialog.locator("#count-cancel-reason").fill("Opened in error");
-  await dialog.getByRole("button", { name: "[ CANCEL COUNT ]" }).click();
+  await dialog.getByRole("button", { name: "Cancel count" }).click();
 
   await expect.poll(() => state.cancelBody).not.toBeNull();
   expect(state.cancelBody).toMatchObject({ reason: "Opened in error" });
-  await expect(page.getByText("[ CANCELLED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Cancelled" }).first()).toBeVisible();
 });
 
 test("denied without inventory:count:view", async ({ page }) => {
@@ -1375,7 +1377,7 @@ test("denied without inventory:count:view", async ({ page }) => {
 
   await page.waitForURL(/\/denied/);
   await expect(
-    page.getByRole("heading", { name: "ACCESS DENIED" }),
+    page.getByRole("heading", { name: "Access denied" }),
   ).toBeVisible();
   await expect(page.getByText("inventory:count:view")).toBeVisible();
 });

@@ -19,8 +19,9 @@ const BASE_USER = {
   roles: ["REPORTING"],
   explicitPermissions: [] as string[],
   locationScope: null,
-  theme: "cobalt" as const,
-  themeMode: "dark" as const,
+  theme: "standard" as const,
+  themeMode: "light" as const,
+  density: "comfy" as const,
   breakGlass: [] as never[],
   reauthenticatedUntil: null,
 };
@@ -41,6 +42,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -840,7 +842,7 @@ async function setup(page: Page, opts: SetupOptions = {}) {
 }
 
 async function typeSql(page: Page, sql: string) {
-  await page.getByRole("button", { name: "RAW SQL", exact: true }).click();
+  await page.getByRole("button", { name: "Raw SQL", exact: true }).click();
   const editor = page.getByTestId("qw-sql-editor").locator(".cm-content");
   await editor.click();
   await page.keyboard.insertText(sql);
@@ -859,12 +861,12 @@ test("reporter sees the workspace, reporting cubes and schema browser", async ({
   await setup(page, { runs: [runRow({})] });
   await page.goto("/query-writer");
   await expect(
-    page.getByRole("heading", { name: "QUERY WRITER", exact: true }),
+    page.getByRole("heading", { name: "Query writer", exact: true }),
   ).toBeVisible();
   const firstView = page.getByTestId("qw-schema-view-reporting_journal_lines");
   await expect(firstView).toBeVisible();
   await expect(firstView).toContainText("account_code");
-  await expect(firstView).toContainText("NOT IN BUILDER");
+  await expect(firstView).toContainText("Not in builder");
   await expect(page.getByTestId("qw-view-select")).toHaveValue(
     "reporting_journal_lines",
   );
@@ -877,20 +879,20 @@ test("reporter sees the workspace, reporting cubes and schema browser", async ({
 test("reporting cubes panel and builder present friendly cube metadata", async ({ page }) => {
   await setup(page);
   await page.goto("/query-writer");
-  await expect(page.locator("#qw-schema-title")).toHaveText("REPORTING CUBES");
-  await expect(page.getByText("7 CUBES · READ ONLY")).toBeVisible();
-  await expect(page.getByText("APPROVED VIEWS")).toHaveCount(0);
+  await expect(page.locator("#qw-schema-title")).toHaveText("Reporting cubes");
+  await expect(page.getByText("7 cubes · Read only")).toBeVisible();
+  await expect(page.getByText("Approved views")).toHaveCount(0);
 
   const journalCube = page.getByTestId(
     "qw-schema-view-reporting_journal_lines",
   );
   await expect(journalCube.locator("summary")).toContainText("Journal lines");
   await expect(journalCube.locator("summary")).toContainText(
-    "ONE ROW PER JOURNAL LINE",
+    "One row per journal line",
   );
   await expect(journalCube).toContainText("reporting_journal_lines");
   await expect(journalCube).toContainText(
-    "POSTED JOURNAL ENTRY, LINE, ACCOUNT AND DIMENSION MAPS ALREADY JOINED.",
+    "Posted journal entry, line, account and dimension maps already joined.",
   );
 
   const salesCube = page.getByTestId(
@@ -900,12 +902,12 @@ test("reporting cubes panel and builder present friendly cube metadata", async (
     "Sales invoice lines",
   );
   await expect(salesCube.locator("summary")).toContainText(
-    "INVOICE LINE ∪ CHARGE ROW",
+    "Invoice line ∪ charge row",
   );
   await salesCube.locator("summary").click();
   await expect(salesCube).toContainText("reporting_sales_invoice_lines");
   await expect(salesCube).toContainText(
-    "INVOICE HEADER, CUSTOMER, PRODUCT, VAT AND ACCOUNTS ALREADY JOINED.",
+    "Invoice header, customer, product, VAT and accounts already joined.",
   );
 
   const viewSelect = page.getByTestId("qw-view-select");
@@ -916,51 +918,51 @@ test("reporting cubes panel and builder present friendly cube metadata", async (
     viewSelect.locator('option[value="reporting_sales_invoice_lines"]'),
   ).toHaveText("Sales invoice lines — reporting_sales_invoice_lines");
   const viewHint = page.locator("#qw-builder-view-hint");
-  await expect(viewHint).toContainText("ONE ROW PER JOURNAL LINE");
+  await expect(viewHint).toContainText("One row per journal line");
   await expect(viewHint).toContainText(
-    "POSTED JOURNAL ENTRY, LINE, ACCOUNT AND DIMENSION MAPS ALREADY JOINED.",
+    "Posted journal entry, line, account and dimension maps already joined.",
   );
   await viewSelect.selectOption("reporting_sales_invoice_lines");
   await expect(viewSelect).toHaveValue("reporting_sales_invoice_lines");
-  await expect(viewHint).toContainText("INVOICE LINE ∪ CHARGE ROW");
+  await expect(viewHint).toContainText("Invoice line ∪ charge row");
   await expect(viewHint).toContainText(
-    "INVOICE HEADER, CUSTOMER, PRODUCT, VAT AND ACCOUNTS ALREADY JOINED.",
+    "Invoice header, customer, product, VAT and accounts already joined.",
   );
 });
 
 test("new reporting cubes show friendly metadata and appear in the picker", async ({ page }) => {
   await setup(page);
   await page.goto("/query-writer");
-  await expect(page.getByText("7 CUBES · READ ONLY")).toBeVisible();
+  await expect(page.getByText("7 cubes · Read only")).toBeVisible();
   const viewSelect = page.getByTestId("qw-view-select");
   const cubes = [
     {
       name: "reporting_sales_order_lines",
       title: "Sales order lines",
-      grain: "ORDER LINE ∪ CHARGE ROW",
+      grain: "Order line ∪ charge row",
       description:
-        "ORDER HEADER, CUSTOMER, WAREHOUSE, PRODUCT, VAT, FULFILMENT QUANTITIES AND CHARGES ALREADY JOINED.",
+        "Order header, customer, warehouse, product, VAT, fulfilment quantities and charges already joined.",
     },
     {
       name: "reporting_purchase_order_lines",
       title: "Purchase order lines",
-      grain: "ORDER LINE ∪ CHARGE ROW",
+      grain: "Order line ∪ charge row",
       description:
-        "ORDER HEADER, SUPPLIER, WAREHOUSE, PRODUCT, VAT, RECEIPT/INVOICE PROGRESS AND CHARGES ALREADY JOINED.",
+        "Order header, supplier, warehouse, product, VAT, receipt/invoice progress and charges already joined.",
     },
     {
       name: "reporting_goods_receipt_lines",
       title: "Goods receipt lines",
-      grain: "RECEIPT LINE ∪ CHARGE ROW",
+      grain: "Receipt line ∪ charge row",
       description:
-        "RECEIPT HEADER, PURCHASE ORDER, SUPPLIER, WAREHOUSE, PRODUCT, LOCATION, LOT AND CHARGES ALREADY JOINED.",
+        "Receipt header, purchase order, supplier, warehouse, product, location, lot and charges already joined.",
     },
     {
       name: "reporting_shipment_lines",
       title: "Shipment lines",
-      grain: "SHIPMENT LINE ∪ CHARGE ROW",
+      grain: "Shipment line ∪ charge row",
       description:
-        "SHIPMENT HEADER, SALES ORDER, CUSTOMER, WAREHOUSE, PRODUCT, PICKED/SHIPPED QUANTITIES AND COGS ALREADY JOINED.",
+        "Shipment header, sales order, customer, warehouse, product, picked/shipped quantities and COGS already joined.",
     },
   ];
   for (const cube of cubes) {
@@ -978,9 +980,9 @@ test("new reporting cubes show friendly metadata and appear in the picker", asyn
   await viewSelect.selectOption("reporting_shipment_lines");
   await expect(viewSelect).toHaveValue("reporting_shipment_lines");
   const viewHint = page.locator("#qw-builder-view-hint");
-  await expect(viewHint).toContainText("SHIPMENT LINE ∪ CHARGE ROW");
+  await expect(viewHint).toContainText("Shipment line ∪ charge row");
   await expect(viewHint).toContainText(
-    "SHIPMENT HEADER, SALES ORDER, CUSTOMER, WAREHOUSE, PRODUCT, PICKED/SHIPPED QUANTITIES AND COGS ALREADY JOINED.",
+    "Shipment header, sales order, customer, warehouse, product, picked/shipped quantities and COGS already joined.",
   );
   await expect(
     page.getByTestId("qw-field-select").locator('option[value="shipment_number"]'),
@@ -1000,7 +1002,7 @@ test("view-only reporter sees the read-only banner and no run or save buttons", 
   await setup(page, { permissions: VIEW_ONLY_PERMISSIONS });
   await page.goto("/query-writer");
   await expect(page.getByTestId("qw-readonly-banner")).toContainText(
-    "reports:query:run REQUIRED",
+    "reports:query:run required",
   );
   await expect(page.getByTestId("qw-run-button")).toHaveCount(0);
   await expect(page.getByTestId("qw-save-button")).toHaveCount(0);
@@ -1123,7 +1125,7 @@ test("toggling SHOW ID COLUMNS reveals ID columns with ID labels", async ({ page
 
   await expect(
     page.getByTestId("qw-field-select").locator('option[value="customer_id"]'),
-  ).toHaveText("customer_id (TEXT · ID)");
+  ).toHaveText("customer_id (text · ID)");
   expect(await optionValues(page, "qw-field-select")).toContain("product_id");
   expect(await optionValues(page, "qw-field-select")).not.toContain(
     "dimension_value_ids",
@@ -1135,11 +1137,11 @@ test("toggling SHOW ID COLUMNS reveals ID columns with ID labels", async ({ page
   await page.getByTestId("qw-add-filter").click();
   await expect(
     page.getByTestId("qw-filter-field-0").locator('option[value="product_id"]'),
-  ).toHaveText("product_id (TEXT · ID)");
+  ).toHaveText("product_id (text · ID)");
   await page.getByTestId("qw-aggregate-function").selectOption("count");
   await expect(
     page.getByTestId("qw-aggregate-field").locator('option[value="customer_id"]'),
-  ).toHaveText("customer_id (TEXT · ID)");
+  ).toHaveText("customer_id (text · ID)");
 
   await page.getByTestId("qw-field-select").selectOption("customer_id");
   await page.getByTestId("qw-add-field").click();
@@ -1165,10 +1167,10 @@ test("schema browser lists business columns before tagged ID columns", async ({ 
   await view.locator("summary").click();
   await expect(
     view.getByTestId("qw-schema-id-group-reporting_sales_invoice_lines"),
-  ).toHaveText("ID COLUMNS · RAW JOIN ONLY");
+  ).toHaveText("ID columns · Raw join only");
   const texts = await view.locator(".qw-schema-cols > li").allTextContents();
   const groupIndex = texts.findIndex((text) =>
-    text.includes("ID COLUMNS · RAW JOIN ONLY"),
+    text.includes("ID columns · Raw join only"),
   );
   expect(groupIndex).toBeGreaterThan(0);
   for (const name of [
@@ -1197,7 +1199,7 @@ test("schema browser lists business columns before tagged ID columns", async ({ 
   ).toContain("text · ID");
   expect(
     texts.find((text) => text.startsWith("dimension_value_ids")),
-  ).toContain("jsonb · ID · NOT IN BUILDER");
+  ).toContain("jsonb · ID · Not in builder");
 });
 
 test("builder run over business columns shows friendly values", async ({ page }) => {
@@ -1265,7 +1267,7 @@ test("loading a saved builder query with ID columns keeps chips and filters edit
   await expect(filterField).toHaveValue("customer_id");
   await expect(
     filterField.locator('option[value="customer_id"]'),
-  ).toHaveText("customer_id (TEXT · ID)");
+  ).toHaveText("customer_id (text · ID)");
   await expect(page.getByTestId("qw-filter-value-0")).toHaveValue(customerId);
   await expect(
     page.getByTestId("qw-field-select").locator('option[value="customer_id"]'),
@@ -1299,7 +1301,7 @@ test("raw SQL run binds parameters from the parameter panel", async ({ page }) =
   await expect(page.getByTestId("qw-params-panel")).toBeVisible();
   await page.getByTestId("qw-run-button").click();
   await expect(page.getByTestId("qw-run-error")).toContainText(
-    "PROVIDE A VALUE FOR :code.",
+    "Provide a value for :code.",
   );
   expect(state.runBodies).toHaveLength(0);
   await page.getByTestId("qw-param-code").fill("4000");
@@ -1333,9 +1335,9 @@ test("row cap hit shows the truncation notice beside the results", async ({ page
   await page.getByTestId("qw-run-button").click();
   const notice = page.getByTestId("qw-truncation-notice");
   await expect(notice).toBeVisible();
-  await expect(notice).toContainText("TRUNCATED");
-  await expect(notice).toContainText("FIRST 3 ROWS");
-  await expect(notice).toContainText("ROW CAP HIT");
+  await expect(notice).toContainText("Truncated");
+  await expect(notice).toContainText("first 3 rows");
+  await expect(notice).toContainText("row cap hit");
   await expect(page.getByTestId("qw-results-table")).toContainText("C");
 });
 
@@ -1348,14 +1350,14 @@ test("saving a query creates it and the list refreshes", async ({ page }) => {
   await page.getByTestId("qw-save-name").fill("My audit query");
   await page.getByTestId("qw-save-shared").check();
   await page.getByTestId("qw-save-submit").click();
-  await expect(page.getByText("QUERY SAVED.")).toBeVisible();
+  await expect(page.getByText("Query saved.")).toBeVisible();
   expect(state.savedCreates[0]).toMatchObject({
     name: "My audit query",
     mode: "RAW",
     sql_text: "SELECT 1",
     shared: true,
   });
-  await expect(page.locator("#qw-saved-title")).toContainText("SAVED QUERIES");
+  await expect(page.locator("#qw-saved-title")).toContainText("Saved queries");
   const savedTable = page.getByRole("table", {
     name: /Saved queries visible to you/,
   });
@@ -1427,17 +1429,17 @@ test("share toggle and delete confirmation act on saved queries", async ({ page 
   await page.goto("/query-writer");
   await page.getByTestId("qw-saved-share-saved-own").click();
   await expect(page.getByTestId("qw-saved-share-saved-own")).toHaveText(
-    "[ UNSHARE ]",
+    "Unshare",
   );
   expect(state.shares[0]).toEqual({ id: "saved-own", shared: true });
 
   await page.getByTestId("qw-saved-delete-saved-own").click();
-  await expect(page.locator("dialog[open]")).toContainText("DELETE SAVED QUERY");
+  await expect(page.locator("dialog[open]")).toContainText("Delete saved query");
   await page
     .locator("dialog[open]")
-    .getByRole("button", { name: "[ DELETE ]" })
+    .getByRole("button", { name: "Delete" })
     .click();
-  await expect(page.getByText("QUERY DELETED.")).toBeVisible();
+  await expect(page.getByText("Query deleted.")).toBeVisible();
   expect(state.savedDeletes).toContain("saved-own");
   await expect(page.getByText("Mine", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Theirs")).toBeVisible();
@@ -1465,10 +1467,10 @@ test("run history opens a detail dialog with the full statement", async ({ page 
     ],
   });
   await page.goto("/query-writer");
-  await expect(page.getByText("[ BLOCKED ]").first()).toBeVisible();
+  await expect(page.getByText("Blocked").first()).toBeVisible();
   await page.getByTestId("qw-run-statement-run-ok").click();
   const dialog = page.locator("dialog[open]");
-  await expect(dialog).toContainText("RUN HISTORY");
+  await expect(dialog).toContainText("Run history");
   await expect(page.getByTestId("qw-history-statement")).toHaveText(statement);
   await expect(page.getByTestId("qw-history-params")).toContainText('"min_n": "0"');
 });
@@ -1483,7 +1485,7 @@ test("export queues a background job and downloads the CSV", async ({ page }) =>
   );
   await page.getByTestId("qw-export-button").click();
   await expect(page.getByTestId("qw-export-status")).toContainText(
-    "EXPORT READY (AS AT EXPORT TIME)",
+    "Export ready (as at export time)",
   );
   expect(state.exportCreates[0]).toMatchObject({
     mode: "RAW",
@@ -1502,7 +1504,7 @@ test("unconfigured reporting login disables running and shows a banner", async (
   await setup(page, { configured: false });
   await page.goto("/query-writer");
   await expect(page.getByTestId("qw-not-configured")).toContainText(
-    "THE QUERY WRITER IS NOT CONFIGURED",
+    "The query writer is not configured",
   );
   await expect(page.getByTestId("qw-run-button")).toBeDisabled();
 });

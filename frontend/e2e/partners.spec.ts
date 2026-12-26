@@ -35,8 +35,9 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [],
   locationScope: null,
-  theme: "cobalt" as const,
-  themeMode: "dark" as const,
+  theme: "standard" as const,
+  themeMode: "light" as const,
+  density: "comfy" as const,
   breakGlass: [],
   reauthenticatedUntil: null,
 };
@@ -147,6 +148,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -368,7 +370,7 @@ test("suppliers list renders masked bank cell without full numbers", async ({
   const table = page.locator(".data-table");
   await expect(table.getByText("SUP-001")).toBeVisible();
   await expect(table.getByText("****5678")).toBeVisible();
-  await expect(table.getByText("NO BANK DETAILS ON FILE")).toBeVisible();
+  await expect(table.getByText("No bank details on file")).toBeVisible();
   await expect(page.getByText(FULL_ACCOUNT_NUMBER)).toHaveCount(0);
 });
 
@@ -386,7 +388,7 @@ test("bank reveal is absent without banking:view and present with it", async ({
 
   await page.goto(`/master-data/suppliers/${SUPPLIER_ID}`);
   await expect(page.getByTestId("supplier-bank-masked")).toContainText("****5678");
-  await expect(page.getByRole("button", { name: "[ REVEAL ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reveal" })).toHaveCount(0);
   await expect(page.getByText(FULL_ACCOUNT_NUMBER)).toHaveCount(0);
   expect(capture.bankGetCount).toBe(0);
 });
@@ -404,7 +406,7 @@ test("bank reveal fetches full values and hide clears them", async ({ page }) =>
   await page.goto(`/master-data/suppliers/${SUPPLIER_ID}`);
   await expect(page.getByText(FULL_ACCOUNT_NUMBER)).toHaveCount(0);
 
-  await page.getByRole("button", { name: "[ REVEAL ]" }).click();
+  await page.getByRole("button", { name: "Reveal" }).click();
   await expect(page.getByTestId("supplier-bank-revealed")).toBeVisible();
   await expect(page.getByTestId("supplier-bank-revealed")).toContainText(
     FULL_ACCOUNT_NUMBER,
@@ -412,7 +414,7 @@ test("bank reveal fetches full values and hide clears them", async ({ page }) =>
   await expect(page.getByTestId("supplier-bank-revealed")).toContainText("12-34-56");
   expect(capture.bankGetCount).toBe(1);
 
-  await page.getByRole("button", { name: "[ HIDE ]" }).click();
+  await page.getByRole("button", { name: "Hide" }).click();
   await expect(page.getByTestId("supplier-bank-revealed")).toHaveCount(0);
   await expect(page.getByText(FULL_ACCOUNT_NUMBER)).toHaveCount(0);
 });
@@ -432,18 +434,18 @@ test("bank edit dialog is gated by banking:edit and patches values", async ({
 
   await page.goto(`/master-data/suppliers/${SUPPLIER_ID}`);
   await expect(
-    page.getByRole("button", { name: "[ REVEAL ]" }),
+    page.getByRole("button", { name: "Reveal" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "[ EDIT BANK DETAILS ]" }).click();
+  await page.getByRole("button", { name: "Edit bank details" }).click();
 
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "EDIT BANK DETAILS" }),
+    dialog.getByRole("heading", { name: "Edit bank details" }),
   ).toBeVisible();
   await page.locator("#bank-account-name").fill("Acme Bearings Ltd");
   await page.locator("#bank-account-number").fill("87654321");
   await page.locator("#bank-sort-code").fill("20-00-00");
-  await dialog.getByRole("button", { name: "[ SAVE BANK DETAILS ]" }).click();
+  await dialog.getByRole("button", { name: "Save bank details" }).click();
 
   await expect
     .poll(() => capture.bankPatchBody)
@@ -468,9 +470,9 @@ test("bank edit button is absent without banking:edit", async ({ page }) => {
 
   await page.goto(`/master-data/suppliers/${SUPPLIER_ID}`);
   await expect(
-    page.getByRole("button", { name: "[ EDIT BANK DETAILS ]" }),
+    page.getByRole("button", { name: "Edit bank details" }),
   ).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "[ REVEAL ]" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reveal" })).toBeVisible();
 });
 
 test("customer form shows credit limit and hold commands", async ({ page }) => {
@@ -499,46 +501,46 @@ test("customer form shows credit limit and hold commands", async ({ page }) => {
   ).toBeVisible();
   // Read-only hold status pill; no editable checkbox any more.
   await expect(page.getByTestId("customer-credit-hold-status")).toContainText(
-    "CLEAR",
+    "Clear",
   );
   await expect(page.locator("#customer-credit-hold")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "[ PLACE HOLD ]" }),
+    page.getByRole("button", { name: "Place hold" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ LIFT HOLD ]" }),
+    page.getByRole("button", { name: "Lift hold" }),
   ).toHaveCount(0);
 
-  await page.getByRole("button", { name: "[ PLACE HOLD ]" }).click();
+  await page.getByRole("button", { name: "Place hold" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "PLACE CREDIT HOLD" }),
+    dialog.getByRole("heading", { name: "Place credit hold" }),
   ).toBeVisible();
 
   // Reasons under 3 characters are refused client-side (no POST).
   await dialog.locator("input").fill("ab");
-  await dialog.getByRole("button", { name: "[ PLACE HOLD ]" }).click();
-  await expect(dialog.getByText("A REASON OF AT LEAST 3 CHARACTERS IS REQUIRED.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Place hold" }).click();
+  await expect(dialog.getByText("A reason of at least 3 characters is required.")).toBeVisible();
   expect(capture.holdCount).toBe(0);
 
   await dialog.locator("input").fill("Overdue beyond terms.");
-  await dialog.getByRole("button", { name: "[ PLACE HOLD ]" }).click();
+  await dialog.getByRole("button", { name: "Place hold" }).click();
   await expect.poll(() => capture.holdCount).toBe(1);
   expect(capture.holdBody).toMatchObject({ reason: "Overdue beyond terms." });
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId("customer-credit-hold-status")).toContainText(
-    "ON HOLD",
+    "On hold",
   );
   await expect(
-    page.getByRole("button", { name: "[ LIFT HOLD ]" }),
+    page.getByRole("button", { name: "Lift hold" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ PLACE HOLD ]" }),
+    page.getByRole("button", { name: "Place hold" }),
   ).toHaveCount(0);
 
   // Saving the form never sends credit_hold in the PATCH body.
   await page.locator("#customer-name").fill("Northwind Traders Ltd");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => capture.patchBody).not.toBeNull();
   expect(capture.patchBody).not.toHaveProperty("credit_hold");
   await expect(page).toHaveURL(/\/master-data\/customers$/);
@@ -564,7 +566,7 @@ test("editing a customer with a 4dp credit limit shows 2dp and saves unchanged l
   await expect(page.locator("#customer-credit-limit")).toHaveValue("5000.00");
 
   await page.locator("#customer-name").fill("Northwind Traders Ltd");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => capture.patchBody).not.toBeNull();
   expect(capture.patchBody).toMatchObject({
@@ -592,14 +594,14 @@ test("supplier deactivate confirm flow posts and updates list", async ({
     .locator(".data-table")
     .getByRole("row")
     .filter({ hasText: "SUP-001" })
-    .getByRole("button", { name: "[ DEACTIVATE ]" })
+    .getByRole("button", { name: "Deactivate" })
     .click();
 
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "DEACTIVATE SUPPLIER" }),
+    dialog.getByRole("heading", { name: "Deactivate supplier" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "[ DEACTIVATE ]" }).click();
+  await dialog.getByRole("button", { name: "Deactivate" }).click();
 
   await expect.poll(() => capture.deactivateCount).toBe(1);
   await expect(dialog).toBeHidden();
@@ -608,7 +610,7 @@ test("supplier deactivate confirm flow posts and updates list", async ({
       .locator(".data-table")
       .getByRole("row")
       .filter({ hasText: "SUP-001" })
-      .getByText("[ INACTIVE ]"),
+      .getByText("Inactive"),
   ).toBeVisible();
 });
 
@@ -619,7 +621,7 @@ test("payment terms and customer groups lists render", async ({ page }) => {
 
   await page.goto("/master-data/payment-terms");
   await expect(
-    page.getByRole("heading", { name: "PAYMENT TERMS", exact: true }),
+    page.getByRole("heading", { name: "Payment terms", exact: true }),
   ).toBeVisible();
   const termsTable = page.locator(".data-table");
   await expect(termsTable.getByText("30D", { exact: true })).toBeVisible();
@@ -628,10 +630,10 @@ test("payment terms and customer groups lists render", async ({ page }) => {
 
   await page.goto("/master-data/customer-groups");
   await expect(
-    page.getByRole("heading", { name: "CUSTOMER GROUPS", exact: true }),
+    page.getByRole("heading", { name: "Customer groups", exact: true }),
   ).toBeVisible();
   const groupsTable = page.locator(".data-table");
-  await expect(groupsTable.getByText("TRADE", { exact: true })).toBeVisible();
+  await expect(groupsTable.getByText("Trade", { exact: true })).toBeVisible();
   await expect(groupsTable.getByText("Trade", { exact: true })).toBeVisible();
 });
 
@@ -648,6 +650,6 @@ test("suppliers screen shows denied state without supplier view", async ({
 
   await page.goto("/master-data/suppliers");
 
-  await expect(page.getByText("NO PERMISSION")).toBeVisible();
+  await expect(page.getByText("No permission")).toBeVisible();
   await expect(page.getByText("partners:supplier:view")).toBeVisible();
 });

@@ -58,8 +58,9 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [] as string[],
   locationScope: null,
-  theme: "cobalt" as const,
-  themeMode: "dark" as const,
+  theme: "standard" as const,
+  themeMode: "light" as const,
+  density: "comfy" as const,
   breakGlass: [] as never[],
   reauthenticatedUntil: null,
 };
@@ -80,6 +81,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -682,11 +684,11 @@ async function setup(page: Page, permissions: string[] = FULL_PERMISSIONS) {
 
 async function openReconSession(page: Page) {
   await page.goto("/finance/reconciliation");
-  await expect(page.getByRole("heading", { name: "BANK RECONCILIATION", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bank reconciliation", exact: true })).toBeVisible();
   await page.getByTestId("recon-bank-select").selectOption(BANK_ID);
   await page.getByTestId("recon-create-session").click();
   await expect(page.getByText("PAY-001")).toBeVisible();
-  await expect(page.getByText("BANK-FEE")).toBeVisible();
+  await expect(page.getByText("Bank-fee")).toBeVisible();
 }
 
 // ---------------------------------------------------------------------------
@@ -697,11 +699,11 @@ test("bank list is masked and REVEAL is gated without the reveal scope", async (
   const permissions = FULL_PERMISSIONS.filter((p) => p !== "accounting:bank:reveal");
   await setup(page, permissions);
   await page.goto("/finance/bank-accounts");
-  await expect(page.getByRole("heading", { name: "BANK ACCOUNTS", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bank accounts", exact: true })).toBeVisible();
   await expect(page.getByText("••••5678")).toBeVisible();
   await expect(page.getByText("••••4-56")).toBeVisible();
   await expect(page.getByTestId(`bank-account-reveal-${BANK_ID}`)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "[ REVEAL ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reveal" })).toHaveCount(0);
 });
 
 test("reveal dialog shows full details with the audited scope", async ({ page }) => {
@@ -710,14 +712,14 @@ test("reveal dialog shows full details with the audited scope", async ({ page })
   await page.getByTestId(`bank-account-reveal-${BANK_ID}`).click();
   await expect(page.getByTestId("revealed-account-number")).toHaveText("12345678");
   await expect(page.getByTestId("revealed-sort-code")).toHaveText("12-34-56");
-  await expect(page.getByText("REVEAL IS AUDITED.")).toBeVisible();
+  await expect(page.getByText("Reveal is audited.")).toBeVisible();
   expect(state.revealIds).toEqual([BANK_ID]);
 });
 
 test("bank form create posts the GL id and full numbers", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/finance/bank-accounts/new");
-  await expect(page.getByRole("heading", { name: "NEW BANK ACCOUNT" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New bank account" })).toBeVisible();
   await page.locator("#bank-account-name").fill("Reserve Account");
   await page.locator("#bank-account-gl").click();
   await page.locator(".picker-table tr", { hasText: "1120" }).first().click();
@@ -728,8 +730,8 @@ test("bank form create posts the GL id and full numbers", async ({ page }) => {
   await page.locator("#bank-account-sort-code").fill("98-76-54");
   await page.locator("#bank-account-opening-balance").fill("250.00");
   await page.locator("#bank-account-opening-date").fill("2026-12-01");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
-  await expect(page.getByRole("heading", { name: "BANK ACCOUNTS", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: "Bank accounts", exact: true })).toBeVisible();
   expect(state.bankCreates).toHaveLength(1);
   expect(state.bankCreates[0]).toMatchObject({
     name: "Reserve Account",
@@ -747,8 +749,8 @@ test("edit form leaves number fields blank and omits them from the PATCH", async
   await expect(page.locator("#bank-account-number")).toHaveValue("");
   await expect(page.locator("#bank-account-number")).toHaveAttribute("placeholder", "••••5678");
   await page.locator("#bank-account-name").fill("Main Bank Account Renamed");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
-  await expect(page.getByRole("heading", { name: "BANK ACCOUNTS", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: "Bank accounts", exact: true })).toBeVisible();
   expect(state.bankUpdates).toHaveLength(1);
   expect(state.bankUpdates[0]).not.toHaveProperty("account_number");
   expect(state.bankUpdates[0]).not.toHaveProperty("sort_code");
@@ -766,10 +768,10 @@ test("import dialog from the list row shows the imported/duplicates/rejected ban
     buffer: Buffer.from("date,amount\n2026-12-01,-120.00\n"),
   });
   await page.getByTestId("statement-import-submit").click();
-  await expect(page.getByTestId("statement-import-result")).toContainText("IMPORTED 3");
-  await expect(page.getByTestId("statement-import-result")).toContainText("DUPLICATES 1");
-  await expect(page.getByTestId("statement-import-result")).toContainText("REJECTED 1");
-  await expect(page.getByTestId("statement-import-result")).toContainText("ROW 5");
+  await expect(page.getByTestId("statement-import-result")).toContainText("Imported 3");
+  await expect(page.getByTestId("statement-import-result")).toContainText("Duplicates 1");
+  await expect(page.getByTestId("statement-import-result")).toContainText("Rejected 1");
+  await expect(page.getByTestId("statement-import-result")).toContainText("Row 5");
   expect(state.importKeys[0]).toBeTruthy();
 });
 
@@ -788,11 +790,11 @@ test("reconciliation EXACT suggestion MATCH flips the line to MATCHED", async ({
   const state = await setup(page);
   await openReconSession(page);
   await page.getByTestId(`recon-line-select-${TXN1_ID}`).click();
-  await expect(page.getByText("EXACT SUGGESTIONS")).toBeVisible();
-  await expect(page.getByText(/FUZZY SUGGESTIONS/)).toBeVisible();
+  await expect(page.getByText("Exact suggestions")).toBeVisible();
+  await expect(page.getByText(/FUZZY SUGGESTIONS/i)).toBeVisible();
   await expect(page.getByText("JE-2026-001").first()).toBeVisible();
   await page.getByTestId(`recon-candidate-match-${JL1_ID}`).click();
-  await expect(page.locator("tr", { hasText: "PAY-001" })).toContainText("[ MATCHED ]");
+  await expect(page.locator("tr", { hasText: "PAY-001" })).toContainText("Matched");
   expect(state.matchBodies[0]).toMatchObject({
     bank_transaction_id: TXN1_ID,
     journal_line_id: JL1_ID,
@@ -807,13 +809,13 @@ test("POST CHARGE with the determination default posts a CHARGE journal", async 
   await page.getByTestId("recon-post-charge-open").click();
   await expect(page.getByTestId("post-charge-kind")).toHaveValue("CHARGE");
   await expect(page.getByTestId("post-charge-default-label")).toContainText(
-    "ACCOUNT BLANK = DETERMINATION DEFAULT",
+    "Account blank = determination default",
   );
   await expect(page.getByTestId("post-charge-account-display")).toHaveValue(
-    "DETERMINATION DEFAULT",
+    "Determination default",
   );
   await page.getByTestId("post-charge-submit").click();
-  await expect(page.locator("tr", { hasText: "BANK-FEE" })).toContainText("[ CHARGE ]");
+  await expect(page.locator("tr", { hasText: "BANK-FEE" })).toContainText("Charge");
   await expect(page.getByText("JE-2026-099").first()).toBeVisible();
   expect(state.chargeBodies[0]).toMatchObject({ kind: "CHARGE", account_id: null });
 });
@@ -823,12 +825,12 @@ test("EXCLUDE requires a reason, then flips the line to EXCLUDED", async ({ page
   await openReconSession(page);
   await page.getByTestId(`recon-line-select-${TXN3_ID}`).click();
   await page.getByTestId("recon-exclude-open").click();
-  await expect(page.getByTestId("exclude-reason-error")).toContainText("REASON IS REQUIRED");
+  await expect(page.getByTestId("exclude-reason-error")).toContainText("Reason is required");
   await expect(page.getByTestId("exclude-submit")).toBeDisabled();
   await page.getByTestId("exclude-reason").fill("DUPLICATE STATEMENT LINE");
   await expect(page.getByTestId("exclude-submit")).toBeEnabled();
   await page.getByTestId("exclude-submit").click();
-  await expect(page.locator("tr", { hasText: "DUPLICATE" })).toContainText("[ EXCLUDED ]");
+  await expect(page.locator("tr", { hasText: "DUPLICATE" })).toContainText("Excluded");
   expect(state.excludeBodies[0]).toMatchObject({
     bank_transaction_id: TXN3_ID,
     reason: "DUPLICATE STATEMENT LINE",
@@ -840,9 +842,9 @@ test("FINALISE confirm locks the session and removes mutation actions", async ({
   await openReconSession(page);
   await page.getByTestId(`recon-line-select-${TXN1_ID}`).click();
   await page.getByTestId("recon-finalise-open").click();
-  await expect(page.getByText(/LOCKS ALL MATCHES PERMANENTLY/)).toBeVisible();
-  await page.getByRole("button", { name: "[ FINALISE ]" }).last().click();
-  await expect(page.getByText("[ FINALISED ]").first()).toBeVisible();
+  await expect(page.getByText(/LOCKS ALL MATCHES PERMANENTLY/i)).toBeVisible();
+  await page.getByRole("button", { name: "Finalise" }).last().click();
+  await expect(page.getByText("Finalised").first()).toBeVisible();
   await expect(page.getByTestId("recon-finalised-note")).toBeVisible();
   await expect(page.getByTestId("recon-post-charge-open")).toHaveCount(0);
   await expect(page.getByTestId("recon-exclude-open")).toHaveCount(0);
@@ -857,13 +859,13 @@ test("FINALISE confirm locks the session and removes mutation actions", async ({
 test("supplier payment entry bank picker prefills from the supplier default and posts it", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/purchasing/supplier-payments/new");
-  await expect(page.getByRole("heading", { name: "NEW SUPPLIER PAYMENT" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New supplier payment" })).toBeVisible();
   await page.locator("#payment-supplier").selectOption(SUPPLIER_ID);
   await expect(page.getByTestId("payment-bank-account")).toHaveValue(BANK_ID);
   await page.locator("#payment-method").selectOption(METHOD_ID);
   await page.locator("#payment-amount").fill("10");
   await page.locator("#payment-prepayment").check();
-  await page.getByRole("button", { name: "[ POST PAYMENT ]" }).click();
+  await page.getByRole("button", { name: "Post payment" }).click();
   await expect(page.getByRole("heading", { name: "PAY-20261213-001" })).toBeVisible();
   expect(state.paymentBodies[0]).toMatchObject({
     supplier_id: SUPPLIER_ID,
@@ -877,7 +879,7 @@ test("supplier payment entry bank picker prefills from the supplier default and 
 test("customer receipt entry bank picker prefills from the customer default and posts it", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/sales/customer-receipts/new");
-  await expect(page.getByRole("heading", { name: "NEW CUSTOMER RECEIPT" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New customer receipt" })).toBeVisible();
   await page.locator("#receipt-customer").selectOption(CUSTOMER_ID);
   await expect(page.getByTestId("receipt-bank-account")).toHaveValue(BANK_ID);
   await page.locator("#receipt-method").selectOption(METHOD_ID);

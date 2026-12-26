@@ -36,8 +36,9 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [],
   locationScope: null,
-  theme: "cobalt" as const,
-  themeMode: "dark" as const,
+  theme: "standard" as const,
+  themeMode: "light" as const,
+  density: "comfy" as const,
   breakGlass: [],
   reauthenticatedUntil: null,
 };
@@ -58,6 +59,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -518,20 +520,20 @@ test("charge definitions list renders definitions with terms and status", async 
   await page.goto("/finance/charges");
 
   await expect(
-    page.getByRole("heading", { name: "CHARGES", exact: true }),
+    page.getByRole("heading", { name: "Charges", exact: true }),
   ).toBeVisible();
   const table = page.locator(".data-table");
-  await expect(table.getByText("FRTOUT")).toBeVisible();
+  await expect(table.getByText("Frtout")).toBeVisible();
   await expect(table.getByText("Outbound freight")).toBeVisible();
   await expect(table.getByText("WEIGHT", { exact: true })).toBeVisible();
-  await expect(table.getByText("SHIPMENT")).toBeVisible();
+  await expect(table.getByText("Shipment")).toBeVisible();
   await expect(table.getByText("1.25")).toBeVisible();
-  await expect(table.getByText("STD").first()).toBeVisible();
+  await expect(table.getByText("Std").first()).toBeVisible();
   await expect(table.getByText("SALES_REVENUE").first()).toBeVisible();
-  await expect(table.getByText("FR-IN")).toBeVisible();
-  await expect(table.getByText("PURCHASE", { exact: true })).toBeVisible();
+  await expect(table.getByText("Fr-in")).toBeVisible();
+  await expect(table.getByText("Purchase", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "[ NEW CHARGE ]" }),
+    page.getByRole("link", { name: "New charge" }),
   ).toBeVisible();
 });
 
@@ -546,7 +548,7 @@ test("charge form constrains applies-per and account role by side", async ({
   await page.goto("/finance/charges/new");
 
   await expect(
-    page.getByRole("heading", { name: "NEW CHARGE" }),
+    page.getByRole("heading", { name: "New charge" }),
   ).toBeVisible();
 
   const appliesOptions = () =>
@@ -588,7 +590,7 @@ test("creating a charge definition posts the constrained payload", async ({
   await page.locator("#charge-basis").selectOption("FLAT");
   await page.locator("#charge-rate").fill("7.50");
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => state.createBody).not.toBeNull();
   expect(state.createBody).toMatchObject({
@@ -604,7 +606,7 @@ test("creating a charge definition posts the constrained payload", async ({
   });
 
   await expect(
-    page.getByRole("heading", { name: "NEWCHG" }),
+    page.getByRole("heading", { name: "Newchg" }),
   ).toBeVisible();
 });
 
@@ -621,19 +623,19 @@ test("effective account panel shows account and source, CHANGE posts a charge-de
   const panel = page.getByTestId("charge-effective-panel");
   await expect(panel).toBeVisible();
   await expect(panel).toContainText("4100 — Sales Revenue");
-  await expect(panel).toContainText("SET HERE");
+  await expect(panel).toContainText("Set here");
 
-  await panel.getByRole("button", { name: "[ CHANGE ]" }).click();
+  await panel.getByRole("button", { name: "Change" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT SALES_REVENUE ACCOUNT" }),
+    dialog.getByRole("heading", { name: "Select SALES_REVENUE account" }),
   ).toBeVisible();
 
   // Header and EXPENSE accounts are never eligible for SALES_REVENUE.
-  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill("6200");
-  await expect(dialog.getByText("NO ELIGIBLE ACCOUNTS")).toBeVisible();
+  await dialog.getByPlaceholder("Search code or name").fill("6200");
+  await expect(dialog.getByText("No eligible accounts")).toBeVisible();
 
-  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill("4110");
+  await dialog.getByPlaceholder("Search code or name").fill("4110");
   await dialog
     .getByRole("row")
     .filter({ hasText: "Other Sales Revenue" })
@@ -663,28 +665,28 @@ test("deactivating a charge definition requires confirmation and flips status", 
   await page.getByTestId("charge-deactivate-FR-IN").click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "DEACTIVATE CHARGE DEFINITION" }),
+    dialog.getByRole("heading", { name: "Deactivate charge definition" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "[ DEACTIVATE ]" }).click();
+  await dialog.getByRole("button", { name: "Deactivate" }).click();
 
   await expect.poll(() => state.deactivateId).toBe(PURCHASE_DEF_ID);
 
   const row = page
     .locator(".data-table tr")
-    .filter({ hasText: "FR-IN" })
+    .filter({ hasText: "Fr-in" })
     .first();
-  await expect(row).toContainText("INACTIVE");
+  await expect(row).toContainText("Inactive");
 });
 
 async function addPreviewCharge(page: Page, code: string) {
   const panel = page.getByTestId("document-charges-panel");
   await expect(panel).toBeVisible();
-  await panel.getByRole("button", { name: "[ ADD CHARGE ]" }).click();
+  await panel.getByRole("button", { name: "Add charge" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT CHARGE DEFINITION" }),
+    dialog.getByRole("heading", { name: "Select charge definition" }),
   ).toBeVisible();
-  await dialog.getByPlaceholder("SEARCH CODE OR DESCRIPTION").fill(code);
+  await dialog.getByPlaceholder("Search code or description").fill(code);
   await dialog.getByRole("row").filter({ hasText: code }).click();
   return panel;
 }
@@ -704,10 +706,10 @@ test("preview calculation shows the server basis quantity and amount", async ({
     .click();
   const productDialog = page.getByRole("dialog");
   await expect(
-    productDialog.getByRole("heading", { name: "SELECT PRODUCT" }),
+    productDialog.getByRole("heading", { name: "Select product" }),
   ).toBeVisible();
   await productDialog
-    .getByPlaceholder("SEARCH SKU OR DESCRIPTION")
+    .getByPlaceholder("Search SKU or description")
     .fill("FG-001-01");
   await productDialog
     .getByRole("row")
@@ -727,7 +729,7 @@ test("preview calculation shows the server basis quantity and amount", async ({
     lines: [{ product_id: PRODUCT_ID, quantity_stock: "100" }],
   });
 
-  const row = panel.locator("tr").filter({ hasText: "FRTOUT" }).first();
+  const row = panel.locator("tr").filter({ hasText: "Frtout" }).first();
   await expect(row).toContainText("15");
   await expect(row).toContainText("£18.75");
   await expect(row).toContainText("STD 20%");
@@ -752,7 +754,7 @@ test("preview panel override requires a reason and replaces the amount", async (
     .click();
   const productDialog = page.getByRole("dialog");
   await productDialog
-    .getByPlaceholder("SEARCH SKU OR DESCRIPTION")
+    .getByPlaceholder("Search SKU or description")
     .fill("FG-001-01");
   await productDialog
     .getByRole("row")
@@ -761,18 +763,18 @@ test("preview panel override requires a reason and replaces the amount", async (
   await page.getByTestId("charge-preview-qty-1").fill("100");
 
   const panel = await addPreviewCharge(page, "FRTOUT");
-  const row = panel.locator("tr").filter({ hasText: "FRTOUT" }).first();
+  const row = panel.locator("tr").filter({ hasText: "Frtout" }).first();
   await expect(row).toContainText("£18.75");
 
-  await row.getByRole("button", { name: "[ OVERRIDE ]" }).click();
+  await row.getByRole("button", { name: "Override" }).click();
   const overrideDialog = page.getByRole("dialog");
   await expect(
-    overrideDialog.getByRole("heading", { name: "OVERRIDE CHARGE" }),
+    overrideDialog.getByRole("heading", { name: "Override charge" }),
   ).toBeVisible();
 
   const confirm = overrideDialog.getByTestId("charge-override-confirm");
   await expect(confirm).toBeDisabled();
-  await expect(overrideDialog.getByText("A REASON IS REQUIRED.").first()).toBeVisible();
+  await expect(overrideDialog.getByText("A reason is required.").first()).toBeVisible();
 
   await overrideDialog.locator("#charge-override-amount").fill("20.00");
   await overrideDialog
@@ -782,7 +784,7 @@ test("preview panel override requires a reason and replaces the amount", async (
   await confirm.click();
 
   await expect(row).toContainText("£20.00");
-  await expect(row).toContainText("OVERRIDDEN");
+  await expect(row).toContainText("overridden");
   await expect(row).toContainText("Agreed freight with carrier");
   await expect(panel.getByTestId("charges-panel-total")).toContainText(
     "£20.00",
@@ -792,7 +794,7 @@ test("preview panel override requires a reason and replaces the amount", async (
   const handlingPanel = await addPreviewCharge(page, "HANDLING");
   const handlingRow = handlingPanel
     .locator("tr")
-    .filter({ hasText: "HANDLING" })
+    .filter({ hasText: "Handling" })
     .first();
-  await expect(handlingRow).toContainText("BILLED ONCE");
+  await expect(handlingRow).toContainText("billed once");
 });

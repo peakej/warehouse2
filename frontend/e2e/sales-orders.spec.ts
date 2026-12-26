@@ -52,8 +52,9 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [] as string[],
   locationScope: null,
-  theme: "cobalt" as const,
-  themeMode: "dark" as const,
+  theme: "standard" as const,
+  themeMode: "light" as const,
+  density: "comfy" as const,
   breakGlass: [] as never[],
   reauthenticatedUntil: null,
 };
@@ -74,6 +75,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -1626,7 +1628,7 @@ async function pickCustomer(page: Page, name: string) {
   await page.getByRole("button", { name: "Browse customer" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT CUSTOMER" }),
+    dialog.getByRole("heading", { name: "Select customer" }),
   ).toBeVisible();
   await dialog.getByRole("row").filter({ hasText: name }).click();
 }
@@ -1637,7 +1639,7 @@ async function pickProduct(page: Page, lineNumber: number, sku: string) {
     .click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT PRODUCT" }),
+    dialog.getByRole("heading", { name: "Select product" }),
   ).toBeVisible();
   await dialog.getByRole("row").filter({ hasText: sku }).click();
 }
@@ -1657,31 +1659,31 @@ test("list renders KPIs, status labels and required dates, and applies filters",
   await page.goto("/sales/sales-orders");
 
   await expect(
-    page.getByRole("heading", { name: "SALES ORDERS", exact: true }),
+    page.getByRole("heading", { name: "Sales orders", exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("OPEN SOs")).toBeVisible();
-  await expect(page.getByText("VALUE ON ORDER")).toBeVisible();
-  await expect(page.getByText("OVERDUE", { exact: true })).toBeVisible();
-  await expect(page.getByText("OPEN CUSTOMERS")).toBeVisible();
+  await expect(page.getByText("Open SOs")).toBeVisible();
+  await expect(page.getByText("Value on order")).toBeVisible();
+  await expect(page.getByText("Overdue", { exact: true })).toBeVisible();
+  await expect(page.getByText("Open customers")).toBeVisible();
 
   const table = page.locator(".data-table");
-  await expect(table.getByText("[ ENTERED ]").first()).toBeVisible();
-  await expect(table.getByText("[ PLANNED ]").first()).toBeVisible();
-  await expect(table.getByText("[ ACKNOWLEDGED ]").first()).toBeVisible();
+  await expect(table.getByText("Entered").first()).toBeVisible();
+  await expect(table.locator(".status-pill", { hasText: "Planned" }).first()).toBeVisible();
+  await expect(table.getByText("Acknowledged").first()).toBeVisible();
   await expect(table.getByText("Acme Manufacturing").first()).toBeVisible();
   await expect(table.getByText("2026-12-20").first()).toBeVisible();
-  await expect(page.getByText("SHOWING 01–07 OF 07 SALES ORDERS")).toBeVisible();
+  await expect(page.getByText("Showing 01–07 of 07 sales orders")).toBeVisible();
 
   // Search filter (applied only on APPLY).
   await page.locator("#so-list-search").fill("Holdsworth");
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(table.getByText("SO-20261203-001")).toBeVisible();
   await expect(table.getByText("SO-20261205-001")).toHaveCount(0);
 
   // Status filter for Planned orders.
-  await page.getByRole("button", { name: "[ RESET ]" }).click();
-  await page.getByRole("button", { name: "PLANNED", exact: true }).click();
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("button", { name: "Planned", exact: true }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(table.getByText("SO-20261204-002")).toBeVisible();
   await expect(table.getByText("SO-20261205-001")).toHaveCount(0);
 });
@@ -1693,7 +1695,7 @@ test("route guard sends a session without the view scope to /denied", async ({
   await page.goto("/sales/sales-orders");
   await expect(page).toHaveURL(/\/denied\?scope=sales%3Aorder%3Aview/);
   await expect(
-    page.getByRole("heading", { name: "ACCESS DENIED" }),
+    page.getByRole("heading", { name: "Access denied" }),
   ).toBeVisible();
   await expect(page.getByText("sales:order:view").first()).toBeVisible();
 });
@@ -1704,11 +1706,11 @@ test("required date defaults to today plus the sales lead time from settings", a
   await setup(page);
   await page.goto("/sales/sales-orders/new");
   await expect(
-    page.getByRole("heading", { name: "NEW SALES ORDER" }),
+    page.getByRole("heading", { name: "New sales order" }),
   ).toBeVisible();
   await expect(page.locator("#so-required-date")).toHaveValue(todayPlus(7));
   await expect(
-    page.getByText("DEFAULTS TO TODAY + 7 DAYS (SALES LEAD TIME)"),
+    page.getByText("Defaults to today + 7 days (sales lead time)"),
   ).toBeVisible();
 });
 
@@ -1718,11 +1720,11 @@ test("new Entered sales order posts snapshot lines with resolved pricing and del
   const state = await setup(page);
   await page.goto("/sales/sales-orders/new");
   await expect(
-    page.getByRole("heading", { name: "NEW SALES ORDER" }),
+    page.getByRole("heading", { name: "New sales order" }),
   ).toBeVisible();
   // Toggle defaults to Entered.
   await expect(
-    page.getByRole("button", { name: "ENTERED", exact: true }),
+    page.getByRole("button", { name: "Entered", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
 
   await pickCustomer(page, "Acme Manufacturing");
@@ -1736,11 +1738,11 @@ test("new Entered sales order posts snapshot lines with resolved pricing and del
   await page.locator("#so-line-0-quantity").fill("10");
   // Resolved price from the pricing preview (blank unit price = resolve).
   await expect(page.getByTestId("so-resolved-price-0")).toContainText("£9.50");
-  await expect(page.getByTestId("so-line-type-0")).toContainText("[ STOCK ]");
+  await expect(page.getByTestId("so-line-type-0")).toContainText("Stock");
   await page.locator("#so-line-0-discount").fill("10");
   await expect(page.getByTestId("so-line-total-0")).toHaveText("£85.50");
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "SO-20261210-011" })).toBeVisible();
 
   const body = state.createBodies[0];
@@ -1764,7 +1766,7 @@ test("new Entered sales order posts snapshot lines with resolved pricing and del
   await expect(page.getByTestId("so-subtotal")).toHaveText("£85.50");
   await expect(page.getByTestId("so-vat")).toHaveText("£17.10");
   await expect(page.getByTestId("so-grand-total")).toHaveText("£102.60");
-  await expect(page.getByText("[ ENTERED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Entered" }).first()).toBeVisible();
   await expect(page.locator("#so-due-date")).toHaveValue("2027-01-09");
 });
 
@@ -1776,12 +1778,12 @@ test("planned order saves incomplete, ENTER is blocked until complete, then succ
   await expect(
     page.getByRole("heading", { name: "SO-20261204-002" }),
   ).toBeVisible();
-  await expect(page.getByText("[ PLANNED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Planned" }).first()).toBeVisible();
 
   // ENTER with no lines / no required date: server validation, shown plainly.
-  await page.getByRole("button", { name: "[ ENTER ]" }).click();
+  await page.getByRole("button", { name: "Enter" }).click();
   await expect(
-    page.getByText("[!] A sales order needs at least one line."),
+    page.getByText("A sales order needs at least one line."),
   ).toBeVisible();
 
   // Complete the order, then ENTER succeeds.
@@ -1789,8 +1791,8 @@ test("planned order saves incomplete, ENTER is blocked until complete, then succ
   await page.locator("#so-line-0-quantity").fill("2");
   await page.locator("#so-required-date").fill("2026-12-22");
   const logBefore = state.requestLog.length;
-  await page.getByRole("button", { name: "[ ENTER ]" }).click();
-  await expect(page.getByText("[ ENTERED ]").first()).toBeVisible();
+  await page.getByRole("button", { name: "Enter" }).click();
+  await expect(page.locator(".status-pill", { hasText: "Entered" }).first()).toBeVisible();
   expect(state.requestLog.slice(logBefore)).toEqual(["PATCH", "ENTER"]);
 });
 
@@ -1803,10 +1805,10 @@ test("acknowledge success shows credit panel data and honest stub allocation cou
     page.getByRole("heading", { name: "SO-20261205-001" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "[ ACKNOWLEDGE ]" }).click();
+  await page.getByRole("button", { name: "Acknowledge" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "ACKNOWLEDGE ORDER" }),
+    dialog.getByRole("heading", { name: "Acknowledge order" }),
   ).toBeVisible();
   await expect(page.getByTestId("credit-panel-limit")).toHaveText("£1,000.00");
   await expect(page.getByTestId("credit-panel-order-total")).toHaveText("£22.80");
@@ -1814,19 +1816,19 @@ test("acknowledge success shows credit panel data and honest stub allocation cou
   await page.getByTestId("credit-panel-confirm").click();
   await expect(page.getByTestId("credit-exposure")).toHaveText("£22.80");
   await expect(page.getByTestId("credit-limit")).toHaveText("£1,000.00");
-  await expect(page.getByTestId("credit-override-used")).toHaveText("NO");
-  await expect(page.getByTestId("allocation-allocated")).toContainText("0 LINES");
-  await expect(page.getByTestId("allocation-shortfall")).toContainText("1 LINES");
+  await expect(page.getByTestId("credit-override-used")).toHaveText("No");
+  await expect(page.getByTestId("allocation-allocated")).toContainText("0 lines");
+  await expect(page.getByTestId("allocation-shortfall")).toContainText("1 lines");
   await expect(page.getByTestId("allocation-note")).toContainText(
-    "SEE THE ALLOCATIONS SECTION",
+    "See the allocations section",
   );
 
   await page.getByTestId("credit-panel-done").click();
-  await expect(page.getByText("[ ACKNOWLEDGED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Acknowledged" }).first()).toBeVisible();
   await expect(page.getByTestId("so-credit-exposure-at-ack")).toHaveText("£22.80");
   // Acknowledged view is read-only.
-  await expect(page.getByRole("button", { name: "[ SAVE ]" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "[ ACKNOWLEDGE ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Acknowledge" })).toHaveCount(0);
 });
 
 test("credit-limit 409 shows the block; override with permission and reason succeeds", async ({
@@ -1838,7 +1840,7 @@ test("credit-limit 409 shows the block; override with permission and reason succ
     page.getByRole("heading", { name: "SO-20261202-001" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "[ ACKNOWLEDGE ]" }).click();
+  await page.getByRole("button", { name: "Acknowledge" }).click();
   await page.getByTestId("credit-panel-confirm").click();
 
   await expect(page.getByTestId("credit-blocked")).toBeVisible();
@@ -1851,12 +1853,12 @@ test("credit-limit 409 shows the block; override with permission and reason succ
   await expect(page.getByTestId("credit-panel-confirm")).toBeEnabled();
   await page.getByTestId("credit-panel-confirm").click();
 
-  await expect(page.getByTestId("credit-override-used")).toHaveText("YES");
+  await expect(page.getByTestId("credit-override-used")).toHaveText("Yes");
   expect(state.ackBodies[state.ackBodies.length - 1]).toMatchObject({
     credit_override_reason: "Director approved over limit",
   });
   await page.getByTestId("credit-panel-done").click();
-  await expect(page.getByText("[ ACKNOWLEDGED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Acknowledged" }).first()).toBeVisible();
 });
 
 test("override path is absent without the credit override permission", async ({
@@ -1871,7 +1873,7 @@ test("override path is absent without the credit override permission", async ({
     page.getByRole("heading", { name: "SO-20261202-001" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "[ ACKNOWLEDGE ]" }).click();
+  await page.getByRole("button", { name: "Acknowledge" }).click();
   await page.getByTestId("credit-panel-confirm").click();
 
   await expect(page.getByTestId("credit-blocked")).toBeVisible();
@@ -1890,16 +1892,16 @@ test("warn-only customer proceeds over the limit with a warning", async ({
     page.getByRole("heading", { name: "SO-20261203-002" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "[ ACKNOWLEDGE ]" }).click();
+  await page.getByRole("button", { name: "Acknowledge" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("YES — PROCEEDS WITH A WARNING")).toBeVisible();
+  await expect(dialog.getByText("Yes — proceeds with a warning")).toBeVisible();
   await page.getByTestId("credit-panel-confirm").click();
 
   await expect(page.getByTestId("credit-warning")).toContainText("(warn-only)");
   await expect(page.getByTestId("credit-exposure")).toHaveText("£684.00");
   await expect(page.getByTestId("credit-limit")).toHaveText("£500.00");
   await page.getByTestId("credit-panel-done").click();
-  await expect(page.getByText("[ ACKNOWLEDGED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Acknowledged" }).first()).toBeVisible();
 });
 
 test("customer hold blocks acknowledgment; unhold with a reason releases it", async ({
@@ -1911,31 +1913,31 @@ test("customer hold blocks acknowledgment; unhold with a reason releases it", as
     page.getByRole("heading", { name: "SO-20261203-001" }),
   ).toBeVisible();
   await expect(page.getByTestId("so-customer-hold-indicator")).toContainText(
-    "ON HOLD",
+    "On hold",
   );
 
-  await page.getByRole("button", { name: "[ ACKNOWLEDGE ]" }).click();
+  await page.getByRole("button", { name: "Acknowledge" }).click();
   await page.getByTestId("credit-panel-confirm").click();
   await expect(page.getByTestId("credit-panel-error")).toContainText(
     "on credit hold",
   );
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "[ CANCEL ]" })
+    .getByRole("button", { name: "Cancel" })
     .click();
 
   // Release the hold from the customer rail panel.
-  await page.getByRole("button", { name: "[ UNHOLD ]" }).click();
+  await page.getByRole("button", { name: "Unhold" }).click();
   const holdDialog = page.getByRole("dialog");
   await expect(
-    holdDialog.getByRole("heading", { name: "RELEASE CREDIT HOLD" }),
+    holdDialog.getByRole("heading", { name: "Release credit hold" }),
   ).toBeVisible();
   await holdDialog
-    .getByPlaceholder("E.G. DUPLICATE OF ANOTHER RUN")
+    .getByPlaceholder("e.g. Duplicate of another run")
     .fill("Overdue balance paid");
-  await holdDialog.getByRole("button", { name: "[ UNHOLD ]" }).click();
+  await holdDialog.getByRole("button", { name: "Unhold" }).click();
   await expect(page.getByTestId("so-customer-hold-indicator")).toContainText(
-    "NOT ON HOLD",
+    "Not on hold",
   );
   expect(state.holdBodies).toEqual([
     {
@@ -1945,11 +1947,11 @@ test("customer hold blocks acknowledgment; unhold with a reason releases it", as
     },
   ]);
 
-  await page.getByRole("button", { name: "[ ACKNOWLEDGE ]" }).click();
+  await page.getByRole("button", { name: "Acknowledge" }).click();
   await page.getByTestId("credit-panel-confirm").click();
   await expect(page.getByTestId("credit-exposure")).toBeVisible();
   await page.getByTestId("credit-panel-done").click();
-  await expect(page.getByText("[ ACKNOWLEDGED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Acknowledged" }).first()).toBeVisible();
 });
 
 test("mixed STOCK and SERVICE lines render types and fulfilment on the acknowledged view", async ({
@@ -1960,21 +1962,21 @@ test("mixed STOCK and SERVICE lines render types and fulfilment on the acknowled
   await expect(
     page.getByRole("heading", { name: "SO-20261204-003" }),
   ).toBeVisible();
-  await expect(page.getByText("[ ACKNOWLEDGED ]").first()).toBeVisible();
-  await expect(page.getByTestId("so-line-type-0")).toContainText("[ STOCK ]");
-  await expect(page.getByTestId("so-line-type-1")).toContainText("[ SERVICE ]");
+  await expect(page.locator(".status-pill", { hasText: "Acknowledged" }).first()).toBeVisible();
+  await expect(page.getByTestId("so-line-type-0")).toContainText("Stock");
+  await expect(page.getByTestId("so-line-type-1")).toContainText("Service");
   await expect(page.getByTestId("so-line-fulfilment-0")).toContainText(
-    "[ UNFULFILLED ]",
+    "Unfulfilled",
   );
   await expect(page.getByTestId("so-line-fulfilment-1")).toContainText(
-    "[ SERVICE COMPLETED ]",
+    "Service completed",
   );
   await expect(page.getByTestId("so-acknowledged-note")).toContainText(
     "MSBUK1",
   );
   // Read-only at 30: no save, but cancel remains available.
-  await expect(page.getByRole("button", { name: "[ SAVE ]" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "[ CANCEL ]" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
 });
 
 test("charge override without a reason is blocked in the shared charges panel", async ({
@@ -1983,7 +1985,7 @@ test("charge override without a reason is blocked in the shared charges panel", 
   await setup(page);
   await page.goto("/sales/sales-orders/new");
   await expect(
-    page.getByRole("heading", { name: "NEW SALES ORDER" }),
+    page.getByRole("heading", { name: "New sales order" }),
   ).toBeVisible();
 
   await pickCustomer(page, "Acme Manufacturing");
@@ -1991,10 +1993,10 @@ test("charge override without a reason is blocked in the shared charges panel", 
   await pickProduct(page, 1, "STK-001");
   await page.locator("#so-line-0-quantity").fill("2");
 
-  await page.getByRole("button", { name: "[ ADD CHARGE ]" }).click();
+  await page.getByRole("button", { name: "Add charge" }).click();
   const chargeDialog = page.getByRole("dialog");
   await expect(
-    chargeDialog.getByRole("heading", { name: "SELECT CHARGE DEFINITION" }),
+    chargeDialog.getByRole("heading", { name: "Select charge definition" }),
   ).toBeVisible();
   await chargeDialog.getByRole("row").filter({ hasText: "FR-OUT" }).click();
   await expect(page.getByTestId("charges-panel-total")).toContainText("£5.00");
@@ -2002,7 +2004,7 @@ test("charge override without a reason is blocked in the shared charges panel", 
   await page.getByTestId("charge-override-FR-OUT").click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "OVERRIDE CHARGE" }),
+    dialog.getByRole("heading", { name: "Override charge" }),
   ).toBeVisible();
   await expect(page.getByTestId("charge-override-confirm")).toBeDisabled();
   await dialog.locator("#charge-override-reason").fill("Agreed freight");
@@ -2018,17 +2020,17 @@ test("cancel requires a reason; a cancelled order offers no cancel action", asyn
     page.getByRole("heading", { name: "SO-20261205-001" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "[ CANCEL ]" }).click();
+  await page.getByRole("button", { name: "Cancel" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "CANCEL SALES ORDER" }),
+    dialog.getByRole("heading", { name: "Cancel sales order" }),
   ).toBeVisible();
   const confirmCancel = dialog.getByRole("button", {
-    name: "[ CANCEL ORDER ]",
+    name: "Cancel order",
   });
   await expect(confirmCancel).toBeDisabled();
   await dialog
-    .getByPlaceholder("E.G. DUPLICATE OF ANOTHER RUN")
+    .getByPlaceholder("e.g. Duplicate of another run")
     .fill("Customer cancelled by phone");
   await expect(confirmCancel).toBeEnabled();
   await confirmCancel.click();
@@ -2036,16 +2038,16 @@ test("cancel requires a reason; a cancelled order offers no cancel action", asyn
   await expect.poll(() => state.cancelBodies[0]?.reason).toBe(
     "Customer cancelled by phone",
   );
-  await expect(page.getByText("[ CANCELLED ]").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ SAVE ]" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "[ CANCEL ]" })).toHaveCount(0);
+  await expect(page.locator(".status-pill", { hasText: "Cancelled" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cancel" })).toHaveCount(0);
 
   // An already-cancelled order shows no CANCEL action either.
   await page.goto(`/sales/sales-orders/${ORDER_G_ID}`);
   await expect(
     page.getByRole("heading", { name: "SO-20261130-001" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ CANCEL ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cancel" })).toHaveCount(0);
 });
 
 test("close short at Acknowledged requires a reason and closes the order", async ({
@@ -2057,16 +2059,16 @@ test("close short at Acknowledged requires a reason and closes the order", async
     page.getByRole("heading", { name: "SO-20261204-003" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "[ CLOSE SHORT ]" }).click();
+  await page.getByRole("button", { name: "Close short" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "CLOSE SHORT" }),
+    dialog.getByRole("heading", { name: "Close short" }),
   ).toBeVisible();
   await dialog
-    .getByPlaceholder("E.G. DUPLICATE OF ANOTHER RUN")
+    .getByPlaceholder("e.g. Duplicate of another run")
     .fill("Customer accepted short delivery");
-  await dialog.getByRole("button", { name: "[ CLOSE SHORT ]" }).click();
-  await expect(page.getByText("[ CLOSED ]").first()).toBeVisible();
+  await dialog.getByRole("button", { name: "Close short" }).click();
+  await expect(page.locator(".status-pill", { hasText: "Closed" }).first()).toBeVisible();
 });
 
 test("changing a dimension away from the default needs an override reason before acknowledgment", async ({
@@ -2083,14 +2085,14 @@ test("changing a dimension away from the default needs an override reason before
     .selectOption(DIMENSION_VALUE_OPS_ID);
   await expect(page.locator("#so-line-0-dimension-reason")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ ACKNOWLEDGE ]" }),
+    page.getByRole("button", { name: "Acknowledge" }),
   ).toBeDisabled();
 
   await page
     .locator("#so-line-0-dimension-reason")
     .fill("Project work for operations");
   await expect(
-    page.getByRole("button", { name: "[ ACKNOWLEDGE ]" }),
+    page.getByRole("button", { name: "Acknowledge" }),
   ).toBeEnabled();
 });
 
@@ -2103,13 +2105,13 @@ test("copy from the detail page opens a new draft with the same customer and lin
     page.getByRole("heading", { name: "SO-20261205-001" }),
   ).toBeVisible();
 
-  const copyButton = page.getByRole("button", { name: "[ COPY ]" });
+  const copyButton = page.getByRole("button", { name: "Copy" });
   await expect(copyButton).toBeVisible();
   await expect(copyButton).toBeEnabled();
   await copyButton.click();
 
   await expect(
-    page.getByText("ORDER COPIED. NEW DRAFT SO-20261210-901 OPENED."),
+    page.getByText("Order copied. New draft SO-20261210-901 opened."),
   ).toBeVisible();
   await expect(page).toHaveURL(
     /\/sales\/sales-orders\/00000000-0000-0000-0000-000000001051$/,
@@ -2117,7 +2119,7 @@ test("copy from the detail page opens a new draft with the same customer and lin
   await expect(
     page.getByRole("heading", { name: "SO-20261210-901" }),
   ).toBeVisible();
-  await expect(page.getByText("[ PLANNED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Planned" }).first()).toBeVisible();
   await expect(page.locator("#so-customer")).toHaveValue(
     "ACM-001 · Acme Manufacturing",
   );
@@ -2138,7 +2140,7 @@ test("copy from the list row opens a new draft with the same customer and lines"
   const state = await setup(page);
   await page.goto("/sales/sales-orders");
   await expect(
-    page.getByRole("heading", { name: "SALES ORDERS", exact: true }),
+    page.getByRole("heading", { name: "Sales orders", exact: true }),
   ).toBeVisible();
 
   const row = page
@@ -2152,7 +2154,7 @@ test("copy from the list row opens a new draft with the same customer and lines"
   await copyButton.click();
 
   await expect(
-    page.getByText("ORDER COPIED. NEW DRAFT SO-20261210-901 OPENED."),
+    page.getByText("Order copied. New draft SO-20261210-901 opened."),
   ).toBeVisible();
   await expect(page).toHaveURL(
     /\/sales\/sales-orders\/00000000-0000-0000-0000-000000001051$/,
@@ -2180,18 +2182,18 @@ test("copy is absent without the create permission on the list and the detail pa
 
   await page.goto("/sales/sales-orders");
   await expect(
-    page.getByRole("heading", { name: "SALES ORDERS", exact: true }),
+    page.getByRole("heading", { name: "Sales orders", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ COPY ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Copy" })).toHaveCount(0);
   // Sibling convention: [ NEW SO ] is hidden without create too.
-  await expect(page.getByText("[ NEW SO ]")).toHaveCount(0);
-  await expect(page.getByText("[ OPEN ]").first()).toBeVisible();
+  await expect(page.getByText("New SO")).toHaveCount(0);
+  await expect(page.getByText("Open").first()).toBeVisible();
 
   await page.goto(`/sales/sales-orders/${ORDER_A_ID}`);
   await expect(
     page.getByRole("heading", { name: "SO-20261205-001" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ COPY ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Copy" })).toHaveCount(0);
 });
 
 test("hovering a read-only sales order line keeps SKU, type and fulfilment colours unchanged", async ({
@@ -2202,9 +2204,9 @@ test("hovering a read-only sales order line keeps SKU, type and fulfilment colou
   await expect(
     page.getByRole("heading", { name: "SO-20261204-003" }),
   ).toBeVisible();
-  await expect(page.getByTestId("so-line-type-0")).toContainText("[ STOCK ]");
+  await expect(page.getByTestId("so-line-type-0")).toContainText("Stock");
   await expect(page.getByTestId("so-line-fulfilment-0")).toContainText(
-    "[ UNFULFILLED ]",
+    "Unfulfilled",
   );
 
   const row = page.locator(".doc-edit-table tbody tr").first();
@@ -2234,7 +2236,6 @@ test("hovering a read-only sales order line keeps SKU, type and fulfilment colou
       const b = parseInt(raw.slice(4, 6), 16);
       return `rgb(${r}, ${g}, ${b})`;
     }, name);
-  const reverseInk = await themeRgb("--reverse-ink");
   const paper = await themeRgb("--screen-soft");
 
   await page.mouse.move(1, 1);
@@ -2245,13 +2246,10 @@ test("hovering a read-only sales order line keeps SKU, type and fulfilment colou
   const hovered = await readColors();
 
   // Doc-edit rows keep a transparent/paper background on hover, so their
-  // text must keep its resting colour instead of flipping to reverse-ink.
+  // text must keep its resting colour.
   expect(hovered.sku).toBe(resting.sku);
   expect(hovered.type).toBe(resting.type);
   expect(hovered.fulfilment).toBe(resting.fulfilment);
-  expect(hovered.sku).not.toBe(reverseInk);
-  expect(hovered.type).not.toBe(reverseInk);
-  expect(hovered.fulfilment).not.toBe(reverseInk);
   expect(["rgba(0, 0, 0, 0)", paper]).toContain(hovered.rowBackground);
 });
 
@@ -2261,7 +2259,7 @@ test("picking a product adds no row, ADD LINE adds exactly one, and a long SKU f
   await setup(page);
   await page.goto("/sales/sales-orders/new");
   await expect(
-    page.getByRole("heading", { name: "NEW SALES ORDER" }),
+    page.getByRole("heading", { name: "New sales order" }),
   ).toBeVisible();
   const skuInputs = page.locator('input[id^="so-line-"][id$="-sku"]');
   await expect(skuInputs).toHaveCount(1);
@@ -2279,11 +2277,11 @@ test("picking a product adds no row, ADD LINE adds exactly one, and a long SKU f
   expect(fit.scrollWidth).toBeLessThanOrEqual(fit.clientWidth);
 
   // ADD LINE appends exactly one row and opens the picker for it.
-  await page.getByRole("button", { name: "[ ADD LINE ]" }).click();
+  await page.getByRole("button", { name: "Add line" }).click();
   await expect(skuInputs).toHaveCount(2);
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT PRODUCT" }),
+    dialog.getByRole("heading", { name: "Select product" }),
   ).toBeVisible();
   await dialog.getByRole("row").filter({ hasText: "STK-001" }).click();
   await expect(page.locator("#so-line-1-sku")).toHaveValue("STK-001");

@@ -32,8 +32,9 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [] as string[],
   locationScope: null,
-  theme: "cobalt" as const,
-  themeMode: "dark" as const,
+  theme: "standard" as const,
+  themeMode: "light" as const,
+  density: "comfy" as const,
   breakGlass: [] as never[],
   reauthenticatedUntil: null,
 };
@@ -54,6 +55,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -662,7 +664,7 @@ test("launcher shows financial links only to a financial session", async ({ page
   await setup(page, FINANCIAL_PERMISSIONS);
   await page.goto("/reports");
   await expect(
-    page.getByRole("heading", { name: "REPORTS", exact: true }),
+    page.getByRole("heading", { name: "Reports", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByTestId("financial-link-trial_balance"),
@@ -704,17 +706,17 @@ test("trial balance renders rows, totals and the balanced indicator", async ({ p
   await expect(page.getByText("Sales Revenue")).toBeVisible();
   await expect(page.getByTestId("tb-total-debit")).toHaveText("£300.00");
   await expect(page.getByTestId("tb-total-credit")).toHaveText("£300.00");
-  await expect(page.getByTestId("tb-balanced")).toContainText("BALANCED");
+  await expect(page.getByTestId("tb-balanced")).toContainText("Balanced");
 });
 
 test("include closing toggle switches the trial balance to post-closing", async ({ page }) => {
   await setup(page);
   await page.goto("/reports/trial-balance?as_at=2026-12-15");
-  await expect(page.getByText("CLOSING SUSPENSE")).toHaveCount(0);
+  await expect(page.getByText("Closing suspense")).toHaveCount(0);
   await page.locator("#tb-include-closing").check();
-  await page.getByRole("button", { name: "[ RUN ]" }).click();
-  await expect(page.locator(".page-sub")).toContainText("POST-CLOSING");
-  await expect(page.getByText("CLOSING SUSPENSE")).toBeVisible();
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(page.locator(".page-sub")).toContainText("post-closing");
+  await expect(page.getByText("Closing suspense")).toBeVisible();
 });
 
 test("trial balance account drill carries the as-at prefill", async ({ page }) => {
@@ -746,9 +748,9 @@ test("balance sheet shows profit for the period to date inside equity", async ({
   await expect(page.getByTestId("report-row-3")).toContainText(
     "Profit for the period to date",
   );
-  await expect(page.getByTestId("report-row-3")).toContainText("[ COMPUTED ]");
+  await expect(page.getByTestId("report-row-3")).toContainText("Computed");
   await expect(page.getByTestId("bs-total-assets")).toHaveText("£500.00");
-  await expect(page.getByTestId("bs-balanced")).toContainText("BALANCED");
+  await expect(page.getByTestId("bs-balanced")).toContainText("Balanced");
 });
 
 test("aged receivables render buckets and the reconciliation panel", async ({ page }) => {
@@ -763,7 +765,7 @@ test("aged receivables render buckets and the reconciliation panel", async ({ pa
   );
   await expect(page.getByTestId("aged-reconciliation")).toBeVisible();
   await expect(page.getByTestId("aged-reconciliation")).toContainText(
-    "TB BALANCE",
+    "TB balance",
   );
   await expect(page.getByTestId("aged-grand-total")).toHaveText("£150.00");
 });
@@ -772,35 +774,35 @@ test("VAT return renders boxes 1-9 with the filing due date", async ({ page }) =
   await setup(page);
   await page.goto("/reports/vat-return");
   await expect(page.getByTestId("vat-box1")).toContainText("£120.00");
-  await expect(page.getByTestId("vat-box5")).toContainText("PAYABLE");
+  await expect(page.getByTestId("vat-box5")).toContainText("Payable");
   await expect(page.getByTestId("vat-due-date")).toContainText("2027-01-31");
   await expect(page.getByTestId("vat-breakdown")).toContainText(
-    "SALES OUTPUT VAT",
+    "Sales output VAT",
   );
 });
 
 test("VAT return labels box 5 as a repayment when is_repayment", async ({ page }) => {
   await setup(page, FULL_PERMISSIONS, { vatRepayment: true });
   await page.goto("/reports/vat-return");
-  await expect(page.getByTestId("vat-box5")).toContainText("REPAYMENT");
-  await expect(page.getByText("REPAYMENT DUE TO YOU")).toBeVisible();
+  await expect(page.getByTestId("vat-box5")).toContainText("Repayment");
+  await expect(page.getByText("Repayment due to you")).toBeVisible();
 });
 
 test("dashboard KPIs come from the dashboard read model", async ({ page }) => {
   await setup(page);
   await page.goto("/");
-  await expect(page.getByText("CASH AT BANK", { exact: true })).toBeVisible();
+  await expect(page.getByText("Cash at bank", { exact: true })).toBeVisible();
   await expect(page.getByText("£12,345.00").first()).toBeVisible();
-  await expect(page.getByText("AR OVERDUE", { exact: true })).toBeVisible();
-  await expect(page.getByText("REORDER WATCH").first()).toBeVisible();
+  await expect(page.getByText("AR overdue", { exact: true })).toBeVisible();
+  await expect(page.getByText("Reorder watch").first()).toBeVisible();
 });
 
 test("operational-only dashboard omits the financial tiles", async ({ page }) => {
   await setup(page, OPERATIONAL_PERMISSIONS);
   await page.goto("/");
-  await expect(page.getByText("STOCK VALUE", { exact: true })).toBeVisible();
-  await expect(page.getByText("CASH AT BANK")).toHaveCount(0);
-  await expect(page.getByText("AR OVERDUE", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Stock value", { exact: true })).toBeVisible();
+  await expect(page.getByText("Cash at bank")).toHaveCount(0);
+  await expect(page.getByText("AR overdue", { exact: true })).toHaveCount(0);
 });
 
 test("export flow queues, polls to success and downloads the CSV", async ({ page }) => {
@@ -808,7 +810,7 @@ test("export flow queues, polls to success and downloads the CSV", async ({ page
   await page.goto("/reports/trial-balance?as_at=2026-12-15");
   await page.getByTestId("report-export-button").click();
   await expect(page.getByTestId("report-export-status")).toContainText(
-    "EXPORT READY",
+    "Export ready",
   );
   expect(state.exportCreates[0]).toMatchObject({
     report_key: "trial_balance",

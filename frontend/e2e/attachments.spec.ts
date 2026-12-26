@@ -24,8 +24,9 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [] as string[],
   locationScope: null,
-  theme: "cobalt" as const,
-  themeMode: "dark" as const,
+  theme: "standard" as const,
+  themeMode: "light" as const,
+  density: "comfy" as const,
   breakGlass: [],
   reauthenticatedUntil: null,
 };
@@ -104,6 +105,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -219,17 +221,17 @@ test("files screen renders mocked rows and filters send params", async ({
 
   await page.goto("/files");
 
-  await expect(page.getByRole("heading", { name: "FILES", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Files", exact: true })).toBeVisible();
   const table = page.locator(".data-table");
   await expect(table.getByText(/invoice-signed\.pdf/)).toBeVisible();
-  await expect(table.getByText(/\[ ATTACHED \]/).first()).toBeVisible();
-  await expect(table.getByText("SUPPLIER · 12345678").first()).toBeVisible();
+  await expect(table.getByText(/ATTACHED/i).first()).toBeVisible();
+  await expect(table.getByText("Supplier · 12345678").first()).toBeVisible();
   await expect(table.getByText("2.0 KB")).toBeVisible();
-  await expect(table.getByText("[ SUPERSEDED ]")).toBeVisible();
+  await expect(table.getByText("Superseded")).toBeVisible();
 
   await page.locator("#files-filename").fill("invoice");
   await page.locator("#files-record-type").selectOption("supplier");
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
 
   await expect
     .poll(() =>
@@ -250,11 +252,11 @@ test("record dialog panel uploads and supersedes with a mandatory reason", async
   await mockAttachments(page, { captured });
 
   await page.goto("/files");
-  await page.getByRole("button", { name: "[ OPEN ]" }).first().click();
+  await page.getByRole("button", { name: "Open", exact: true }).first().click();
 
   const recordDialog = page.getByRole("dialog").first();
   await expect(
-    recordDialog.getByRole("heading", { name: "ATTACHMENTS", exact: true }).first(),
+    recordDialog.getByRole("heading", { name: "Attachments", exact: true }).first(),
   ).toBeVisible();
   await expect(recordDialog.getByText(/invoice-signed\.pdf/)).toBeVisible();
   await expect(recordDialog.getByText(/delivery-scan\.png/)).toBeVisible();
@@ -273,14 +275,15 @@ test("record dialog panel uploads and supersedes with a mandatory reason", async
   expect(captured.uploadBody).toContain("uploaded-note.pdf");
   expect(captured.uploadIdempotencyKey).toBeTruthy();
 
-  await recordDialog.getByRole("button", { name: "[ SUPERSEDE ]" }).first().click();
+  await recordDialog.getByRole("button", { name: "Supersede", exact: true }).first().click();
 
   const supersedeDialog = page.getByRole("dialog").last();
   await expect(
-    supersedeDialog.getByRole("heading", { name: "SUPERSEDE FILE" }),
+    supersedeDialog.getByRole("heading", { name: "Supersede file" }),
   ).toBeVisible();
   const submit = supersedeDialog.getByRole("button", {
-    name: "[ SUPERSEDE ]",
+    name: "Supersede",
+    exact: true,
   });
   await expect(submit).toBeDisabled();
 
@@ -308,10 +311,10 @@ test("preview opens for a PDF row", async ({ page }) => {
   await mockAttachments(page, { captured });
 
   await page.goto("/files");
-  await page.getByRole("button", { name: "[ OPEN ]" }).first().click();
+  await page.getByRole("button", { name: "Open", exact: true }).first().click();
 
   const recordDialog = page.getByRole("dialog").first();
-  await recordDialog.getByRole("button", { name: "[ PREVIEW ]" }).first().click();
+  await recordDialog.getByRole("button", { name: "Preview" }).first().click();
 
   const frame = page.locator("iframe[title='invoice-signed.pdf']");
   await expect(frame).toBeVisible();
@@ -325,9 +328,9 @@ test("files screen renders its empty state", async ({ page }) => {
 
   await page.goto("/files");
 
-  await expect(page.getByRole("heading", { name: "FILES", exact: true })).toBeVisible();
-  await expect(page.getByText("NO FILES", { exact: true })).toBeVisible();
-  await expect(page.getByText("0 RECORDS")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Files", exact: true })).toBeVisible();
+  await expect(page.getByText("No files", { exact: true })).toBeVisible();
+  await expect(page.getByText("0 records")).toBeVisible();
 });
 
 test("panel renders its empty state for a record with no files", async ({
@@ -342,9 +345,9 @@ test("panel renders its empty state for a record with no files", async ({
   });
 
   await page.goto("/files");
-  await page.getByRole("button", { name: "[ OPEN ]" }).first().click();
+  await page.getByRole("button", { name: "Open", exact: true }).first().click();
 
-  await expect(page.getByText("NO FILES ATTACHED")).toBeVisible();
+  await expect(page.getByText("No files attached")).toBeVisible();
 });
 
 test("user without attachment view sees the denied screen", async ({ page }) => {
@@ -354,7 +357,7 @@ test("user without attachment view sees the denied screen", async ({ page }) => 
   await page.waitForURL(/\/denied/);
 
   await expect(
-    page.getByRole("heading", { name: "ACCESS DENIED" }),
+    page.getByRole("heading", { name: "Access denied" }),
   ).toBeVisible();
   await expect(page.getByText("documents:attachment:view")).toBeVisible();
 });

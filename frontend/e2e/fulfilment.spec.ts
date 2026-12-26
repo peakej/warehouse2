@@ -79,8 +79,9 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [] as string[],
   locationScope: null,
-  theme: "cobalt" as const,
-  themeMode: "dark" as const,
+  theme: "standard" as const,
+  themeMode: "light" as const,
+  density: "comfy" as const,
   breakGlass: [] as never[],
   reauthenticatedUntil: null,
 };
@@ -101,6 +102,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -1266,15 +1268,15 @@ async function dispatchShipment(
   await page.goto(`/sales/shipments/${shipmentId}`);
   await page.getByLabel("Carrier", { exact: true }).fill(carrier);
   await page.getByLabel("Tracking number", { exact: true }).fill(tracking);
-  await page.getByRole("button", { name: "[ DISPATCH ]" }).click();
+  await page.getByRole("button", { name: "Dispatch" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "DISPATCH SHIPMENT" }),
+    dialog.getByRole("heading", { name: "Dispatch shipment" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "[ DISPATCH ]" }).click();
+  await dialog.getByRole("button", { name: "Dispatch" }).click();
   await expect(
     page.getByTestId("shipment-status-display"),
-  ).toHaveText("DISPATCHED");
+  ).toHaveText("Dispatched");
 }
 
 test("allocation worklist shows shortfalls and allocate posts and refreshes", async ({
@@ -1283,7 +1285,7 @@ test("allocation worklist shows shortfalls and allocate posts and refreshes", as
   const state = await setup(page);
   await page.goto("/sales/allocations");
   await expect(
-    page.getByRole("heading", { name: "ALLOCATIONS" }),
+    page.getByRole("heading", { name: "Allocations" }),
   ).toBeVisible();
   await expect(page.getByText("SO-20261205-001")).toBeVisible();
   await page
@@ -1292,14 +1294,14 @@ test("allocation worklist shows shortfalls and allocate posts and refreshes", as
   await expect(page).toHaveURL(new RegExp(`/sales/allocations/${SO_A_ID}$`));
   await expect(page.getByText("A-01-01").first()).toBeVisible();
   await expect(page.getByText("LOT-1001").first()).toBeVisible();
-  await expect(page.getByText("[ PARTIALLY ALLOCATED ]").first()).toBeVisible();
-  await expect(page.getByTestId(`line-shortfall-2`)).toContainText("SHORT 4");
+  await expect(page.getByText("Partially allocated").first()).toBeVisible();
+  await expect(page.getByTestId(`line-shortfall-2`)).toContainText("Short 4");
   await expect(
     page.getByTestId(`stock-figures-${LINE_1_ID}`),
-  ).toContainText("ON HAND 20");
+  ).toContainText("On hand 20");
   await expect(
     page.getByTestId(`stock-figures-${LINE_1_ID}`),
-  ).toContainText("AVAILABLE 14");
+  ).toContainText("Available 14");
   // A fulfilled allocation cannot be released: no button for its row.
   await expect(
     page.getByRole("button", {
@@ -1307,9 +1309,9 @@ test("allocation worklist shows shortfalls and allocate posts and refreshes", as
     }),
   ).toHaveCount(0);
 
-  await page.getByRole("button", { name: "[ ALLOCATE ]" }).click();
+  await page.getByRole("button", { name: "Allocate" }).click();
   await expect(page.getByTestId("allocation-run-results")).toContainText(
-    "SHORTFALL 3 ON LINE 2",
+    "shortfall 3 on line 2",
   );
   await expect.poll(() => state.allocateBodies.length).toBe(1);
   await expect.poll(() =>
@@ -1335,9 +1337,9 @@ test("release flow releases an active allocation back to available", async ({
   await releaseButton.click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "RELEASE ALLOCATION" }),
+    dialog.getByRole("heading", { name: "Release allocation" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "[ RELEASE ]" }).click();
+  await dialog.getByRole("button", { name: "Release" }).click();
   await expect.poll(() => state.releaseIds).toContain(ALLOC_A1_ID);
   await expect(releaseButton).toHaveCount(0);
 });
@@ -1349,25 +1351,25 @@ test("allocation, pick and dispatch actions are permission gated", async ({
   await page.goto(`/sales/allocations/${SO_A_ID}`);
   await expect(page.getByText("A-01-01").first()).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ ALLOCATE ]" }),
+    page.getByRole("button", { name: "Allocate" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "[ RELEASE ]" }),
+    page.getByRole("button", { name: "Release" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "[ CREATE SHIPMENT ]" }),
+    page.getByRole("button", { name: "Create shipment" }),
   ).toHaveCount(0);
 
   await page.goto(`/sales/shipments/${SHP_1_ID}`);
   await expect(page.getByText("SHP-20261210-001").first()).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ RECORD PICK ]" }),
+    page.getByRole("button", { name: "Record pick" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "[ ADD PACKAGE ]" }),
+    page.getByRole("button", { name: "Add package" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "[ DISPATCH ]" }),
+    page.getByRole("button", { name: "Dispatch" }),
   ).toHaveCount(0);
   await expect(page.getByText("warehouse:pick:execute").first()).toBeVisible();
 });
@@ -1377,12 +1379,12 @@ test("create shipment from allocations makes one shipment per warehouse", async 
 }) => {
   const state = await setup(page);
   await page.goto(`/sales/allocations/${SO_D_ID}`);
-  await page.getByRole("button", { name: "[ CREATE SHIPMENT ]" }).click();
+  await page.getByRole("button", { name: "Create shipment" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "CREATE SHIPMENT" }),
+    dialog.getByRole("heading", { name: "Create shipment" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "[ CREATE SHIPMENT ]" }).click();
+  await dialog.getByRole("button", { name: "Create shipment" }).click();
   const created = page.getByTestId("created-shipments");
   await expect(created).toBeVisible();
   await expect(created.getByRole("link")).toHaveCount(2);
@@ -1408,21 +1410,21 @@ test("pick with a short pick needs a reason and records the barcode", async ({
     .getByLabel("Picked quantity for STK-001 line 1")
     .fill("4");
   await page.getByLabel("Barcode for STK-001 line 1").fill("BC-9001");
-  await page.getByRole("button", { name: "[ RECORD PICK ]" }).click();
-  await expect(page.getByText("SHORT-PICK REASON REQUIRED")).toBeVisible();
+  await page.getByRole("button", { name: "Record pick" }).click();
+  await expect(page.getByText("Short-pick reason required")).toBeVisible();
   expect(state.pickBodies).toHaveLength(0);
 
   await page
     .getByLabel("Short-pick reason for STK-001 line 1")
     .fill("BIN EMPTY");
-  await page.getByRole("button", { name: "[ RECORD PICK ]" }).click();
+  await page.getByRole("button", { name: "Record pick" }).click();
   await expect.poll(() => state.pickBodies.length).toBe(1);
   const body = state.pickBodies[0];
   const lines = body.lines as MockRecord[];
   expect(lines[0].quantity_picked).toBe("4");
   expect(lines[0].short_pick_reason).toBe("BIN EMPTY");
   expect(lines[0].barcode).toBe("BC-9001");
-  await expect(page.getByText("BIN EMPTY").first()).toBeVisible();
+  await expect(page.getByText("Bin empty").first()).toBeVisible();
 });
 
 test("pack station adds a package and offers the label download", async ({
@@ -1439,7 +1441,7 @@ test("pack station adds a package and offers the label download", async ({
   await page.getByLabel("Package length m").fill("0.4000");
   await page.getByLabel("Package width m").fill("0.3000");
   await page.getByLabel("Package height m").fill("0.2000");
-  await page.getByRole("button", { name: "[ ADD PACKAGE ]" }).click();
+  await page.getByRole("button", { name: "Add package" }).click();
   await expect.poll(() => state.packageBodies.length).toBe(1);
   await expect(
     page.getByRole("button", {
@@ -1459,20 +1461,20 @@ test("dispatch records carrier and tracking and flips invoiceable with the COGS 
   const state = await setup(page);
   await page.goto(`/sales/shipments/${SHP_1_ID}`);
   await expect(page.getByTestId("shipment-invoiceable-display")).toHaveText(
-    "NO",
+    "No",
   );
   await page.getByLabel("Carrier", { exact: true }).fill("DPD");
   await page.getByLabel("Tracking number", { exact: true }).fill("TRK-999");
-  await page.getByRole("button", { name: "[ DISPATCH ]" }).click();
+  await page.getByRole("button", { name: "Dispatch" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "DISPATCH SHIPMENT" }),
+    dialog.getByRole("heading", { name: "Dispatch shipment" }),
   ).toBeVisible();
   await expect(dialog).toContainText("TRK-999");
-  await dialog.getByRole("button", { name: "[ DISPATCH ]" }).click();
+  await dialog.getByRole("button", { name: "Dispatch" }).click();
 
   await expect(page.getByTestId("shipment-status-display")).toHaveText(
-    "DISPATCHED",
+    "Dispatched",
   );
   await expect.poll(() => state.dispatchBodies.length).toBe(1);
   expect(state.dispatchBodies[0].carrier).toBe("DPD");
@@ -1485,7 +1487,7 @@ test("dispatch records carrier and tracking and flips invoiceable with the COGS 
     "TRK-999",
   );
   await expect(page.getByTestId("shipment-invoiceable-display")).toHaveText(
-    "YES",
+    "Yes",
   );
   await expect(page.getByTestId("shipment-cogs-journal")).toContainText(
     JOURNAL_NUMBER,
@@ -1493,7 +1495,7 @@ test("dispatch records carrier and tracking and flips invoiceable with the COGS 
   await expect(page.getByText("Outbound freight")).toBeVisible();
   await expect(page.getByText("£12.50").first()).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ DISPATCH ]" }),
+    page.getByRole("button", { name: "Dispatch" }),
   ).toHaveCount(0);
 });
 
@@ -1503,11 +1505,11 @@ test("the sales order reaches Shipped only when every shipment is dispatched", a
   await setup(page);
   await dispatchShipment(page, SHP_B1_ID, "TNT", "TRK-B1");
   await page.goto(`/sales/allocations/${SO_B_ID}`);
-  await expect(page.getByText("[ ALLOCATED ]")).toBeVisible();
+  await expect(page.locator(".page-sub")).toContainText("Allocated");
 
   await dispatchShipment(page, SHP_B2_ID, "TNT", "TRK-B2");
   await page.goto(`/sales/allocations/${SO_B_ID}`);
-  await expect(page.getByText("[ SHIPPED ]")).toBeVisible();
+  await expect(page.locator(".page-sub")).toContainText("Shipped");
 });
 
 test("shipments list shows invoiceable state and opens a shipment", async ({
@@ -1519,7 +1521,7 @@ test("shipments list shows invoiceable state and opens a shipment", async ({
   await expect(page.getByText("SO-20261205-001")).toBeVisible();
   await expect(
     page.getByTestId(`shipment-invoiceable-${SHP_1_ID}`),
-  ).toContainText("NOT INVOICEABLE");
+  ).toContainText("Not invoiceable");
   await page
     .getByRole("link", { name: "Open shipment SHP-20261210-001" })
     .click();
@@ -1527,7 +1529,7 @@ test("shipments list shows invoiceable state and opens a shipment", async ({
     new RegExp(`/sales/shipments/${SHP_1_ID}$`),
   );
   await expect(
-    page.getByRole("heading", { name: "SHIPMENT LINES" }),
+    page.getByRole("heading", { name: "Shipment lines" }),
   ).toBeVisible();
 });
 
@@ -1537,11 +1539,11 @@ test("sales order detail shows allocations and linked shipments", async ({
   await setup(page);
   await page.goto(`/sales/sales-orders/${SO_A_ID}`);
   await expect(
-    page.getByRole("heading", { name: "ALLOCATIONS" }),
+    page.getByRole("heading", { name: "Allocations" }),
   ).toBeVisible();
   await expect(page.getByText("A-01-01").first()).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ ALLOCATE ]" }),
+    page.getByRole("button", { name: "Allocate" }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Open shipment SHP-20261210-001" }),
@@ -1555,7 +1557,7 @@ test("allocation and shipment routes are guarded by their scopes", async ({
   await page.goto("/sales/allocations");
   await page.waitForURL(/\/denied/);
   await expect(
-    page.getByRole("heading", { name: "ACCESS DENIED" }),
+    page.getByRole("heading", { name: "Access denied" }),
   ).toBeVisible();
   await expect(page.getByText("sales:allocation:view")).toBeVisible();
 

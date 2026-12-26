@@ -887,8 +887,9 @@ function wireUser(permissions: string[]): JsonRecord {
     permissions,
     explicit_permissions: [],
     location_scope: null,
-    theme: "cobalt",
-    theme_mode: "dark",
+    theme: "standard",
+    theme_mode: "light",
+    density: "comfy",
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -1411,7 +1412,7 @@ async function setup(page: Page, permissions: string[] = FULL_PERMISSIONS) {
 async function gotoDesigner(page: Page) {
   await page.goto(`/system/document-designer/${T_PO_DEFAULT}`);
   await expect(
-    page.getByRole("heading", { name: "DOCUMENT DESIGNER" }),
+    page.getByRole("heading", { name: "Document designer" }),
   ).toBeVisible({ timeout: 20000 });
   await expect(page.getByTestId("designer-canvas")).toBeVisible({
     timeout: 20000,
@@ -1426,7 +1427,7 @@ async function gotoDesigner(page: Page) {
 async function gotoDesignerDocument(page: Page, templateId = T_PO_DEFAULT) {
   await page.goto(`/system/document-designer/${templateId}`);
   await expect(
-    page.getByRole("heading", { name: "DOCUMENT DESIGNER" }),
+    page.getByRole("heading", { name: "Document designer" }),
   ).toBeVisible({ timeout: 20000 });
   await expect(page.getByTestId("designer-canvas")).toBeVisible({
     timeout: 20000,
@@ -1435,12 +1436,12 @@ async function gotoDesignerDocument(page: Page, templateId = T_PO_DEFAULT) {
 
 /** Tabs + preview toolbar live in the sticky bar; renderer in the PREVIEW tabpanel. */
 async function openPreviewTab(page: Page) {
-  await page.getByRole("tab", { name: /PREVIEW/ }).click();
+  await page.getByRole("tab", { name: /PREVIEW/i }).click();
   await expect(page.getByTestId("designer-preview-pane")).toBeVisible();
 }
 
 async function openCanvasTab(page: Page) {
-  await page.getByRole("tab", { name: /CANVAS/ }).click();
+  await page.getByRole("tab", { name: /CANVAS/i }).click();
   await page.getByTestId("designer-view-structure").click();
   await expect(page.getByTestId("designer-zone-grid")).toBeVisible();
 }
@@ -1466,7 +1467,7 @@ async function buildInnerAddressLine1InDocumentHeader(page: Page) {
   await page.getByTestId("add-block-document_header").click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "+ FIELD" })
+    .getByRole("button", { name: "+ field" })
     .click();
   await page
     .getByLabel("Field", { exact: true })
@@ -1527,12 +1528,12 @@ test("template list renders grouped defaults and scopes", async ({ page }) => {
   await setup(page);
   await page.goto("/system/document-designer");
   await expect(
-    page.getByRole("heading", { name: "DOCUMENT DESIGNER" }),
+    page.getByRole("heading", { name: "Document designer" }),
   ).toBeVisible();
   await expect(page.getByText("Default purchase order")).toBeVisible();
-  await expect(page.getByText("[ DEFAULT ]").first()).toBeVisible();
+  await expect(page.getByText("Default").first()).toBeVisible();
   await expect(page.getByText("Northwind PO design")).toBeVisible();
-  await expect(page.getByText("[ PARTY DEFAULT ]")).toBeVisible();
+  await expect(page.getByText("Party default")).toBeVisible();
   await expect(
     page.getByText("SUPPLIER: NW-001 · Northwind Components").first(),
   ).toBeVisible();
@@ -1546,7 +1547,7 @@ test("template list redirects to denied without design permission", async ({
   await page.goto("/system/document-designer");
   await expect(page).toHaveURL(/\/denied\?scope=documents%3Adesign%3Aedit/);
   await expect(
-    page.getByRole("heading", { name: "ACCESS DENIED" }),
+    page.getByRole("heading", { name: "Access denied" }),
   ).toBeVisible();
 });
 
@@ -1555,11 +1556,11 @@ test("new template dialog assigns a supplier and opens the designer", async ({
 }) => {
   const state = await setup(page);
   await page.goto("/system/document-designer");
-  await page.getByRole("button", { name: "[ NEW TEMPLATE ]" }).click();
+  await page.getByRole("button", { name: "New template" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Template name").fill("Northwind overflow PO");
   await dialog.getByLabel("Supplier assignment").selectOption(SUPPLIER_NORTH_ID);
-  await dialog.getByRole("button", { name: "[ CREATE ]" }).click();
+  await dialog.getByRole("button", { name: "Create" }).click();
   await expect(page).toHaveURL(
     new RegExp(`/system/document-designer/${T_CREATED}`),
   );
@@ -1609,7 +1610,7 @@ test("keyboard move swaps block order and save patches the layout", async ({
     page.getByRole("button", { name: "Move warehouse_name up" }),
   ).toBeDisabled();
   await expect(page.getByLabel("Block width percent")).toBeVisible();
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const fields = (layoutOf(lastPatch(state)).pre_grid ?? []).map((b) => b.field);
   expect(fields).toEqual(["warehouse_name", "supplier_name", "reference"]);
@@ -1622,11 +1623,11 @@ test("adding a text block with size and bold saves the new block", async ({
   await gotoDesigner(page);
   await page.getByTestId("add-block-document_footer").click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "+ TEXT" }).click();
+  await dialog.getByRole("button", { name: "+ text" }).click();
   await page.getByLabel("Block text").fill("HELLO DESIGNER");
   await page.getByLabel("Size (pt)").fill("14");
-  await page.getByRole("button", { name: "[ BOLD ]" }).click();
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Bold" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const footer = layoutOf(lastPatch(state)).document_footer ?? [];
   expect(footer[0]).toMatchObject({
@@ -1644,7 +1645,7 @@ test("table column format change saves plain_2dp for unit_cost", async ({
   await gotoDesigner(page);
   await selectBlock(page.getByTestId("designer-zone-grid"));
   await page.getByLabel("Format for column unit_cost").selectOption("plain_2dp");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const grid = layoutOf(lastPatch(state)).grid ?? [];
   const table = grid.find((b) => b.type === "table");
@@ -1659,8 +1660,8 @@ test("table column remove and add keeps exactly one lines table", async ({
   await gotoDesigner(page);
   await selectBlock(page.getByTestId("designer-zone-grid"));
   await page.getByRole("button", { name: "Remove column expected_date" }).click();
-  await page.getByRole("button", { name: "[ ADD COLUMN ]" }).click();
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Add column", exact: true }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const grid = layoutOf(lastPatch(state)).grid ?? [];
   const tables = grid.filter((b) => b.type === "table");
@@ -1679,7 +1680,7 @@ test("width controls set two pre-grid blocks to 50 percent", async ({ page }) =>
   await page.getByLabel("Block width percent").fill("50");
   await selectBlock(preGrid, "warehouse_name");
   await page.getByLabel("Block width percent").fill("50");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const blocks = layoutOf(lastPatch(state)).pre_grid ?? [];
   expect(blocks[0]?.width_pct).toBe(50);
@@ -1693,7 +1694,7 @@ test("preview switches from sample to a real purchase order", async ({ page }) =
   await expect(page.getByTestId("designer-zone-grid")).toBeHidden();
   const renderer = page.getByTestId("document-renderer");
   await expect(renderer).toContainText("PO-20261211-042", { timeout: 15000 });
-  await page.getByRole("button", { name: "REAL RECORD" }).click();
+  await page.getByRole("button", { name: "Real record" }).click();
   await page.locator("#designer-preview-record").selectOption(PO_ONE_ID);
   await expect(renderer).toContainText("PO-20261205-001");
   await expect
@@ -1709,10 +1710,10 @@ test("company profile saves and shows the logo preview", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/system/settings");
   await expect(
-    page.getByRole("heading", { name: "COMPANY DOCUMENT PROFILE" }),
+    page.getByRole("heading", { name: "Company document profile" }),
   ).toBeVisible();
   await page.locator("#company-profile-name").fill("Acme Widgets Ltd");
-  await page.getByRole("button", { name: "[ SAVE ]", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(() => state.profilePatchBodies.length).toBeGreaterThan(0);
   expect(state.profilePatchBodies[0]).toMatchObject({
     company_name: "Acme Widgets Ltd",
@@ -1761,7 +1762,7 @@ test("PO print navigation carries the selected template_id", async ({ page }) =>
   await page
     .locator("#po-document-template")
     .selectOption(T_PO_GLOBAL_ALT);
-  await page.getByRole("button", { name: "[ PRINT ]" }).click();
+  await page.getByRole("button", { name: "Print" }).click();
   await expect(page).toHaveURL(
     new RegExp(
       `/purchasing/purchase-orders/${PO_ONE_ID}/print\\?template_id=${T_PO_GLOBAL_ALT}`,
@@ -1786,7 +1787,7 @@ test("PO PDF posts the selected template and downloads the file", async ({
     .locator("#po-document-template")
     .selectOption(T_PO_GLOBAL_ALT);
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "[ PDF ]" }).click();
+  await page.getByRole("button", { name: "PDF" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("PO-20261205-001.pdf");
   await expect.poll(() => state.pdfRequests.length).toBe(1);
@@ -1803,7 +1804,7 @@ test("supplier form party design section sets the party default", async ({
   const state = await setup(page);
   await page.goto(`/master-data/suppliers/${SUPPLIER_NORTH_ID}`);
   await expect(
-    page.getByRole("heading", { name: "PURCHASE ORDER DESIGN" }),
+    page.getByRole("heading", { name: "Purchase order design" }),
   ).toBeVisible();
   const select = page.locator("#party-design-supplier-template");
   await expect(select).toHaveValue(T_PO_NORTH_DEFAULT);
@@ -1817,11 +1818,11 @@ test("putaway label PDF posts the location and downloads the label", async ({
   const state = await setup(page);
   await page.goto(`/master-data/locations/${LOCATION_ONE_ID}`);
   await expect(
-    page.getByRole("heading", { name: "PUTAWAY LABEL" }),
+    page.getByRole("heading", { name: "Putaway label" }),
   ).toBeVisible();
   await expect(page.locator("#location-label-template")).toBeVisible();
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "[ LABEL PDF ]" }).click();
+  await page.getByRole("button", { name: "Label PDF" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("putaway-A-01-01.pdf");
   await expect.poll(() => state.pdfRequests.length).toBe(1);
@@ -1843,7 +1844,7 @@ test("block position right on totals saves and previews offset; logo centre offs
     page.getByText("Places the block in its row; ALIGN aligns text inside it."),
   ).toBeVisible();
   await page.getByLabel("Block position").selectOption("right");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const totals = (layoutOf(lastPatch(state)).post_grid ?? []).find(
     (b) => b.type === "totals",
@@ -1879,7 +1880,7 @@ test("block position right on totals saves and previews offset; logo centre offs
     .locator(".designer-grip")
     .click();
   await page.getByLabel("Block position").selectOption("center");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(patchCountBefore);
   const logo = (layoutOf(lastPatch(state)).page_header ?? []).find(
     (b) => b.type === "logo",
@@ -1925,7 +1926,7 @@ test("column in page header: +COLUMN then arrow-COL moves address line 1 into th
   );
   expect(innerBasis).toContain("45%");
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const header = layoutOf(lastPatch(state)).page_header ?? [];
   const column = header.find((b) => b.type === "column");
@@ -1975,7 +1976,7 @@ test("column in page header: arrow-OUT moves the address back to top level and s
     "company_address_line1",
   );
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const header = layoutOf(lastPatch(state)).page_header ?? [];
   const column = header.find((b) => b.type === "column");
@@ -1992,7 +1993,7 @@ test("sticky bar keeps SAVE and template name visible and clickable at page bott
   const state = await setup(page);
   await gotoDesigner(page);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  const saveButton = page.getByRole("button", { name: "[ SAVE ]" });
+  const saveButton = page.getByRole("button", { name: "Save" });
   const nameInput = page.locator("#designer-template-name");
   await expect(saveButton).toBeVisible();
   await expect(nameInput).toBeVisible();
@@ -2017,15 +2018,15 @@ test("page setup button toggles the panel with a plain label, reachable while sc
 }) => {
   await setup(page);
   await gotoDesigner(page);
-  const toggle = page.getByRole("button", { name: /PAGE SETUP/ });
+  const toggle = page.getByRole("button", { name: /PAGE SETUP/i });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(toggle).toHaveText("[ PAGE SETUP ]");
+  await expect(toggle).toHaveText("Page setup");
   await expect(page.locator("#designer-page-preset")).toBeHidden();
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#designer-page-preset")).toBeVisible();
   await page.locator("#designer-width-mm").fill("180");
-  await expect(toggle).toHaveText("[ PAGE SETUP ]");
+  await expect(toggle).toHaveText("Page setup");
 
   // While scrolled to the bottom the sticky toggle still opens/closes it.
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -2044,8 +2045,8 @@ test("canvas/preview tabs: canvas default, preview replaces sheet, draft preserv
 }) => {
   await setup(page);
   await gotoDesigner(page);
-  const canvasTab = page.getByRole("tab", { name: /CANVAS/ });
-  const previewTab = page.getByRole("tab", { name: /PREVIEW/ });
+  const canvasTab = page.getByRole("tab", { name: /CANVAS/i });
+  const previewTab = page.getByRole("tab", { name: /PREVIEW/i });
   await expect(canvasTab).toHaveAttribute("aria-selected", "true");
   await expect(previewTab).toHaveAttribute("aria-selected", "false");
   await expect(page.getByTestId("designer-zone-grid")).toBeVisible();
@@ -2086,8 +2087,8 @@ test("sticky tabs and preview toolbar work from page bottom in both tabs", async
 }) => {
   const state = await setup(page);
   await gotoDesigner(page);
-  const canvasTab = page.getByRole("tab", { name: /CANVAS/ });
-  const previewTab = page.getByRole("tab", { name: /PREVIEW/ });
+  const canvasTab = page.getByRole("tab", { name: /CANVAS/i });
+  const previewTab = page.getByRole("tab", { name: /PREVIEW/i });
   const viewport = page.viewportSize();
   expect(viewport).not.toBeNull();
 
@@ -2125,7 +2126,7 @@ test("sticky tabs and preview toolbar work from page bottom in both tabs", async
 
   // PREVIEW at page bottom: the toolbar is pinned too; switch sample -> real there.
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  const realRecordButton = page.getByRole("button", { name: "REAL RECORD" });
+  const realRecordButton = page.getByRole("button", { name: "Real record" });
   const recordSelect = page.locator("#designer-preview-record");
   await expect(realRecordButton).toBeVisible();
   await expect(recordSelect).toBeVisible();
@@ -2368,7 +2369,7 @@ test("snap to boundary: drop near the right edge of the first block inserts afte
 
   // Saving proves the flat order is [supplier, reference, warehouse] and
   // that snapping did not mutate the dragged block's width.
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const blocks = layoutOf(lastPatch(state)).pre_grid ?? [];
   expect(blocks.map((b) => b.field)).toEqual([
@@ -2459,7 +2460,7 @@ test("column snap: drop near the right edge of the last inner block moves the dr
   await expect(inners.nth(1)).toContainText("order_date");
 
   // Within-column drag must not reset the dragged block's width to 100.
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const columnLayout = (layoutOf(lastPatch(state)).document_header ?? []).find(
     (b) => b.type === "column",
@@ -2537,13 +2538,13 @@ test("cards carry no action buttons; panel-only flow reorders, moves out, and re
   await expect(page.getByLabel("Block width percent")).toHaveValue("50");
 
   // Remove it from the panel; the block is gone from the section.
-  await page.getByRole("button", { name: "[ REMOVE BLOCK ]" }).click();
+  await page.getByRole("button", { name: "Remove block" }).click();
   await expect(
     docHeader
       .getByTestId("designer-block")
       .filter({ hasText: "company_address_line1" }),
   ).toHaveCount(0);
-  await expect(page.getByText("NO BLOCK SELECTED")).toBeVisible();
+  await expect(page.getByText("No block selected")).toBeVisible();
 });
 
 test("drag into a column preserves width_pct exactly", async ({ page }) => {
@@ -2584,7 +2585,7 @@ test("drag into a column preserves width_pct exactly", async ({ page }) => {
   expect(innerBasis).toContain("45%");
 
   // ...and so does the saved layout (previously reset to 100 on drop).
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const columnLayout = (layoutOf(lastPatch(state)).page_header ?? []).find(
     (b) => b.type === "column",
@@ -2607,7 +2608,7 @@ test("beside drop into right column fits width to remaining space (screenshot sc
 
   // LEFT TEXT (100%) starts as a top-level block, then moves into column 1.
   await page.getByTestId("add-block-document_footer").click();
-  await page.getByRole("dialog").getByRole("button", { name: "+ TEXT" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "+ text" }).click();
   await page.getByLabel("Block text").fill("LEFT TEXT");
   await page.getByTestId("add-column-document_footer").click();
   await selectBlock(zone, "LEFT TEXT");
@@ -2617,13 +2618,13 @@ test("beside drop into right column fits width to remaining space (screenshot sc
 
   // Two fields at top level: addr at 60%, warehouse at 100%.
   await page.getByTestId("add-block-document_footer").click();
-  await page.getByRole("dialog").getByRole("button", { name: "+ FIELD" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "+ field" }).click();
   await page
     .getByLabel("Field", { exact: true })
     .selectOption("company_address_line1");
   await page.getByLabel("Block width percent").fill("60");
   await page.getByTestId("add-block-document_footer").click();
-  await page.getByRole("dialog").getByRole("button", { name: "+ FIELD" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "+ field" }).click();
   await page
     .getByLabel("Field", { exact: true })
     .selectOption("warehouse_name");
@@ -2656,7 +2657,7 @@ test("beside drop into right column fits width to remaining space (screenshot sc
   const textCard = columns
     .nth(0)
     .getByTestId("designer-block")
-    .filter({ hasText: "LEFT TEXT" });
+    .filter({ hasText: "Left text" });
   const fieldCard = columns
     .nth(1)
     .getByTestId("designer-block")
@@ -2700,7 +2701,7 @@ test("beside drop into right column fits width to remaining space (screenshot sc
   );
   expect(fittedBasis).toContain("40%");
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const savedColumns = (layoutOf(lastPatch(state)).document_footer ?? []).filter(
     (b) => b.type === "column",
@@ -2751,7 +2752,7 @@ test("beside-before: drop on the left edge of a 60% block inserts before it at w
     expect(Math.abs(supplierBox.y - newWarehouseBox.y)).toBeLessThanOrEqual(2);
   }
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const blocks = layoutOf(lastPatch(state)).pre_grid ?? [];
   expect(blocks.map((b) => b.field)).toEqual([
@@ -2773,7 +2774,7 @@ test("beside drop onto an isolated (position=right) target un-isolates both bloc
   await selectBlock(postGrid);
   await page.getByLabel("Block position").selectOption("right");
   await page.getByTestId("add-block-post_grid").click();
-  await page.getByRole("dialog").getByRole("button", { name: "+ TEXT" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "+ text" }).click();
   await page.getByLabel("Block text").fill("BESIDE ME");
 
   const totals = postGrid.getByTestId("designer-block").nth(0);
@@ -2793,7 +2794,7 @@ test("beside drop onto an isolated (position=right) target un-isolates both bloc
 
   const cards = postGrid.getByTestId("designer-block");
   await expect(cards.nth(0)).toContainText("BESIDE ME");
-  await expect(cards.nth(1)).toContainText("2 ROWS");
+  await expect(cards.nth(1)).toContainText("2 rows");
   const textBox = await cards.nth(0).boundingBox();
   const newTotalsBox = await cards.nth(1).boundingBox();
   expect(textBox).not.toBeNull();
@@ -2802,7 +2803,7 @@ test("beside drop onto an isolated (position=right) target un-isolates both bloc
     expect(Math.abs(textBox.y - newTotalsBox.y)).toBeLessThanOrEqual(2);
   }
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const blocks = layoutOf(lastPatch(state)).post_grid ?? [];
   const totalsBlock = blocks.find((b) => b.type === "totals");
@@ -2848,7 +2849,7 @@ test("canvas defaults to DOCUMENT view at true A4 size (zoom 100)", async ({
     "100",
   );
   await expect(page.getByTestId("designer-sample-badge")).toHaveText(
-    "SAMPLE DATA",
+    "Sample data",
   );
 
   const pageSize = await elementSize(page.getByTestId("designer-page"));
@@ -3028,12 +3029,12 @@ test("canvas click selects a block and the BLOCK PROPERTIES inspector shows its 
   await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(1);
 
   const props = page.locator(".designer-props");
-  await expect(props).toContainText("FIELD · PRE_GRID [1]");
+  await expect(props).toContainText("Field · Pre grid 1");
   await expect(page.getByLabel("Field", { exact: true })).toHaveValue("supplier_name");
   await expect(page.getByLabel("Font family")).toHaveValue("sans");
   await expect(page.getByLabel("Size (pt)")).toHaveValue("10");
   await expect(page.getByLabel("Align")).toHaveValue("left");
-  await expect(page.getByRole("button", { name: "[ BOLD ]" })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Bold" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -3059,7 +3060,7 @@ test("inspector edit on a canvas-selected block patches the draft and the canvas
 
   await page.getByLabel("Size (pt)").fill("14");
   await page.getByLabel("Align").selectOption("right");
-  await page.getByRole("button", { name: "[ BOLD ]" }).click();
+  await page.getByRole("button", { name: "Bold" }).click();
 
   await expect
     .poll(() =>
@@ -3123,7 +3124,7 @@ test("selection sync: structure selection highlights the canvas and canvas selec
   await expect(supplier).toBeVisible();
   await expect(supplier).toHaveClass(/is-selected/);
   await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(1);
-  await expect(page.locator(".designer-props")).toContainText("FIELD · PRE_GRID [1]");
+  await expect(page.locator(".designer-props")).toContainText("Field · Pre grid 1");
 
   const heading = canvas.locator('[data-block-path="document_header:0"]');
   await expect(heading).toContainText("Purchase Order");
@@ -3139,7 +3140,7 @@ test("selection sync: structure selection highlights the canvas and canvas selec
   await expect(headingCard).toHaveClass(/is-selected/);
   await expect(page.locator(".designer-sheet .is-selected")).toHaveCount(1);
   await expect(page.locator(".designer-props")).toContainText(
-    "TEXT · DOCUMENT_HEADER [1]",
+    "Text · Document header 1",
   );
 });
 
@@ -3160,7 +3161,7 @@ test("inner column block selects with columnBid and its edit leaves sibling bloc
   await expect(innerCanvas).toHaveClass(/is-selected/);
   await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(1);
   await expect(page.locator(".designer-props")).toContainText(
-    "FIELD · DOCUMENT_HEADER [1]",
+    "Field · Document header 1",
   );
   await expect(
     page.getByRole("button", { name: /Move company_address_line1 out of column/ }),
@@ -3206,7 +3207,7 @@ test("background click clears selection and the inspector returns to its empty s
 
   await supplier.click();
   await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(1);
-  await expect(page.locator(".designer-props")).toContainText("FIELD · PRE_GRID [1]");
+  await expect(page.locator(".designer-props")).toContainText("Field · Pre grid 1");
 
   // Sheet background in the left margin beside the block (not a block
   // wrapper). Same vertical band as the visible block so the sticky bar
@@ -3226,7 +3227,7 @@ test("background click clears selection and the inspector returns to its empty s
     },
   });
   await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(0);
-  await expect(page.getByText("NO BLOCK SELECTED")).toBeVisible();
+  await expect(page.getByText("No block selected")).toBeVisible();
 
   // Viewport padding outside the page sheet also clears (dispatch directly on
   // the viewport so internal scroll position cannot put a block under the
@@ -3235,7 +3236,7 @@ test("background click clears selection and the inspector returns to its empty s
   await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(1);
   await viewportEl.dispatchEvent("click");
   await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(0);
-  await expect(page.getByText("NO BLOCK SELECTED")).toBeVisible();
+  await expect(page.getByText("No block selected")).toBeVisible();
 });
 
 test("PREVIEW tab and print page emit no data-block-path interaction layer", async ({
@@ -3282,7 +3283,7 @@ test("stale-snapshot guard: old-position click while resolve-preview is delayed 
   await page.getByTestId("designer-view-structure").click();
   const preGrid = page.getByTestId("designer-zone-pre_grid");
   await selectBlock(preGrid, "supplier_name");
-  await page.getByRole("button", { name: "[ REMOVE BLOCK ]" }).click();
+  await page.getByRole("button", { name: "Remove block" }).click();
   await expect(preGrid.getByTestId("designer-block")).toHaveCount(2);
 
   await page.getByTestId("designer-view-document").click();
@@ -3301,7 +3302,7 @@ test("stale-snapshot guard: old-position click while resolve-preview is delayed 
   // live draft, so the click is ignored (never selects the block that slid in).
   await canvas.locator('[data-block-path="pre_grid:0"]').click();
   await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(0);
-  await expect(page.getByText("NO BLOCK SELECTED")).toBeVisible();
+  await expect(page.getByText("No block selected")).toBeVisible();
 
   // Old position 1 held warehouse_name, now at live index 0: bid mapping
   // selects warehouse_name and highlights where it is still rendered.

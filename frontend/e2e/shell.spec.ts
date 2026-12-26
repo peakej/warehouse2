@@ -46,62 +46,12 @@ const ADMIN_USER: AuthUser = {
   permissions: ADMIN_PERMISSIONS,
   explicitPermissions: [],
   locationScope: null,
-  theme: "cobalt",
-  themeMode: "dark",
+  theme: "standard",
+  themeMode: "light",
+  density: "comfy",
   breakGlass: [],
   reauthenticatedUntil: null,
 };
-
-interface ThemeTokens {
-  screen: string;
-  screenDeep: string;
-  ink: string;
-  primary: string;
-}
-
-interface ThemeCase {
-  theme: string;
-  label: string;
-  light: ThemeTokens;
-  dark: ThemeTokens;
-}
-
-// Expected values are copied from the token blocks in `src/styles/globals.css`.
-const COBALT_THEME: ThemeCase = {
-  theme: "cobalt",
-  label: "COBALT",
-  light: {
-    screen: "#f4f4f4",
-    screenDeep: "#e0e0e0",
-    ink: "#161616",
-    primary: "#0043ce",
-  },
-  dark: {
-    screen: "#161616",
-    screenDeep: "#000000",
-    ink: "#f4f4f4",
-    primary: "#78a9ff",
-  },
-};
-
-const PETROL_THEME: ThemeCase = {
-  theme: "petrol",
-  label: "PETROL",
-  light: {
-    screen: "#f7f3f2",
-    screenDeep: "#e5e0df",
-    ink: "#171414",
-    primary: "#005d5d",
-  },
-  dark: {
-    screen: "#171414",
-    screenDeep: "#000000",
-    ink: "#f7f3f2",
-    primary: "#3ddbd9",
-  },
-};
-
-const THEME_CASES: ThemeCase[] = [COBALT_THEME, PETROL_THEME];
 
 const LIMITED_USER: AuthUser = {
   ...ADMIN_USER,
@@ -111,8 +61,9 @@ const LIMITED_USER: AuthUser = {
   role: "NO ROLE",
   roles: [],
   permissions: ["reports:view"],
-  theme: "petrol",
+  theme: "colour-blind",
   themeMode: "light",
+  density: "comfy",
 };
 
 const NULL_PREFERENCE_USER: AuthUser = {
@@ -126,6 +77,7 @@ const NULL_PREFERENCE_USER: AuthUser = {
   explicitPermissions: [],
   theme: null,
   themeMode: null,
+  density: null,
 };
 
 function wireUser(user: AuthUser) {
@@ -140,6 +92,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -250,61 +203,6 @@ async function mockAuthenticated(page: Page, user: AuthUser = ADMIN_USER) {
   );
 }
 
-function normalizeToken(value: string): string {
-  return value.trim().replace(/\s+/g, " ").toLowerCase();
-}
-
-async function readThemeSnapshot(page: Page) {
-  return page.evaluate(() => {
-    const root = document.documentElement;
-    const styles = getComputedStyle(root);
-    return {
-      theme: root.getAttribute("data-theme"),
-      dark: root.classList.contains("dark"),
-      screen: styles.getPropertyValue("--screen"),
-      ink: styles.getPropertyValue("--ink"),
-      primary: styles.getPropertyValue("--primary"),
-    };
-  });
-}
-
-async function expectDocumentedTheme(
-  page: Page,
-  palette: ThemeCase,
-  mode: "light" | "dark",
-) {
-  const expected = palette[mode];
-  await expect(page.locator("html")).toHaveAttribute("data-theme", palette.theme);
-  await expect.poll(async () => (await readThemeSnapshot(page)).dark).toBe(mode === "dark");
-
-  const snapshot = await readThemeSnapshot(page);
-  expect(normalizeToken(snapshot.screen)).toBe(normalizeToken(expected.screen));
-  expect(normalizeToken(snapshot.ink)).toBe(normalizeToken(expected.ink));
-  expect(normalizeToken(snapshot.primary)).toBe(normalizeToken(expected.primary));
-
-  // The sidebar sits on the normal screen-deep surface in both modes;
-  // only the top bar and status bar keep the dark chrome.
-  const sidebarBackground = await page.evaluate(() => {
-    const sidebar = document.querySelector(".sidebar");
-    return sidebar ? getComputedStyle(sidebar).backgroundColor : "";
-  });
-  const deep = parseInt(expected.screenDeep.slice(1), 16);
-  expect(sidebarBackground).toBe(
-    `rgb(${(deep >> 16) & 255}, ${(deep >> 8) & 255}, ${deep & 255})`,
-  );
-}
-
-async function kpiBackgroundColors(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const cells = Array.from(
-      document.querySelectorAll<HTMLElement>(
-        ".kpi.is-primary, .kpi.is-info, .kpi.is-warn, .kpi.is-success",
-      ),
-    );
-    return cells.map((cell) => getComputedStyle(cell).backgroundColor);
-  });
-}
-
 async function openDrawerIfNeeded(page: Page) {
   const width = page.viewportSize()?.width ?? 0;
   if (width <= 980) {
@@ -324,11 +222,11 @@ test("shell renders the frame, navigation and page furniture", async ({ page }) 
   await page.goto("/");
 
   await expect(page).toHaveTitle(/Warehouse 2/);
-  await expect(page.getByRole("heading", { name: "DASHBOARD" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await expect(page.locator("#sidebar")).toBeAttached();
   await expect(page.locator(".kpi")).toHaveCount(4);
-  await expect(page.getByText("REORDER WATCH")).toBeVisible();
-  await expect(page.getByText("SYSTEM LINK")).toBeVisible();
+  await expect(page.getByText("Reorder watch")).toBeVisible();
+  await expect(page.getByText("System link")).toBeVisible();
 
   const width = page.viewportSize()?.width ?? 0;
   const topbar = await page.locator(".topbar").boundingBox();
@@ -343,20 +241,21 @@ test("shell renders the frame, navigation and page furniture", async ({ page }) 
   expect(statusbar).not.toBeNull();
   expect(statusbar?.height ?? 0).toBeGreaterThanOrEqual(37);
 
-  const shell = await page.locator(".shell").boundingBox();
-  expect(shell).not.toBeNull();
-  expect(shell?.width ?? 0).toBeLessThanOrEqual(1500);
+  // The page never scrolls sideways.
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
 
   if (width > 980) {
     const sidebar = await page.locator("#sidebar").boundingBox();
     expect(sidebar).not.toBeNull();
-    expect(Math.round(sidebar?.width ?? 0)).toBe(232);
+    expect(Math.round(sidebar?.width ?? 0)).toBe(236);
   } else {
     await expect(page.getByRole("button", { name: "Open navigation" })).toBeVisible();
   }
 
   if (width > 1180) {
-    await expect(page.getByRole("button", { name: /MSBUK1/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /MSBUK1/i })).toBeVisible();
   } else {
     await expect(page.locator(".topbar-user")).toBeHidden();
   }
@@ -375,7 +274,7 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
     await expect(parents.nth(index)).toHaveAttribute("aria-expanded", "false");
   }
 
-  const overview = page.getByRole("button", { name: "OVERVIEW" });
+  const overview = page.getByRole("button", { name: "Overview" });
   await expect(overview).toHaveAttribute("aria-expanded", "false");
   await expect(overview.locator(".nav-dot")).toBeVisible();
 
@@ -388,7 +287,7 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
     page.locator("#nav-panel-overview .nav-link").filter({ hasText: "Files" }),
   ).toHaveAttribute("href", "/files");
 
-  const system = page.getByRole("button", { name: "SYSTEM" });
+  const system = page.getByRole("button", { name: "System" });
   await system.click();
   await expect(system).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#nav-panel-system")).toBeVisible();
@@ -401,7 +300,7 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
     page.locator("#nav-panel-system .nav-link").filter({ hasText: "Settings" }),
   ).not.toHaveClass(/is-stub/);
 
-  const inventory = page.getByRole("button", { name: "INVENTORY" });
+  const inventory = page.getByRole("button", { name: "Inventory" });
   await inventory.click();
   await expect(inventory).toHaveAttribute("aria-expanded", "true");
   await expect(system).toHaveAttribute("aria-expanded", "false");
@@ -411,7 +310,7 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
     page.locator("#nav-panel-inventory .nav-link").filter({ hasText: "Products" }),
   ).toHaveCount(0);
 
-  const masterData = page.getByRole("button", { name: "MASTER DATA" });
+  const masterData = page.getByRole("button", { name: "Master data" });
   await masterData.click();
   await expect(masterData).toHaveAttribute("aria-expanded", "true");
   await expect(inventory).toHaveAttribute("aria-expanded", "false");
@@ -428,7 +327,7 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
     "Locations",
   );
 
-  const ledgerSetup = page.getByRole("button", { name: "LEDGER SETUP" });
+  const ledgerSetup = page.getByRole("button", { name: "Ledger setup" });
   await ledgerSetup.click();
   await expect(ledgerSetup).toHaveAttribute("aria-expanded", "true");
   await expect(masterData).toHaveAttribute("aria-expanded", "false");
@@ -448,7 +347,7 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
     page.locator("#nav-panel-ledger-setup .nav-link").filter({ hasText: "Periods" }),
   ).toHaveAttribute("href", "/finance/periods");
 
-  const finance = page.getByRole("button", { name: "FINANCE" });
+  const finance = page.getByRole("button", { name: "Finance" });
   await finance.click();
   await expect(finance).toHaveAttribute("aria-expanded", "true");
   await expect(ledgerSetup).toHaveAttribute("aria-expanded", "false");
@@ -465,14 +364,14 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   await expect(
     page.locator("#nav-panel-finance .nav-link").filter({ hasText: "Reports" }),
   ).not.toHaveClass(/is-stub/);
-  await expect(page.locator("#nav-panel-finance")).not.toContainText("[ 4 ]");
+  await expect(page.locator("#nav-panel-finance")).not.toContainText("4");
 
-  const purchasing = page.getByRole("button", { name: "PURCHASING" });
+  const purchasing = page.getByRole("button", { name: "Purchasing" });
   await purchasing.click();
   await expect(page.locator("#nav-panel-purchasing")).toContainText(
     "Purchase Orders",
   );
-  await expect(page.locator("#nav-panel-purchasing")).not.toContainText("[ 10 ]");
+  await expect(page.locator("#nav-panel-purchasing")).not.toContainText("10");
 
   // Feature 07+: Stock, Movements, Transfers and Counts are real links.
   const inventoryPanel = page.locator("#nav-panel-inventory .nav-link");
@@ -484,7 +383,7 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   ).toHaveAttribute("href", "/inventory/movements");
   await expect(
     inventoryPanel.filter({ hasText: "Transfers" }),
-  ).toHaveAttribute("href", /\/inventory\/movements\/new\?type=TRANSFER/);
+  ).toHaveAttribute("href", /\/inventory\/movements\/new\?type=TRANSFER/i);
 
   await expect(
     inventoryPanel.filter({ hasText: "Counts" }),
@@ -551,7 +450,7 @@ test("Banking navigation groups money-movement screens and highlights the active
     "System",
   ]);
 
-  const banking = page.getByRole("button", { name: "BANKING" });
+  const banking = page.getByRole("button", { name: "Banking" });
   await banking.click();
   await expect(banking).toHaveAttribute("aria-expanded", "true");
   const bankingPanel = page.locator("#nav-panel-banking");
@@ -596,16 +495,16 @@ test("Banking navigation groups money-movement screens and highlights the active
     .click();
   await page.waitForURL(/\/sales\/customer-receipts$/);
   await expect(
-    page.getByRole("heading", { name: "CUSTOMER RECEIPTS" }),
+    page.getByRole("heading", { name: "Customer receipts" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "CUSTOMER RECEIPT WORKLIST" }),
+    page.getByRole("heading", { name: "Customer receipt worklist" }),
   ).toBeVisible();
 
   if ((page.viewportSize()?.width ?? 0) <= 980) {
     await openDrawerIfNeeded(page);
   }
-  const bankingActive = page.getByRole("button", { name: "BANKING" });
+  const bankingActive = page.getByRole("button", { name: "Banking" });
   await expect(bankingActive.locator(".nav-dot")).toBeVisible();
   if ((await bankingActive.getAttribute("aria-expanded")) !== "true") {
     await bankingActive.click();
@@ -676,7 +575,7 @@ test("System Settings link opens the company accounting settings form", async ({
   await page.goto("/");
   await openDrawerIfNeeded(page);
 
-  await page.getByRole("button", { name: "SYSTEM" }).click();
+  await page.getByRole("button", { name: "System" }).click();
   await page
     .locator("#nav-panel-system .nav-link")
     .filter({ hasText: "Settings" })
@@ -684,106 +583,52 @@ test("System Settings link opens the company accounting settings form", async ({
 
   await page.waitForURL(/\/system\/settings$/);
   await expect(
-    page.getByRole("heading", { name: "SETTINGS", exact: true }),
+    page.getByRole("heading", { name: "Settings", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "ACCOUNTING SETTINGS", exact: true }),
+    page.getByRole("heading", { name: "Accounting settings", exact: true }),
   ).toBeVisible();
   await expect(page.locator("#settings-start-month")).toHaveValue("4");
   await expect(page.locator("#settings-ap-days")).toHaveValue("5");
   await expect(page.locator("#settings-payment-run-sun")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ SAVE SETTINGS ]" }),
+    page.getByRole("button", { name: "Save settings" }),
   ).toBeVisible();
 
   expect(errors).toEqual([]);
 });
 
-test("COBALT and PETROL light and dark resolve the documented tokens and four KPI hues", async ({
-  page,
-}) => {
+test("display choice is kept in cookies and survives a reload", async ({ page }) => {
   const errors = watchConsole(page);
   await page.goto("/");
-  await page.getByRole("button", { name: /COBALT/ }).click();
-  await expect(page.getByRole("heading", { name: "THEME" })).toBeVisible();
-  await expect(page.locator(".theme-option")).toHaveCount(2);
-  await expect(
-    page.getByRole("button", { name: "COBALT", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "standard");
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
 
-  for (const palette of THEME_CASES) {
-    await page
-      .getByRole("button", { name: palette.label, exact: true })
-      .click();
-    await expect(
-      page.getByRole("button", { name: palette.label, exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    for (const mode of ["light", "dark"] as const) {
-      await page
-        .getByRole("button", { name: mode.toUpperCase(), exact: true })
-        .click();
-      await expectDocumentedTheme(page, palette, mode);
-      const colors = await kpiBackgroundColors(page);
-      expect(colors, `${palette.label} ${mode} KPI cells`).toHaveLength(4);
-      expect(
-        new Set(colors).size,
-        `${palette.label} ${mode} KPI tint backgrounds must be four distinct hues`,
-      ).toBe(4);
-    }
+  await page.getByRole("button", { name: "Display settings" }).click();
+  await expect(page.getByRole("heading", { name: "Display" })).toBeVisible();
+  await page.getByRole("button", { name: "Dark, colour blind", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Compact", exact: true }).click();
+  for (const cookie of ["theme=colour-blind", "theme-mode=dark", "density=compact"]) {
+    await expect.poll(() => page.evaluate(() => document.cookie)).toContain(cookie);
   }
 
-  expect(errors).toEqual([]);
-});
-
-test("theme switch persists cobalt and petrol cookies across reload", async ({ page }) => {
-  const errors = watchConsole(page);
-  await page.goto("/");
-
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
+  // Before sign-in there is no user record, so the cookies decide.
+  await page.route("**/api/v1/auth/session", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ status: "anonymous" }),
+    }),
+  );
+  await page.goto("/login");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "colour-blind");
+  await expect(page.locator("html")).toHaveAttribute("data-density", "compact");
   await expect(page.locator("html")).toHaveClass(/dark/);
-
-  await page.getByRole("button", { name: /COBALT/ }).click();
-  await expect(page.getByRole("heading", { name: "THEME" })).toBeVisible();
-
-  await page.getByRole("button", { name: "PETROL", exact: true }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "petrol");
-  await page.getByRole("button", { name: "LIGHT", exact: true }).click();
-  await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await expect
-    .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme=petrol");
-  await expect
-    .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme-mode=light");
-
-  await page.getByRole("button", { name: "[ CLOSE ]" }).click();
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "petrol");
-  await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await expect(page.locator(".topbar")).toBeVisible();
-
-  await page.getByRole("button", { name: /PETROL/ }).click();
-  await page.getByRole("button", { name: "COBALT", exact: true }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
-  await page.getByRole("button", { name: "DARK", exact: true }).click();
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect
-    .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme=cobalt");
-  await expect
-    .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme-mode=dark");
-
-  await page.getByRole("button", { name: "[ CLOSE ]" }).click();
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(page.locator(".topbar")).toBeVisible();
 
   expect(errors).toEqual([]);
 });
 
-test("old theme cookie values fall back to cobalt", async ({ page }) => {
+test("old theme cookie values fall back to the standard theme", async ({ page }) => {
   const errors = watchConsole(page);
   await page.route("**/api/v1/auth/session", (route) =>
     route.fulfill({
@@ -792,13 +637,13 @@ test("old theme cookie values fall back to cobalt", async ({ page }) => {
       body: JSON.stringify({ status: "anonymous" }),
     }),
   );
-  for (const value of ["meridian", "nord", "garbage"]) {
+  for (const value of ["cobalt", "petrol", "nord", "garbage"]) {
     await page.context().addCookies([
       { name: "theme", value, url: "http://127.0.0.1:5173" },
       { name: "theme-mode", value: "light", url: "http://127.0.0.1:5173" },
     ]);
     await page.goto("/login");
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "standard");
     await expect(page.locator("html")).not.toHaveClass(/dark/);
   }
   expect(errors).toEqual([]);
@@ -810,14 +655,14 @@ test("generated client renders a mocked API response with loading and success st
   const errors = watchConsole(page);
   await page.goto("/");
 
-  const check = page.getByRole("button", { name: /CHECK API/ });
-  await expect(page.getByText("NO CALL MADE")).toBeVisible();
+  const check = page.getByRole("button", { name: /CHECK API/i });
+  await expect(page.getByText("No call made")).toBeVisible();
   await check.click();
 
   await expect(page.getByText("API OK")).toBeVisible();
   await expect(page.getByText(HEALTH_PAYLOAD.service)).toBeVisible();
   await expect(page.getByText(HEALTH_PAYLOAD.version)).toBeVisible();
-  await expect(page.getByText("TEST", { exact: true })).toBeVisible();
+  await expect(page.getByText("Test", { exact: true })).toBeVisible();
 
   expect(errors).toEqual([]);
 });
@@ -837,7 +682,7 @@ test("deny by default: signed-out deep links to a non-public route redirect to l
   await page.goto("/admin/users");
   await page.waitForURL("**/login");
   expect(new URL(page.url()).pathname).toBe("/login");
-  await expect(page.getByRole("heading", { name: "SIGN IN" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 
   expect(errors).toEqual([]);
 });
@@ -848,9 +693,9 @@ test("signed-in users without the route scope see the denied screen", async ({ p
 
   await page.goto("/admin/users");
   await page.waitForURL(/\/denied/);
-  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
   await expect(page.getByText("identity:users:view", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "NO PERMISSION" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No permission" })).toBeVisible();
 
   expect(errors).toEqual([]);
 });
@@ -870,6 +715,7 @@ async function mockUserDetail(page: Page, user: AuthUser, roles: string[]) {
         location_scope: null,
         theme: user.theme,
         theme_mode: user.themeMode,
+        density: user.density,
         roles: roles.map((code, index) => ({
           id: `00000000-0000-0000-0000-00000000010${index}`,
           code,
@@ -908,10 +754,10 @@ test("the user detail screen is read-only without the manage scope", async ({ pa
 
   await page.goto(`/admin/users/${viewer.id}`);
 
-  await expect(page.getByRole("heading", { name: "EDIT USER" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Edit user" })).toBeVisible();
   await expect(page).not.toHaveURL(/\/denied/);
   await expect(page.getByTestId("user-read-only")).toBeVisible();
-  await expect(page.getByRole("button", { name: /SAVE/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /SAVE/i })).toHaveCount(0);
   await expect(page.locator("#user-display-name")).toBeDisabled();
   await expect(page.getByTestId("roles-scope-missing")).toBeVisible();
   expect(rolesRequested).toBe(false);
@@ -943,8 +789,8 @@ test("the user detail loads roles only with the roles view scope", async ({ page
 
   await page.goto(`/admin/users/${editor.id}`);
 
-  await expect(page.getByRole("heading", { name: "EDIT USER" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /SAVE/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Edit user" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /SAVE/i })).toBeVisible();
   await expect(page.locator("#user-display-name")).toBeEnabled();
   await expect(page.getByTestId("roles-scope-missing")).toBeVisible();
   expect(rolesRequested).toBe(false);
@@ -982,7 +828,7 @@ test("the SOD reason field is available to a grant manager without the roles vie
 
   await page.goto(`/admin/users/${manager.id}`);
 
-  await expect(page.getByRole("heading", { name: "EDIT USER" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Edit user" })).toBeVisible();
   await expect(page.locator("#user-sod-override-reason")).toBeVisible();
   await expect(page.getByTestId("roles-scope-missing")).toBeVisible();
   expect(rolesRequested).toBe(false);
@@ -1013,18 +859,18 @@ test("guards redirect signed-out users and show no permission for a missing scop
 
   await page.goto("/");
   await page.waitForURL("**/login");
-  await expect(page.getByRole("heading", { name: "SIGN IN" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 
-  await page.getByLabel("LOGIN").fill("NOACCESS");
-  await page.getByLabel("PASSWORD").fill("demo");
-  await page.getByRole("button", { name: "[ SIGN IN ]" }).click();
+  await page.getByLabel("Login").fill("NOACCESS");
+  await page.getByLabel("Password").fill("demo");
+  await page.getByRole("button", { name: "Sign in" }).click();
 
   await page.waitForURL(/\/denied/);
-  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
   await expect(page.getByText("dashboard:view", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "NO PERMISSION" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No permission" })).toBeVisible();
   // Sign-in hydrates the theme from the user record.
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "petrol");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "colour-blind");
   await expect
     .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
     .toBe(false);
@@ -1032,7 +878,7 @@ test("guards redirect signed-out users and show no permission for a missing scop
   expect(errors).toEqual([]);
 });
 
-test("sign-in null theme preferences fall back to cobalt dark", async ({ page }) => {
+test("sign-in null display preferences fall back to light and comfy", async ({ page }) => {
   const errors = watchConsole(page);
   let session: unknown = { status: "anonymous" };
   await page.route("**/api/v1/auth/session", (route) =>
@@ -1052,34 +898,34 @@ test("sign-in null theme preferences fall back to cobalt dark", async ({ page })
   });
 
   // Start on a non-default cookie state so the reset is observable: an old
-  // theme value falls back to cobalt, while light mode is valid and applied.
+  // theme value falls back to standard, while dark mode is valid and applied.
   await page.context().addCookies([
     { name: "theme", value: "nord", url: "http://127.0.0.1:5173" },
-    { name: "theme-mode", value: "light", url: "http://127.0.0.1:5173" },
+    { name: "theme-mode", value: "dark", url: "http://127.0.0.1:5173" },
   ]);
 
   await page.goto("/login");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
-  await expect
-    .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
-    .toBe(false);
-
-  await page.getByLabel("LOGIN").fill("NULLPREF");
-  await page.getByLabel("PASSWORD").fill("demo");
-  await page.getByRole("button", { name: "[ SIGN IN ]" }).click();
-
-  await page.waitForURL((url) => url.pathname === "/");
-  await expect(page.getByRole("heading", { name: "DASHBOARD" })).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "standard");
   await expect
     .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
     .toBe(true);
+
+  await page.getByLabel("Login").fill("NULLPREF");
+  await page.getByLabel("Password").fill("demo");
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await page.waitForURL((url) => url.pathname === "/");
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "standard");
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
+    .toBe(false);
   await expect
     .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme=cobalt");
+    .toContain("theme=standard");
   await expect
     .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme-mode=dark");
+    .toContain("theme-mode=light");
 
   expect(errors).toEqual([]);
 });
@@ -1120,21 +966,21 @@ test("sign-in with MFA reaches the dashboard", async ({ page }) => {
 
   await page.goto("/");
   await page.waitForURL("**/login");
-  await page.getByLabel("LOGIN").fill("MSBUK1");
-  await page.getByLabel("PASSWORD").fill("demo");
-  await page.getByRole("button", { name: "[ SIGN IN ]" }).click();
+  await page.getByLabel("Login").fill("MSBUK1");
+  await page.getByLabel("Password").fill("demo");
+  await page.getByRole("button", { name: "Sign in" }).click();
 
   await page.waitForURL("**/mfa");
-  await expect(page.getByRole("heading", { name: "VERIFY" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Verify" })).toBeVisible();
   await expect(
     page.getByRole("img", { name: "QR code for authenticator enrolment" }),
   ).toHaveCount(0);
-  await page.getByLabel("AUTHENTICATOR CODE").fill("123456");
-  await page.getByRole("button", { name: "[ VERIFY ]" }).click();
+  await page.getByLabel("Authenticator code").fill("123456");
+  await page.getByRole("button", { name: "Verify" }).click();
 
-  await expect(page.getByRole("heading", { name: "DASHBOARD" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   if ((page.viewportSize()?.width ?? 0) > 1180) {
-    await expect(page.getByRole("button", { name: /MSBUK1/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /MSBUK1/i })).toBeVisible();
   }
 
   expect(errors).toEqual([]);
@@ -1170,24 +1016,24 @@ test("MFA enrolment renders a scannable QR code and URI fallback", async ({ page
 
   // Enrolment runs in dark mode: the QR must not inherit theme colours.
   await page.context().addCookies([
-    { name: "theme", value: "cobalt", url: "http://127.0.0.1:5173" },
+    { name: "theme", value: "standard", url: "http://127.0.0.1:5173" },
     { name: "theme-mode", value: "dark", url: "http://127.0.0.1:5173" },
   ]);
 
   await page.goto("/");
   await page.waitForURL("**/login");
-  await page.getByLabel("LOGIN").fill("MSBUK1");
-  await page.getByLabel("PASSWORD").fill("demo");
-  await page.getByRole("button", { name: "[ SIGN IN ]" }).click();
+  await page.getByLabel("Login").fill("MSBUK1");
+  await page.getByLabel("Password").fill("demo");
+  await page.getByRole("button", { name: "Sign in" }).click();
 
   await page.waitForURL("**/mfa");
-  await expect(page.getByRole("heading", { name: "VERIFY" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Verify" })).toBeVisible();
 
   const qr = page.getByRole("img", { name: "QR code for authenticator enrolment" });
   await expect(qr).toBeVisible();
   await expect(qr).toHaveAttribute("width", "184");
   await expect(qr).toHaveAttribute("height", "184");
-  await expect(page.getByText("SCAN WITH YOUR AUTHENTICATOR APP")).toBeVisible();
+  await expect(page.getByText("Scan with your authenticator app")).toBeVisible();
   await expect(page.getByText(otpauthUri)).toBeVisible();
 
   const paths = qr.locator("path");
@@ -1213,8 +1059,8 @@ test("expired sessions land on the session-expired screen", async ({ page }) => 
 
   await page.goto("/");
   await page.waitForURL("**/session-expired");
-  await expect(page.getByRole("heading", { name: "SESSION EXPIRED" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ SIGN IN AGAIN ]" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Session expired" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in again" })).toBeVisible();
 
   expect(errors).toEqual([]);
 });
@@ -1255,7 +1101,7 @@ test("an mfa_required API error moves the user to the MFA challenge", async ({
 
   await page.goto("/admin/users");
   await page.waitForURL("**/mfa");
-  await expect(page.getByRole("heading", { name: "VERIFY" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Verify" })).toBeVisible();
 
   expect(
     errors.filter((message) => !message.includes("Failed to load resource")),
@@ -1292,13 +1138,13 @@ test("approval inbox renders empty and error states", async ({ page }) => {
   });
 
   await page.goto("/admin/approvals");
-  await expect(page.getByRole("heading", { name: "APPROVAL INBOX" })).toBeVisible();
-  await expect(page.getByText("NO APPROVALS")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Approval inbox" })).toBeVisible();
+  await expect(page.getByText("No approvals")).toBeVisible();
 
   fails = true;
   await page.reload();
-  await expect(page.getByText("[!] The inbox is unavailable.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ RETRY ]" })).toBeVisible();
+  await expect(page.getByText("The inbox is unavailable.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
 
   expect(
     errors.filter((message) => !message.includes("Failed to load resource")),
