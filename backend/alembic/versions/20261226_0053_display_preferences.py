@@ -29,6 +29,8 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     op.drop_constraint("ck_app_user_theme_allowed", "app_user", type_="check")
     op.execute("UPDATE app_user SET theme = 'standard' WHERE theme IS NOT NULL")
+    # Dark was the default until now, so users who never chose keep it.
+    op.execute("UPDATE app_user SET theme_mode = 'dark' WHERE theme_mode IS NULL")
     op.create_check_constraint(
         "ck_app_user_theme_allowed",
         "app_user",

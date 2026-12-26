@@ -337,6 +337,13 @@ def test_20261226_0053_display_preferences_migration_and_downgrade(
             "mig-petrol": "standard",
             "mig-None": None,
         }
+        # Existing users who never chose stay on dark; new users get the light default.
+        with engine.begin() as connection:
+            assert set(connection.scalars(text("SELECT theme_mode FROM app_user"))) == {"dark"}
+            connection.execute(insert_user, {"login": "mig-new", "theme": None})
+            mode = text("SELECT theme_mode FROM app_user WHERE login = 'mig-new'")
+            assert connection.scalar(mode) is None
+            connection.execute(text("DELETE FROM app_user WHERE login = 'mig-new'"))
         with pytest.raises(IntegrityError), engine.begin() as connection:
             connection.execute(insert_user, {"login": "mig-bad", "theme": "cobalt"})
         with pytest.raises(IntegrityError), engine.begin() as connection:
