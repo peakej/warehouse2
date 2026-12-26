@@ -1,8 +1,9 @@
 # Feature 38 — Modern Interface, Themes and Custom Labels
 
 **Status:** IN PROGRESS on branch `feature/modern-ui-and-labels`. Drafted
-2026-12-26. Stage 1 is built and awaits product owner approval; stages 2
-and 3 are not started.
+2026-12-26. Stage 1 is built there. Stage 2 is built on branch
+`feature/38-custom-labels`, on top of it. Both await product owner approval.
+Stage 3 is not started.
 
 **Depends on:** 02 (frontend shell), 03 (identity, permissions and audit).
 Touches the wording and styling of nearly every built screen.
@@ -11,7 +12,7 @@ Touches the wording and styling of nearly every built screen.
 user can set up for themselves, and let a company reword or translate every
 on-screen label without a code change.
 
-**Decision record:** ADR-0050 (Proposed).
+**Decision records:** ADR-0050 and ADR-0051 (both Proposed).
 
 **Why:** The interface looks dated beside current business software: capitals,
 square brackets and one monospaced font throughout. Light, dark and
@@ -31,7 +32,7 @@ COBALT chart colours stay.
 | Stage | Delivers | State |
 |---|---|---|
 | 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Built on the branch |
-| 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Not started |
+| 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Built on its branch |
 | 3. Translation files | XLIFF export and checked import | Not started |
 
 **Candidate rules (provisional IDs — confirm against canonical model):**
@@ -71,7 +72,8 @@ COBALT chart colours stay.
 ### Stage 2 — custom labels
 
 - **Coverage:** every front-end label, button, heading, hint and tooltip has a
-  fixed key. Built-in English lives in the code, with a note for translators.
+  fixed key. Built-in English lives in the code, and the Labels screen shows
+  where each label is used.
 - **Company text:** stored as key, language and text. English can be overridden
   and languages can be added without a schema change.
 - **Labels screen:** search, filter by language, edit, and **Reset to default**
@@ -109,15 +111,18 @@ COBALT chart colours stay.
    `/profile` route; remove the display controls from the top bar.
 5. Rewrite `DESIGN.md`, add ADR-0050 and update the browser tests.
 
-**Stage 2 (proposed)**
+**Stage 2 (done on its branch)**
 
-6. Choose the label library; `react-i18next` is suggested because it has
-   built-in fallback languages. Record the choice in an ADR.
-7. Add the company label table, the user language column, the permission, the
-   endpoints and one reversible Alembic revision.
-8. Build the Labels screen and the language choice on the User profile page.
-9. Move screen text into labels one area at a time, updating each area's browser
-   tests with it. Add a check that fails on text written directly in a screen.
+6. Add `t`, `tn` and `tx` in `frontend/src/lib/labels.ts`. No label library was
+   needed; ADR-0051 records why.
+7. Add `app/domains/labels` with the language and label tables, the user
+   language column, the `labels:manage` permission, the endpoints and migration
+   `20261226_0054`.
+8. Build the Labels screen at `/system/labels` and the language choice on the
+   User profile page.
+9. Move all screen text into labels with `frontend/scripts/labels.mjs`, which
+   also writes the catalogue and fails `npm run lint` on text typed straight into
+   a screen.
 
 **Stage 3 (proposed)**
 
@@ -143,13 +148,14 @@ COBALT chart colours stay.
 
 **Stage 2**
 
-- [ ] Every front-end label and tooltip comes from the label store, with the
+- [x] Every front-end label and tooltip comes from the label store, with the
   UI-04 order covered by tests.
-- [ ] English can be overridden and a new language added without a code change.
-- [ ] Every changed label shows Reset to default, and it restores the right text.
-- [ ] Only users with the new permission can change labels, and changes are
+- [x] English can be overridden and a new language added without a code change.
+- [x] Every changed label shows Reset to default, and it restores the right text.
+- [x] Only users with the new permission can change labels, and changes are
   audited.
-- [ ] Screens cope with labels about 40% longer than English.
+- [x] Screens cope with labels about 40% longer than English (no fixed page
+  scrolls sideways at 1440px or 390px).
 
 **Stage 3**
 
