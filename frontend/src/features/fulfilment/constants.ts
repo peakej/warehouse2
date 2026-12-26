@@ -2,6 +2,7 @@ import type { StatusPillTone } from "@/components/ui/status-pill";
 import type { SalesOrderLineOut } from "@/features/sales/api";
 import { compareDecimalStrings } from "@/features/ledger/format";
 import { subtractDecimalStrings } from "@/features/inventory/format";
+import { sentenceCase } from "@/lib/wording";
 
 /**
  * Fulfilment vocabulary (feature 16). Permission scopes mirror the
@@ -29,7 +30,7 @@ export const ALLOCATABLE_STATUSES: readonly number[] = [30, 40];
 export type ShipmentStatus = "PACKED" | "DISPATCHED";
 
 export function shipmentStatusLabel(status: string): string {
-  return status.toUpperCase();
+  return sentenceCase(status.toUpperCase());
 }
 
 export function shipmentStatusTone(status: string): StatusPillTone {
@@ -37,9 +38,9 @@ export function shipmentStatusTone(status: string): StatusPillTone {
 }
 
 export const SHIPMENT_STATUS_FILTERS = [
-  { value: "", label: "ALL" },
-  { value: "PACKED", label: "PACKED" },
-  { value: "DISPATCHED", label: "DISPATCHED" },
+  { value: "", label: "All" },
+  { value: "PACKED", label: "Packed" },
+  { value: "DISPATCHED", label: "Dispatched" },
 ];
 
 /** Derived line allocation state (O2C-21), mirroring the backend. */
@@ -72,7 +73,7 @@ export function lineShortfall(line: SalesOrderLineOut): string {
 
 export function allocationStateLabel(state: string | null | undefined): string {
   if (!state) return "—";
-  return state.replace(/_/g, " ").toUpperCase();
+  return sentenceCase(state);
 }
 
 export function allocationStateTone(state: string): StatusPillTone {

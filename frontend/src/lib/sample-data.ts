@@ -30,10 +30,10 @@ export const PRODUCTS: ProductRecord[] = [
 ];
 
 export const SUPPLIERS: SupplierRecord[] = [
-  { kind: "supplier", code: "SUP-0007", name: "Northwind Components", terms: "Net 30", location: "LEEDS · GB" },
-  { kind: "supplier", code: "SUP-0012", name: "Baltic Fasteners", terms: "Net 14", location: "RIGA · LV" },
-  { kind: "supplier", code: "SUP-0021", name: "Meridian Packaging", terms: "Net 30", location: "SHEFFIELD · GB" },
-  { kind: "supplier", code: "SUP-0034", name: "Vertex Hydraulics", terms: "COD", location: "COVENTRY · GB" },
+  { kind: "supplier", code: "SUP-0007", name: "Northwind Components", terms: "Net 30", location: "Leeds · GB" },
+  { kind: "supplier", code: "SUP-0012", name: "Baltic Fasteners", terms: "Net 14", location: "Riga · Lv" },
+  { kind: "supplier", code: "SUP-0021", name: "Meridian Packaging", terms: "Net 30", location: "Sheffield · GB" },
+  { kind: "supplier", code: "SUP-0034", name: "Vertex Hydraulics", terms: "COD", location: "Coventry · GB" },
 ];
 
 export interface PurchaseOrderRow {

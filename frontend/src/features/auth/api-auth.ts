@@ -9,7 +9,7 @@ import {
   type AuthUserRecord,
   type SessionRecord,
 } from "@/lib/api/identity";
-import type { Theme, ThemeMode } from "@/lib/theme";
+import type { DisplayPreferences } from "@/lib/theme";
 
 import {
   AuthError,
@@ -32,6 +32,7 @@ function toUser(record: AuthUserRecord): AuthUser {
     locationScope: record.location_scope,
     theme: record.theme,
     themeMode: record.theme_mode,
+    density: record.density,
     breakGlass: record.break_glass.map((grant) => ({
       assignmentId: grant.assignment_id,
       roleCode: grant.role_code,
@@ -66,7 +67,7 @@ function authError(error: unknown, fallback: string): AuthError {
     return error;
   }
   if (error instanceof ApiError) {
-    return new AuthError(error.code, error.message.toUpperCase());
+    return new AuthError(error.code, error.message);
   }
   return new AuthError("request_failed", fallback);
 }
@@ -90,11 +91,11 @@ const adapter: AuthAdapter = {
       const record = await signInRequest(input);
       const session = toSession(record);
       if (!session) {
-        throw new AuthError("sign_in_failed", "SIGN-IN FAILED. TRY AGAIN.");
+        throw new AuthError("sign_in_failed", "Sign-in failed. Try again.");
       }
       return session;
     } catch (error) {
-      throw authError(error, "SIGN-IN FAILED. TRY AGAIN.");
+      throw authError(error, "Sign-in failed. Try again.");
     }
   },
 
@@ -103,7 +104,7 @@ const adapter: AuthAdapter = {
       const record = await verifyMfaRequest(challengeId, code);
       return { status: "authenticated", user: toUser(record.user) };
     } catch (error) {
-      throw authError(error, "MFA VERIFICATION FAILED. TRY AGAIN.");
+      throw authError(error, "MFA verification failed. Try again.");
     }
   },
 
@@ -126,13 +127,13 @@ const adapter: AuthAdapter = {
     try {
       await reauthenticateRequest(input);
     } catch (error) {
-      throw authError(error, "RE-AUTHENTICATION FAILED.");
+      throw authError(error, "Re-authentication failed.");
     }
   },
 
-  async updateThemePreference(theme: Theme, themeMode: ThemeMode) {
+  async updateDisplayPreferences({ theme, mode, density }: DisplayPreferences) {
     try {
-      await updatePreferencesRequest(theme, themeMode);
+      await updatePreferencesRequest({ theme, theme_mode: mode, density });
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         return;

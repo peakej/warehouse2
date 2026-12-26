@@ -55,6 +55,7 @@ import {
   savedQueriesQueryOptions,
 } from "./queries";
 import { SqlEditor } from "./sql-editor";
+import { sentenceCase } from "@/lib/wording";
 
 export interface QueryWriterPageProps {
   canRun: boolean;
@@ -136,8 +137,8 @@ function ResultsGrid({ result }: { result: QueryRunOut }) {
           rows={pageRows}
           getRowKey={(row) => row.__key}
           caption="Query results. Values are read-only; export to CSV for the full result."
-          emptyTitle="NO ROWS"
-          emptyMessage="THE QUERY RETURNED NO ROWS."
+          emptyTitle="No rows"
+          emptyMessage="The query returned no rows."
         />
       </div>
       <Pagination
@@ -145,7 +146,7 @@ function ResultsGrid({ result }: { result: QueryRunOut }) {
         pageSize={RESULTS_PAGE_SIZE}
         total={result.rows.length}
         onPageChange={setPage}
-        unit="ROWS"
+        unit="Rows"
       />
     </>
   );
@@ -175,12 +176,12 @@ function QueryExportStatus({ exportId }: { exportId: string }) {
       URL.revokeObjectURL(url);
     } catch (error) {
       if (error instanceof ApiError && error.status === 410) {
-        setDownloadError("THIS EXPORT HAS EXPIRED. RUN THE EXPORT AGAIN.");
+        setDownloadError("This export has expired. Run the export again.");
       } else if (error instanceof ApiError && error.status === 409) {
-        setDownloadError("THE EXPORT HAS NOT FINISHED YET.");
+        setDownloadError("The export has not finished yet.");
       } else {
         setDownloadError(
-          queryErrorMessage(error, "THE EXPORT DOWNLOAD FAILED."),
+          queryErrorMessage(error, "The export download failed."),
         );
       }
     } finally {
@@ -195,10 +196,10 @@ function QueryExportStatus({ exportId }: { exportId: string }) {
         role="alert"
         data-testid="qw-export-status"
       >
-        [!]{" "}
+        {" "}
         {queryErrorMessage(
           statusQuery.error,
-          "THE EXPORT STATUS COULD NOT BE LOADED.",
+          "The export status could not be loaded.",
         )}
       </div>
     );
@@ -206,7 +207,7 @@ function QueryExportStatus({ exportId }: { exportId: string }) {
   if (!status) {
     return (
       <div className="loading-line" role="status" data-testid="qw-export-status">
-        EXPORT QUEUED
+        Export queued
       </div>
     );
   }
@@ -217,7 +218,7 @@ function QueryExportStatus({ exportId }: { exportId: string }) {
         role="alert"
         data-testid="qw-export-status"
       >
-        [!] EXPORT FAILED{status.error ? ` — ${status.error}` : "."}
+        Export failed{status.error ? ` — ${status.error}` : "."}
       </div>
     );
   }
@@ -225,14 +226,14 @@ function QueryExportStatus({ exportId }: { exportId: string }) {
     return (
       <div className="bulk-bar" data-testid="qw-export-status">
         <span>
-          EXPORT READY (AS AT EXPORT TIME)
-          {status.rows !== null ? ` · ${status.rows} ROWS` : ""}
-          {status.expires_at ? ` · EXPIRES ${status.expires_at.slice(0, 10)}` : ""}
+          Export ready (as at export time)
+          {status.rows !== null ? ` · ${status.rows} rows` : ""}
+          {status.expires_at ? ` · Expires ${status.expires_at.slice(0, 10)}` : ""}
         </span>
         <span className="filter-actions">
           {downloadError ? (
             <span role="alert" data-testid="qw-download-error">
-              [!] {downloadError}
+              {downloadError}
             </span>
           ) : null}
           <Button
@@ -241,7 +242,7 @@ function QueryExportStatus({ exportId }: { exportId: string }) {
             onClick={() => void onDownload()}
             data-testid="qw-export-download"
           >
-            {downloading ? "[ DOWNLOADING ... ]" : "[ DOWNLOAD ]"}
+            {downloading ? "Downloading…" : "Download"}
           </Button>
         </span>
       </div>
@@ -249,7 +250,7 @@ function QueryExportStatus({ exportId }: { exportId: string }) {
   }
   return (
     <div className="loading-line" role="status" data-testid="qw-export-status">
-      EXPORT {status.status ?? "QUEUED"}
+      Export {status.status ?? "queued"}
       {status.progress !== null && status.progress !== undefined
         ? ` · ${status.progress}%`
         : ""}
@@ -327,7 +328,7 @@ export function QueryWriterPage({
   const buildBaseQuery = (): BaseQuery | string => {
     if (mode === "RAW") {
       if (!rawSql.trim()) {
-        return "ENTER A SELECT OR WITH STATEMENT.";
+        return "Enter a select or with statement.";
       }
       return { mode: "RAW", sql: rawSql };
     }
@@ -347,10 +348,10 @@ export function QueryWriterPage({
     }
     const value = Number(rowLimit);
     if (!Number.isInteger(value) || value < 1) {
-      return "ROW LIMIT MUST BE A WHOLE NUMBER OF AT LEAST 1.";
+      return "Row limit must be a whole number of at least 1.";
     }
     if (value > limits.max_limit) {
-      return `ROW LIMIT MUST NOT EXCEED ${limits.max_limit}.`;
+      return `Row limit must not exceed ${limits.max_limit}.`;
     }
     return value;
   };
@@ -363,7 +364,7 @@ export function QueryWriterPage({
       invalidateRuns();
     },
     onError: (error) => {
-      setRunError(queryErrorMessage(error, "THE QUERY COULD NOT BE RUN."));
+      setRunError(queryErrorMessage(error, "The query could not be run."));
       setLastRun(null);
       invalidateRuns();
     },
@@ -374,7 +375,7 @@ export function QueryWriterPage({
       return;
     }
     if (!configured) {
-      setRunError("THE QUERY WRITER IS NOT CONFIGURED.");
+      setRunError("The query writer is not configured.");
       return;
     }
     const base = buildBaseQuery();
@@ -393,7 +394,7 @@ export function QueryWriterPage({
       for (const name of placeholders) {
         const value = rawParams[name] ?? "";
         if (value.trim() === "") {
-          setRunError(`PROVIDE A VALUE FOR :${name}.`);
+          setRunError(`Provide a value for :${name}.`);
           return;
         }
         params[name] = value;
@@ -421,10 +422,10 @@ export function QueryWriterPage({
     onSuccess: (created) => {
       setExportError(null);
       setExportId(created.export_id);
-      showToast("EXPORT QUEUED IN THE BACKGROUND.");
+      showToast("Export queued in the background.");
     },
     onError: (error) =>
-      setExportError(queryErrorMessage(error, "THE EXPORT COULD NOT BE STARTED.")),
+      setExportError(queryErrorMessage(error, "The export could not be started.")),
   });
 
   const handleExport = () => {
@@ -476,11 +477,11 @@ export function QueryWriterPage({
     onSuccess: (saved) => {
       setLoadedSaved(saved);
       setSaveOpen(false);
-      showToast("QUERY SAVED.");
+      showToast("Query saved.");
       invalidateSaved();
     },
     onError: (error) =>
-      setSaveError(queryErrorMessage(error, "THE QUERY COULD NOT BE SAVED.")),
+      setSaveError(queryErrorMessage(error, "The query could not be saved.")),
   });
 
   const openSave = () => {
@@ -494,7 +495,7 @@ export function QueryWriterPage({
   const submitSave = () => {
     const name = saveName.trim();
     if (!name) {
-      setSaveError("NAME IS REQUIRED.");
+      setSaveError("Name is required.");
       return;
     }
     const base = buildBaseQuery();
@@ -518,11 +519,11 @@ export function QueryWriterPage({
       if (loadedSaved?.id === saved.id) {
         setLoadedSaved(saved);
       }
-      showToast(saved.shared ? "QUERY SHARED." : "QUERY NO LONGER SHARED.");
+      showToast(saved.shared ? "Query shared." : "Query no longer shared.");
       invalidateSaved();
     },
     onError: (error) =>
-      showToast(queryErrorMessage(error, "THE SHARE SETTING COULD NOT BE CHANGED.")),
+      showToast(queryErrorMessage(error, "The share setting could not be changed.")),
   });
 
   const deleteMutation = useMutation({
@@ -532,12 +533,12 @@ export function QueryWriterPage({
         setLoadedSaved(null);
       }
       setDeleteTarget(null);
-      showToast("QUERY DELETED.");
+      showToast("Query deleted.");
       invalidateSaved();
     },
     onError: (error) => {
       setDeleteTarget(null);
-      showToast(queryErrorMessage(error, "THE QUERY COULD NOT BE DELETED."));
+      showToast(queryErrorMessage(error, "The query could not be deleted."));
     },
   });
 
@@ -553,7 +554,7 @@ export function QueryWriterPage({
         fromBuilderDefinition(saved.definition, views, views[0]?.name ?? ""),
       );
     }
-    showToast(`LOADED ${saved.name.toUpperCase()}.`);
+    showToast(`Loaded ${saved.name}.`);
   };
 
   const savedQueries = savedQueriesQuery.data ?? [];
@@ -562,12 +563,12 @@ export function QueryWriterPage({
   const savedColumns: DataTableColumn<SavedQueryOut>[] = [
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row) => (
         <span>
           {row.name}
           <span className="cell-sub">
-            {row.owner_user_id === userId ? "YOURS" : "SHARED BY ANOTHER USER"}
+            {row.owner_user_id === userId ? "Yours" : "Shared by another user"}
             {row.description ? ` · ${row.description}` : ""}
           </span>
         </span>
@@ -575,30 +576,30 @@ export function QueryWriterPage({
     },
     {
       key: "mode",
-      header: "MODE",
-      render: (row) => row.mode,
+      header: "Mode",
+      render: (row) => sentenceCase(row.mode),
     },
     {
       key: "shared",
-      header: "VISIBILITY",
+      header: "Visibility",
       render: (row) => (
         <StatusPill tone={row.shared ? "default" : "muted"}>
-          {row.shared ? "SHARED" : "PRIVATE"}
+          {row.shared ? "Shared" : "Private"}
         </StatusPill>
       ),
     },
     {
       key: "updated",
-      header: "UPDATED",
+      header: "Updated",
       render: (row) => formatTimestamp(row.updated_at),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => {
         const isOwner = row.owner_user_id === userId;
         if (!canManage && !(isOwner && canSave)) {
-          return <span className="cell-sub">CLICK ROW TO LOAD</span>;
+          return <span className="cell-sub">Click row to load</span>;
         }
         return (
           <span className="row-actions">
@@ -612,7 +613,7 @@ export function QueryWriterPage({
                   shareMutation.mutate({ id: row.id, shared: !row.shared })
                 }
               >
-                {row.shared ? "[ UNSHARE ]" : "[ SHARE ]"}
+                {row.shared ? "Unshare" : "Share"}
               </button>
             ) : null}
             {isOwner && canSave ? (
@@ -622,7 +623,7 @@ export function QueryWriterPage({
                 data-testid={`qw-saved-delete-${row.id}`}
                 onClick={() => setDeleteTarget(row)}
               >
-                [ DELETE ]
+                Delete
               </button>
             ) : null}
           </span>
@@ -634,36 +635,36 @@ export function QueryWriterPage({
   const runColumns: DataTableColumn<QueryRunHistoryOut>[] = [
     {
       key: "when",
-      header: "WHEN",
+      header: "When",
       render: (row) => formatTimestamp(row.created_at),
     },
     {
       key: "mode",
-      header: "MODE",
-      render: (row) => row.mode,
+      header: "Mode",
+      render: (row) => sentenceCase(row.mode),
     },
     {
       key: "outcome",
-      header: "OUTCOME",
+      header: "Outcome",
       render: (row) => (
-        <StatusPill tone={outcomeTone(row.outcome)}>{row.outcome}</StatusPill>
+        <StatusPill tone={outcomeTone(row.outcome)}>{sentenceCase(row.outcome)}</StatusPill>
       ),
     },
     {
       key: "rows",
-      header: "ROWS",
+      header: "Rows",
       numeric: true,
       render: (row) => `${row.row_count}${row.truncated ? "+" : ""}`,
     },
     {
       key: "duration",
-      header: "MS",
+      header: "Ms",
       numeric: true,
       render: (row) => String(row.duration_ms),
     },
     {
       key: "statement",
-      header: "STATEMENT",
+      header: "Statement",
       render: (row) => (
         <span
           className="qw-statement-cell"
@@ -684,14 +685,14 @@ export function QueryWriterPage({
   return (
     <>
       <PageHeader
-        title="QUERY WRITER"
-        subtitle="AD-HOC REPORTS OVER PRE-JOINED REPORTING CUBES · READ-ONLY"
-        breadcrumbs={[{ label: "QUERY WRITER" }]}
+        title="Query writer"
+        subtitle="Ad-hoc reports over pre-joined reporting cubes · Read-only"
+        breadcrumbs={[{ label: "Query writer" }]}
         actions={
           <>
             {canSave ? (
               <Button data-testid="qw-save-button" onClick={openSave}>
-                {updatingLoaded ? "[ UPDATE QUERY ]" : "[ SAVE QUERY ]"}
+                {updatingLoaded ? "Update query" : "Save query"}
               </Button>
             ) : null}
             {canRun ? (
@@ -703,7 +704,7 @@ export function QueryWriterPage({
                 }
                 onClick={handleRun}
               >
-                {runMutation.isPending ? "[ RUNNING ... ]" : "[ RUN ]"}
+                {runMutation.isPending ? "Running…" : "Run"}
               </Button>
             ) : null}
           </>
@@ -712,10 +713,10 @@ export function QueryWriterPage({
 
       {schemaQuery.isError ? (
         <div className="error-state" role="alert" data-testid="qw-schema-error">
-          [!]{" "}
+          {" "}
           {queryErrorMessage(
             schemaQuery.error,
-            "THE REPORTING CUBE SCHEMA COULD NOT BE LOADED.",
+            "The reporting cube schema could not be loaded.",
           )}
         </div>
       ) : null}
@@ -725,14 +726,14 @@ export function QueryWriterPage({
           role="alert"
           data-testid="qw-not-configured"
         >
-          [!] THE QUERY WRITER IS NOT CONFIGURED — THE READ-ONLY REPORTING
-          DATABASE LOGIN IS MISSING. THE REST OF THE SYSTEM IS UNAFFECTED.
+          The query writer is not configured — the read-only reporting
+          database login is missing. The rest of the system is unaffected.
         </div>
       ) : null}
       {!canRun ? (
         <div className="bulk-bar" data-testid="qw-readonly-banner">
           <span>
-            READ ONLY · reports:query:run REQUIRED TO RUN QUERIES
+            Read only · reports:query:run required to run queries
           </span>
         </div>
       ) : null}
@@ -741,15 +742,15 @@ export function QueryWriterPage({
         <div className="qw-main">
           <Panel aria-labelledby="qw-query-title">
             <PanelHead
-              title="QUERY"
+              title="Query"
               id="qw-query-title"
-              meta={mode === "BUILDER" ? "BUILDER · ONE CUBE" : "RAW · ONE STATEMENT"}
+              meta={mode === "BUILDER" ? "Builder · One cube" : "Raw · One statement"}
               actions={
                 <SegmentedControl
                   label="Query mode"
                   options={[
-                    { value: "BUILDER", label: "BUILDER" },
-                    { value: "RAW", label: "RAW SQL" },
+                    { value: "BUILDER", label: "Builder" },
+                    { value: "RAW", label: "Raw SQL" },
                   ]}
                   value={mode}
                   onChange={(value) => setMode(value as QueryMode)}
@@ -760,8 +761,8 @@ export function QueryWriterPage({
               {loadedSaved ? (
                 <div className="bulk-bar" data-testid="qw-loaded-query">
                   <span>
-                    LOADED SAVED QUERY · <strong>{loadedSaved.name}</strong>
-                    {loadedSaved.owner_user_id === userId ? "" : " · SHARED"}
+                    Loaded saved query · <strong>{loadedSaved.name}</strong>
+                    {loadedSaved.owner_user_id === userId ? "" : " · Shared"}
                   </span>
                   <span className="bulk-actions">
                     <Button
@@ -770,14 +771,14 @@ export function QueryWriterPage({
                       data-testid="qw-clear-loaded"
                       onClick={() => setLoadedSaved(null)}
                     >
-                      [ NEW QUERY ]
+                      New query
                     </Button>
                   </span>
                 </div>
               ) : null}
               {schemaQuery.isLoading ? (
                 <div className="loading-line" role="status">
-                  LOADING REPORTING CUBE SCHEMA
+                  Loading reporting cube schema
                 </div>
               ) : mode === "BUILDER" ? (
                 <BuilderPanel
@@ -802,7 +803,7 @@ export function QueryWriterPage({
                           key={name}
                           label={`:${name}`}
                           htmlFor={`qw-param-${name}`}
-                          hint="BOUND PARAMETER VALUE"
+                          hint="Bound parameter value"
                         >
                           <Input
                             id={`qw-param-${name}`}
@@ -823,9 +824,9 @@ export function QueryWriterPage({
               )}
               <div className="form-grid qw-limit-row">
                 <Field
-                  label="ROW LIMIT"
+                  label="Row limit"
                   htmlFor="qw-row-limit"
-                  hint={`OPTIONAL · DEFAULT ${limits.default_limit} · MAX ${limits.max_limit} · TIMEOUT ${Math.round(limits.timeout_ms / 1000)}S`}
+                  hint={`Optional · Default ${limits.default_limit} · Max ${limits.max_limit} · Timeout ${Math.round(limits.timeout_ms / 1000)}S`}
                 >
                   <Input
                     id="qw-row-limit"
@@ -842,12 +843,12 @@ export function QueryWriterPage({
 
           <Panel aria-labelledby="qw-results-title">
             <PanelHead
-              title="RESULTS"
+              title="Results"
               id="qw-results-title"
               meta={
                 lastRun
-                  ? `${lastRun.result.row_count} ROWS · ${lastRun.result.duration_ms} MS`
-                  : "NO RUN YET"
+                  ? `${lastRun.result.row_count} rows · ${lastRun.result.duration_ms} ms`
+                  : "No run yet"
               }
               actions={
                 lastRun && canRun ? (
@@ -858,8 +859,8 @@ export function QueryWriterPage({
                     onClick={handleExport}
                   >
                     {exportMutation.isPending
-                      ? "[ EXPORTING ... ]"
-                      : "[ EXPORT CSV ]"}
+                      ? "Exporting…"
+                      : "Export CSV"}
                   </Button>
                 ) : undefined
               }
@@ -871,7 +872,7 @@ export function QueryWriterPage({
                   role="alert"
                   data-testid="qw-export-error"
                 >
-                  [!] {exportError}
+                  {exportError}
                 </div>
               ) : null}
               {exportId ? <QueryExportStatus exportId={exportId} /> : null}
@@ -881,7 +882,7 @@ export function QueryWriterPage({
                   role="alert"
                   data-testid="qw-run-error"
                 >
-                  [!] {runError}
+                  {runError}
                 </div>
               ) : null}
               {lastRun ? (
@@ -893,11 +894,11 @@ export function QueryWriterPage({
                       data-testid="qw-truncation-notice"
                     >
                       <span className="bulk-count">
-                        [!] TRUNCATED — ONLY THE FIRST{" "}
-                        {lastRun.result.row_count} ROWS ARE SHOWN (ROW CAP HIT)
+                        Truncated — only the first{" "}
+                        {lastRun.result.row_count} rows are shown (row cap hit)
                       </span>
                       <span>
-                        NARROW THE QUERY OR EXPORT CSV FOR THE FULL RESULT.
+                        Narrow the query or export CSV for the full result.
                       </span>
                     </div>
                   ) : null}
@@ -908,8 +909,8 @@ export function QueryWriterPage({
                 </>
               ) : (
                 <div className="empty-state" data-testid="qw-no-results">
-                  <strong>NO RESULTS YET</strong>
-                  BUILD OR WRITE A QUERY, THEN RUN IT.
+                  <strong>No results yet</strong>
+                  Build or write a query, then run it.
                 </div>
               )}
             </PanelBody>
@@ -919,13 +920,13 @@ export function QueryWriterPage({
         <aside className="rail" aria-label="Reporting cubes">
           <Panel aria-labelledby="qw-schema-title">
             <PanelHead
-              title="REPORTING CUBES"
+              title="Reporting cubes"
               id="qw-schema-title"
-              meta={`${views.length} CUBES · READ ONLY`}
+              meta={`${views.length} cubes · Read only`}
             />
             <PanelBody>
               {views.length === 0 && !schemaQuery.isLoading ? (
-                <span className="cell-sub">NO REPORTING CUBES AVAILABLE.</span>
+                <span className="cell-sub">No reporting cubes available.</span>
               ) : null}
               {views.map((view, index) => {
                 const cube = viewCubeFor(view.name);
@@ -957,7 +958,7 @@ export function QueryWriterPage({
                           <span className="qw-col-type">
                             {column.category}
                             {column.category === "jsonb"
-                              ? " · NOT IN BUILDER"
+                              ? " · Not in builder"
                               : ""}
                           </span>
                         </li>
@@ -967,7 +968,7 @@ export function QueryWriterPage({
                           className="qw-schema-group"
                           data-testid={`qw-schema-id-group-${view.name}`}
                         >
-                          ID COLUMNS · RAW JOIN ONLY
+                          ID columns · Raw join only
                         </li>
                       ) : null}
                       {idColumns.map((column) => (
@@ -976,7 +977,7 @@ export function QueryWriterPage({
                           <span className="qw-col-type">
                             {column.category} · ID
                             {column.category === "jsonb"
-                              ? " · NOT IN BUILDER"
+                              ? " · Not in builder"
                               : ""}
                           </span>
                         </li>
@@ -992,9 +993,9 @@ export function QueryWriterPage({
 
       <Panel aria-labelledby="qw-saved-title">
         <PanelHead
-          title="SAVED QUERIES"
+          title="Saved queries"
           id="qw-saved-title"
-          meta={`${savedQueries.length} SAVED · CLICK TO LOAD`}
+          meta={`${savedQueries.length} saved · Click to load`}
         />
         <DataTable
           columns={savedColumns}
@@ -1002,16 +1003,16 @@ export function QueryWriterPage({
           getRowKey={(row) => row.id}
           onRowClick={loadSaved}
           caption="Saved queries visible to you: your own plus queries shared by others. Click a row to load it."
-          emptyTitle="NO SAVED QUERIES"
-          emptyMessage="SAVE A QUERY TO REUSE IT LATER. SAVED QUERIES ARE PRIVATE UNTIL SHARED."
+          emptyTitle="No saved queries"
+          emptyMessage="Save a query to reuse it later. Saved queries are private until shared."
         />
         {savedQueriesQuery.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
+              {" "}
               {queryErrorMessage(
                 savedQueriesQuery.error,
-                "SAVED QUERIES COULD NOT BE LOADED.",
+                "Saved queries could not be loaded.",
               )}
             </div>
           </PanelBody>
@@ -1020,9 +1021,9 @@ export function QueryWriterPage({
 
       <Panel aria-labelledby="qw-history-title">
         <PanelHead
-          title="RUN HISTORY"
+          title="Run history"
           id="qw-history-title"
-          meta={`${runs.length} RUNS · CLICK FOR DETAIL`}
+          meta={`${runs.length} runs · Click for detail`}
         />
         <DataTable
           columns={runColumns}
@@ -1030,22 +1031,22 @@ export function QueryWriterPage({
           getRowKey={(row) => row.id}
           onRowClick={setHistoryDetail}
           caption="Audited query run history: actor scope applies (your runs, or every run with reports:query:manage)."
-          emptyTitle="NO RUNS YET"
-          emptyMessage="EVERY RUN — INCLUDING BLOCKED AND TIMED-OUT ONES — IS RECORDED HERE."
+          emptyTitle="No runs yet"
+          emptyMessage="Every run — including blocked and timed-out ones — is recorded here."
         />
         <div className="panel-body">
           <span className="cell-sub">
-            CLICK A ROW FOR THE FULL STATEMENT AND PARAMETERS · EVERY RUN IS
-            AUDITED · RESULT ROWS ARE NEVER STORED.
+            Click a row for the full statement and parameters · Every run is
+            audited · Result rows are never stored.
           </span>
         </div>
         {runsQuery.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
+              {" "}
               {queryErrorMessage(
                 runsQuery.error,
-                "RUN HISTORY COULD NOT BE LOADED.",
+                "Run history could not be loaded.",
               )}
             </div>
           </PanelBody>
@@ -1065,10 +1066,10 @@ export function QueryWriterPage({
         <div className="dialog-head">
           <div className="dialog-head-main">
             <span className="dialog-eyebrow">
-              {mode === "BUILDER" ? "SAVED BUILDER QUERY" : "SAVED RAW QUERY"}
+              {mode === "BUILDER" ? "Saved builder query" : "Saved raw query"}
             </span>
             <h2 id={saveTitleId} className="dialog-title">
-              {updatingLoaded ? "UPDATE SAVED QUERY" : "SAVE QUERY"}
+              {updatingLoaded ? "Update saved query" : "Save query"}
             </h2>
           </div>
           <IconButton
@@ -1090,11 +1091,11 @@ export function QueryWriterPage({
               role="alert"
               data-testid="qw-save-error"
             >
-              [!] {saveError}
+              {saveError}
             </div>
           ) : null}
           <div className="field">
-            <label htmlFor="qw-save-name">NAME *</label>
+            <label htmlFor="qw-save-name">Name *</label>
             <Input
               id="qw-save-name"
               data-testid="qw-save-name"
@@ -1104,7 +1105,7 @@ export function QueryWriterPage({
             />
           </div>
           <div className="field">
-            <label htmlFor="qw-save-description">DESCRIPTION</label>
+            <label htmlFor="qw-save-description">Description</label>
             <Textarea
               id="qw-save-description"
               data-testid="qw-save-description"
@@ -1115,7 +1116,7 @@ export function QueryWriterPage({
           </div>
           {canManage ? (
             <div className="field">
-              <label htmlFor="qw-save-shared">SHARE WITH OTHER REPORTERS</label>
+              <label htmlFor="qw-save-shared">Share with other reporters</label>
               <label className="check-control" htmlFor="qw-save-shared">
                 <input
                   id="qw-save-shared"
@@ -1125,20 +1126,20 @@ export function QueryWriterPage({
                   disabled={saveMutation.isPending}
                   onChange={(event) => setSaveShared(event.target.checked)}
                 />
-                <span>{saveShared ? "SHARED" : "PRIVATE"}</span>
+                <span>{saveShared ? "Shared" : "Private"}</span>
               </label>
             </div>
           ) : (
             <p className="field-hint">
-              SAVED QUERIES ARE PRIVATE. SHARING REQUIRES reports:query:manage.
+              Saved queries are private. Sharing requires reports:query:manage.
             </p>
           )}
           {updatingLoaded ? (
             <p className="field-hint">
-              SAVING UPDATES THE LOADED QUERY “{loadedSaved?.name}”.
+              Saving updates the loaded query “{loadedSaved?.name}”.
             </p>
           ) : (
-            <p className="field-hint">SAVING CREATES A NEW SAVED QUERY.</p>
+            <p className="field-hint">Saving creates a new saved query.</p>
           )}
         </div>
         <div className="dialog-foot">
@@ -1146,7 +1147,7 @@ export function QueryWriterPage({
             onClick={() => setSaveOpen(false)}
             disabled={saveMutation.isPending}
           >
-            [ CANCEL ]
+            Cancel
           </Button>
           <Button
             variant="primary"
@@ -1154,21 +1155,21 @@ export function QueryWriterPage({
             disabled={saveMutation.isPending}
             onClick={submitSave}
           >
-            {saveMutation.isPending ? "[ SAVING ... ]" : "[ SAVE QUERY ]"}
+            {saveMutation.isPending ? "Saving…" : "Save query"}
           </Button>
         </div>
       </Dialog>
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="DELETE SAVED QUERY"
+        title="Delete saved query"
         description={
           deleteTarget
-            ? `DELETE “${deleteTarget.name}”. RUN HISTORY STAYS; THIS CANNOT BE UNDONE.`
+            ? `Delete “${deleteTarget.name}”. Run history stays; this cannot be undone.`
             : ""
         }
-        confirmLabel="[ DELETE ]"
-        busyLabel="[ DELETING ... ]"
+        confirmLabel="Delete"
+        busyLabel="Deleting…"
         busy={deleteMutation.isPending}
         onConfirm={() => {
           if (deleteTarget) {
@@ -1190,9 +1191,9 @@ export function QueryWriterPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">RUN HISTORY</span>
+            <span className="dialog-eyebrow">Run history</span>
             <h2 id={historyTitleId} className="dialog-title">
-              {historyDetail?.outcome ?? "RUN"}{" "}
+              {historyDetail?.outcome ?? "Run"}{" "}
               {historyDetail?.mode ? `· ${historyDetail.mode}` : ""}
             </h2>
           </div>
@@ -1209,12 +1210,12 @@ export function QueryWriterPage({
             <p className="field-hint">
               {formatTimestamp(historyDetail.created_at)} ·{" "}
               {historyDetail.row_count}
-              {historyDetail.truncated ? "+" : ""} ROWS ·{" "}
-              {historyDetail.duration_ms} MS
+              {historyDetail.truncated ? "+" : ""} rows ·{" "}
+              {historyDetail.duration_ms} ms
             </p>
             {historyDetail.error_code ? (
               <div className="error-state" role="alert">
-                [!] {historyDetail.error_code}
+                {historyDetail.error_code}
                 {historyDetail.error_message
                   ? ` — ${historyDetail.error_message}`
                   : ""}
@@ -1229,7 +1230,7 @@ export function QueryWriterPage({
           </div>
         ) : null}
         <div className="dialog-foot">
-          <Button onClick={() => setHistoryDetail(null)}>[ CLOSE ]</Button>
+          <Button onClick={() => setHistoryDetail(null)}>Close</Button>
         </div>
       </Dialog>
     </>

@@ -11,6 +11,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { ApiError } from "@/lib/api/client";
 import type { AuditEventRecord } from "@/lib/api/identity";
 import { auditQueryOptions } from "@/features/identity/queries";
+import { sentenceCase } from "@/lib/wording";
 
 const PAGE_SIZE = 25;
 
@@ -46,25 +47,25 @@ export function AuditPage() {
   const columns: DataTableColumn<AuditEventRecord>[] = [
     {
       key: "time",
-      header: "TIME",
+      header: "Time",
       render: (row) => stamp(row.occurred_at),
     },
     {
       key: "actor",
-      header: "ACTOR",
+      header: "Actor",
       render: (row) => <span className="sku">{row.actor}</span>,
     },
     {
       key: "action",
-      header: "ACTION",
+      header: "Action",
       render: (row) => row.action,
     },
     {
       key: "entity",
-      header: "ENTITY",
+      header: "Entity",
       render: (row) => (
         <>
-          {row.entity_type}
+          {sentenceCase(row.entity_type)}
           <br />
           <span className="cell-sub">{row.entity_id}</span>
         </>
@@ -72,22 +73,22 @@ export function AuditPage() {
     },
     {
       key: "payload",
-      header: "FIELDS",
+      header: "Fields",
       render: (row) => <span className="cell-sub">{payloadSummary(row)}</span>,
     },
     {
       key: "reason",
-      header: "REASON",
+      header: "Reason",
       render: (row) => row.reason ?? "—",
     },
     {
       key: "privileged",
-      header: "PRIVILEGED",
+      header: "Privileged",
       render: (row) =>
         row.privileged ? (
-          <StatusPill tone="warning">PRIVILEGED</StatusPill>
+          <StatusPill tone="warning">Privileged</StatusPill>
         ) : (
-          <StatusPill tone="muted">ROUTINE</StatusPill>
+          <StatusPill tone="muted">Routine</StatusPill>
         ),
     },
   ];
@@ -95,15 +96,15 @@ export function AuditPage() {
   return (
     <>
       <PageHeader
-        title="AUDIT"
-        subtitle="APPEND-ONLY · PRIVILEGED ACTIONS ARE MARKED"
-        breadcrumbs={[{ label: "SYSTEM" }, { label: "AUDIT" }]}
+        title="Audit"
+        subtitle="Append-only · Privileged actions are marked"
+        breadcrumbs={[{ label: "System" }, { label: "Audit" }]}
       />
       <Panel aria-labelledby="audit-title">
         <PanelHead
-          title="AUDIT EVENTS"
+          title="Audit events"
           id="audit-title"
-          meta={query.data ? `${query.data.pagination.total} EVENTS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} events` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -115,15 +116,15 @@ export function AuditPage() {
           }}
         >
           <label className="filter-field filter-search">
-            <span>ACTOR</span>
+            <span>Actor</span>
             <Input
               value={actorInput}
               onChange={(event) => setActorInput(event.target.value)}
-              placeholder="LOGIN"
+              placeholder="Login"
             />
           </label>
           <label className="filter-field filter-search">
-            <span>ACTION</span>
+            <span>Action</span>
             <Input
               value={actionInput}
               onChange={(event) => setActionInput(event.target.value)}
@@ -139,10 +140,10 @@ export function AuditPage() {
                 setPage(1);
               }}
             />
-            <span>PRIVILEGED ONLY</span>
+            <span>Privileged only</span>
           </label>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setActorInput("");
@@ -153,25 +154,25 @@ export function AuditPage() {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state" role="status">
-            <strong>LOADING AUDIT</strong>
-            READING THE APPEND-ONLY TRAIL.
+            <strong>Loading audit</strong>
+            Reading the append-only trail.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
+              {" "}
               {query.error instanceof ApiError
                 ? query.error.message
-                : "THE AUDIT TRAIL COULD NOT BE LOADED."}
+                : "the audit trail could not be loaded."}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
             </div>
           </div>
         ) : (
@@ -180,8 +181,8 @@ export function AuditPage() {
             rows={query.data.data}
             getRowKey={(row) => String(row.id)}
             caption="Audit events with time, actor, action, entity, changed fields, reason and privileged marker."
-            emptyTitle="NO AUDIT EVENTS"
-            emptyMessage="NOTHING MATCHES THE CURRENT FILTER."
+            emptyTitle="No audit events"
+            emptyMessage="Nothing matches the current filter."
           />
         )}
         {query.data ? (
@@ -191,7 +192,7 @@ export function AuditPage() {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="EVENTS"
+              unit="Events"
             />
           </PanelFoot>
         ) : null}

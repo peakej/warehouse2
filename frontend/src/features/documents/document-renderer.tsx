@@ -187,7 +187,7 @@ function BarcodeBlockView({ block }: { block: Extract<ResolvedBlock, { kind: "ba
           style={{ width: "100%", height: "auto", display: "block" }}
         />
       ) : (
-        <span>[ NO BARCODE VALUE ]</span>
+        <span>No barcode value</span>
       )}
     </div>
   );
@@ -271,7 +271,7 @@ function BlockView({
                 color: "#333333",
               }}
             >
-              [ COMPANY LOGO ]
+              Company logo
             </div>
           </div>
         );
@@ -412,7 +412,7 @@ function BlockView({
             color: "#000000",
           }}
         >
-          [ PAGE BREAK ]
+          Page break
         </div>
       );
   }

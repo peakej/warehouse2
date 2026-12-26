@@ -104,23 +104,23 @@ export function ProfitLossPage({
   };
 
   const dimensionSummary = meta?.dimension_code
-    ? ` · DIMENSION ${meta.dimension_code} (${meta.dimension_mode ?? ""})`
+    ? ` · Dimension ${meta.dimension_code} (${meta.dimension_mode ?? ""})`
     : "";
   const printSummary = meta
-    ? `${formatDate(meta.from_date)} TO ${formatDate(meta.to_date)}${
+    ? `${formatDate(meta.from_date)} to ${formatDate(meta.to_date)}${
         meta.show_comparatives && meta.comparative_from_date
-          ? ` · COMPARATIVE ${formatDate(meta.comparative_from_date)} TO ${formatDate(meta.comparative_to_date)}`
+          ? ` · Comparative ${formatDate(meta.comparative_from_date)} to ${formatDate(meta.comparative_to_date)}`
           : ""
       }${dimensionSummary}`
-    : "LOADING (DEFAULTS TO THE CURRENT FISCAL PERIOD)";
+    : "Loading (defaults to the current fiscal period)";
 
   return (
     <ReportShell
-      title="PROFIT AND LOSS"
+      title="Profit and loss"
       subtitle={
         meta
-          ? `${formatDate(meta.from_date)} TO ${formatDate(meta.to_date)} · EXCLUDES CLOSING ENTRIES`
-          : "DEFAULTS TO THE CURRENT FISCAL PERIOD"
+          ? `${formatDate(meta.from_date)} to ${formatDate(meta.to_date)} · Excludes closing entries`
+          : "Defaults to the current fiscal period"
       }
       printSummary={printSummary}
       exportRequest={
@@ -154,25 +154,25 @@ export function ProfitLossPage({
           >
             <DateField
               id="pl-from"
-              label="FROM"
+              label="From"
               value={fromInput}
               onChange={setFromInput}
             />
             <DateField
               id="pl-to"
-              label="TO"
+              label="To"
               value={toInput}
               onChange={setToInput}
             />
             <ToggleField
               id="pl-comparatives"
-              label="SHOW COMPARATIVES"
+              label="Show comparatives"
               checked={comparativesInput}
               onChange={setComparativesInput}
             />
             <ToggleField
               id="pl-show-zeros"
-              label="SHOW ZERO LINES"
+              label="Show zero lines"
               checked={showZerosInput}
               onChange={setShowZerosInput}
             />
@@ -192,16 +192,16 @@ export function ProfitLossPage({
     >
       <Panel aria-labelledby="profit-loss-title">
         <PanelHead
-          title="PROFIT AND LOSS"
+          title="Profit and loss"
           id="profit-loss-title"
-          meta={data ? `${data.pagination.total} ROWS` : "LOADING"}
+          meta={data ? `${data.pagination.total} rows` : "Loading"}
         />
         {query.isPending ? (
-          <ReportLoading label="READING POSTED JOURNALS FOR THE PERIOD." />
+          <ReportLoading label="Reading posted journals for the period." />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="THE PROFIT AND LOSS STATEMENT COULD NOT BE LOADED."
+            fallback="The profit and loss statement could not be loaded."
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -210,24 +210,24 @@ export function ProfitLossPage({
               <TotalsStrip
                 items={[
                   {
-                    label: "INCOME TOTAL",
+                    label: "Income total",
                     value: formatMoneyGBP(data.totals.income_total),
                     testId: "pl-income-total",
                   },
                   {
-                    label: "EXPENSES TOTAL",
+                    label: "Expenses total",
                     value: formatMoneyGBP(data.totals.expenses_total),
                     testId: "pl-expenses-total",
                   },
                   {
-                    label: "PROFIT FOR PERIOD",
+                    label: "Profit for period",
                     value: formatMoneyGBP(data.totals.profit_for_period),
                     testId: "pl-profit-total",
                   },
                   ...(showComparatives
                     ? [
                         {
-                          label: "COMPARATIVE PROFIT",
+                          label: "Comparative profit",
                           value: formatMoneyGBP(
                             data.totals.comparative_profit_for_period ?? "0",
                           ),
@@ -246,10 +246,10 @@ export function ProfitLossPage({
                   key: "amount",
                   header: (
                     <>
-                      AMOUNT
+                      Amount
                       {meta ? (
                         <span className="cell-sub">
-                          {formatDate(meta.from_date)} TO {formatDate(meta.to_date)}
+                          {formatDate(meta.from_date)} to {formatDate(meta.to_date)}
                         </span>
                       ) : null}
                     </>
@@ -262,10 +262,10 @@ export function ProfitLossPage({
                         key: "comparative",
                         header: (
                           <>
-                            COMPARATIVE
+                            Comparative
                             {meta?.comparative_from_date ? (
                               <span className="cell-sub">
-                                {formatDate(meta.comparative_from_date)} TO{" "}
+                                {formatDate(meta.comparative_from_date)} to{" "}
                                 {formatDate(meta.comparative_to_date)}
                               </span>
                             ) : null}
@@ -285,8 +285,8 @@ export function ProfitLossPage({
                   filled={{ from: meta?.from_date, to: meta?.to_date }}
                 />
               )}
-              emptyTitle="NO DATA FOR PERIOD"
-              emptyMessage="NO POSTED REVENUE OR EXPENSE JOURNALS IN THIS PERIOD."
+              emptyTitle="No data for period"
+              emptyMessage="No posted revenue or expense journals in this period."
             />
             <PanelFoot>
               <Pagination
@@ -296,7 +296,7 @@ export function ProfitLossPage({
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="ROWS"
+                unit="Rows"
               />
             </PanelFoot>
           </>

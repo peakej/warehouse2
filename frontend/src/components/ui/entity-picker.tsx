@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Dialog } from "./dialog";
@@ -78,7 +78,7 @@ function EntityPickerBody<T>({
   columns,
   onSelect,
   onClose,
-  emptyMessage = "NO MATCHES",
+  emptyMessage = "No matches",
   loading = false,
   error,
   addedKeys = [],
@@ -131,7 +131,7 @@ function EntityPickerBody<T>({
       <div className="picker-head">
         <h2 id={titleId}>{title}</h2>
         <span className="panel-meta">
-          [ {String(filtered.length).padStart(2, "0")} ]
+          {String(filtered.length).padStart(2, "0")}
         </span>
         <IconButton label="Close picker" size="sm" onClick={onClose}>
           <X aria-hidden="true" />
@@ -142,7 +142,7 @@ function EntityPickerBody<T>({
           {searchLabel}
         </label>
         <span className="search-lead" aria-hidden="true">
-          ===&gt;
+          <Search />
         </span>
         <Input
           id={searchId}
@@ -182,7 +182,7 @@ function EntityPickerBody<T>({
             {filtered.length === 0 ? (
               <tr className="picker-empty">
                 <td colSpan={columns.length} role={error ? "alert" : undefined}>
-                  {loading ? "LOADING ..." : (error ?? emptyMessage)}
+                  {loading ? "Loading…" : (error ?? emptyMessage)}
                 </td>
               </tr>
             ) : (
@@ -208,7 +208,7 @@ function EntityPickerBody<T>({
                       >
                         {column.render(record)}
                         {columnIndex === 0 && added.has(key) ? (
-                          <span className="picker-added">[ ADDED ]</span>
+                          <span className="picker-added">Added</span>
                         ) : null}
                       </td>
                     ))}
@@ -220,8 +220,8 @@ function EntityPickerBody<T>({
         </table>
       </div>
       <div className="picker-note">
-        <StatusDot tone="faint" /> UP / DOWN MOVES · ENTER SELECTS · ESC CLOSES
-        · SINGLE SELECT
+        <StatusDot tone="faint" /> Up / down moves · Enter selects · Esc closes
+        · Single select
       </div>
     </>
   );

@@ -12,6 +12,7 @@ import type {
   SuggestionOut,
   SuggestionStatus,
 } from "./api";
+import { sentenceCase } from "@/lib/wording";
 
 /**
  * Planning vocabulary (feature 18). Horizon copy is the P2I-16 banner shown
@@ -38,24 +39,24 @@ export const PLANNED_PO_CANCEL_PERMISSION = "purchasing:planned_po:cancel";
 export const PLANNED_PO_RELEASE_PERMISSION = "purchasing:planned_po:release";
 
 export const HORIZON_TEXT =
-  "HORIZON · PAST ACTUALS IMMUTABLE · PRESENT SNAPSHOT {today} · NEAR-FUTURE FIRM = CONFIRMED ORDERS + POs · FAR-FUTURE = FORECAST";
+  "Horizon · Past actuals immutable · Present snapshot {today} · Near-future firm = confirmed orders + POs · Far-future = forecast";
 
 export const FORECAST_PERIOD_TYPE_OPTIONS: Array<{
   value: ForecastPeriodType | "";
   label: string;
 }> = [
-  { value: "", label: "ALL" },
-  { value: "MONTH", label: "MONTH" },
-  { value: "WEEK", label: "WEEK" },
+  { value: "", label: "All" },
+  { value: "MONTH", label: "Month" },
+  { value: "WEEK", label: "Week" },
 ];
 
 export const FORECAST_SOURCE_OPTIONS: Array<{
   value: ForecastSource;
   label: string;
 }> = [
-  { value: "MANUAL", label: "MANUAL" },
-  { value: "STATISTICAL", label: "STATISTICAL" },
-  { value: "PROMOTIONAL", label: "PROMOTIONAL" },
+  { value: "MANUAL", label: "Manual" },
+  { value: "STATISTICAL", label: "Statistical" },
+  { value: "PROMOTIONAL", label: "Promotional" },
 ];
 
 const SOURCE_TONES: Record<ForecastSource, StatusPillTone> = {
@@ -72,11 +73,11 @@ export const SUGGESTION_STATUS_FILTER_OPTIONS: Array<{
   value: SuggestionStatus | "";
   label: string;
 }> = [
-  { value: "", label: "ALL" },
-  { value: "OPEN", label: "OPEN" },
-  { value: "SUPPRESSED", label: "SUPPRESSED" },
-  { value: "REVIEWED", label: "REVIEWED" },
-  { value: "CONVERTED", label: "CONVERTED" },
+  { value: "", label: "All" },
+  { value: "OPEN", label: "Open" },
+  { value: "SUPPRESSED", label: "Suppressed" },
+  { value: "REVIEWED", label: "Reviewed" },
+  { value: "CONVERTED", label: "Converted" },
 ];
 
 const STATUS_TONES: Record<SuggestionStatus, StatusPillTone> = {
@@ -91,7 +92,7 @@ export function suggestionStatusTone(status: string): StatusPillTone {
 }
 
 export function suppressionReasonLabel(reason: string | null): string {
-  return reason ? reason.replaceAll("_", " ") : "";
+  return reason ? sentenceCase(reason) : "";
 }
 
 /**
@@ -114,29 +115,29 @@ export function convertHint(row: SuggestionOut): string | undefined {
     return undefined;
   }
   if (row.status === "SUPPRESSED") {
-    return "SUPPRESSED SUGGESTIONS CANNOT BE CONVERTED";
+    return "Suppressed suggestions cannot be converted";
   }
   if (row.status === "CONVERTED") {
-    return "ALREADY CONVERTED TO A PLANNED PO";
+    return "Already converted to a planned PO";
   }
   if (!row.supplier_id || row.no_supplier) {
-    return "NO SUPPLIER — CANNOT BE CONVERTED";
+    return "No supplier — cannot be converted";
   }
   if (row.recommended_qty === null) {
-    return "NO RECOMMENDED QUANTITY — CANNOT BE CONVERTED";
+    return "No recommended quantity — cannot be converted";
   }
-  return "RECOMMENDED QUANTITY IS ZERO — CANNOT BE CONVERTED";
+  return "Recommended quantity is zero — cannot be converted";
 }
 
 export const PLANNED_PO_STATUS_FILTER_OPTIONS: Array<{
   value: PlannedPoStatus | "";
   label: string;
 }> = [
-  { value: "", label: "ALL" },
-  { value: "DRAFT", label: "DRAFT" },
-  { value: "APPROVED", label: "APPROVED" },
-  { value: "ORDERED", label: "ORDERED" },
-  { value: "CANCELLED", label: "CANCELLED" },
+  { value: "", label: "All" },
+  { value: "DRAFT", label: "Draft" },
+  { value: "APPROVED", label: "Approved" },
+  { value: "ORDERED", label: "Ordered" },
+  { value: "CANCELLED", label: "Cancelled" },
 ];
 
 const PLANNED_PO_STATUS_TONES: Record<PlannedPoStatus, StatusPillTone> = {
@@ -190,17 +191,17 @@ export function periodStartError(
 ): string | null {
   const trimmed = value.trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return "PERIOD START MUST BE A DATE (YYYY-MM-DD)";
+    return "Period start must be a date (YYYY-MM-DD)";
   }
   const [yearText = "0", monthText = "1", dayText = "1"] = trimmed.split("-");
   const year = Number(yearText);
   const month = Number(monthText);
   const day = Number(dayText);
   if (periodType === "MONTH") {
-    return day === 1 ? null : "MONTH PERIODS START ON DAY 01";
+    return day === 1 ? null : "Month periods start on day 01";
   }
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-  return weekday === 1 ? null : "WEEK PERIODS START ON A MONDAY";
+  return weekday === 1 ? null : "Week periods start on a monday";
 }
 
 /** Parse a decimal string to scaled hundredths of a percent (BigInt). */

@@ -5,7 +5,8 @@ import { X } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { AuthUser } from "@/features/auth/auth-adapter";
-import { ThemeSwitch } from "./theme-switch";
+import { sentenceCase } from "@/lib/wording";
+import { DisplaySettings } from "./display-settings";
 
 export interface TopbarProps {
   user: AuthUser;
@@ -30,13 +31,12 @@ export function Topbar({
       <div className="topbar-inner">
         <Link className="brand" to="/" aria-label="Warehouse 2 dashboard">
           <span className="wordmark" aria-hidden="true">
-            WAREHOUSE 2<span className="wordmark-cursor" />
+            Warehouse 2
           </span>
-          <span className="brand-tagline">STOCK / PURCHASE / SALES / LEDGER</span>
         </Link>
 
         <div className="topbar-actions">
-          <ThemeSwitch />
+          <DisplaySettings />
           <button
             type="button"
             className="topbar-user"
@@ -44,7 +44,8 @@ export function Topbar({
             aria-expanded={userOpen}
             onClick={() => setUserOpen(true)}
           >
-            <strong>{user.displayName}</strong> / {user.role}
+            <strong>{user.displayName}</strong>
+            <span>{sentenceCase(user.role)}</span>
           </button>
         </div>
 
@@ -73,12 +74,12 @@ export function Topbar({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">SESSION</span>
+            <span className="dialog-eyebrow">Session</span>
             <h2 className="dialog-title" id="session-dialog-title">
               {user.displayName}
             </h2>
             <p className="dialog-sub">
-              {user.role} · {user.permissions.length} SCOPES
+              {sentenceCase(user.role)} · {user.permissions.length} scopes
             </p>
           </div>
           <button
@@ -93,22 +94,22 @@ export function Topbar({
         </div>
         <div className="dialog-body">
           <dl className="kv">
-            <dt>LOGIN</dt>
+            <dt>Login</dt>
             <dd>{user.login}</dd>
           </dl>
           <dl className="kv">
-            <dt>ROLES</dt>
+            <dt>Roles</dt>
             <dd>
-              <strong>{user.roles.join(" · ") || "NONE"}</strong>
+              <strong>{user.roles.join(" · ") || "None"}</strong>
             </dd>
           </dl>
           <dl className="kv">
-            <dt>LOCATION SCOPE</dt>
-            <dd>{user.locationScope ? user.locationScope.join(" · ") : "ALL LOCATIONS"}</dd>
+            <dt>Location scope</dt>
+            <dd>{user.locationScope ? user.locationScope.join(" · ") : "All locations"}</dd>
           </dl>
           {user.breakGlass.length > 0 ? (
             <dl className="kv">
-              <dt>BREAK GLASS</dt>
+              <dt>Break glass</dt>
               <dd>
                 <strong>
                   {user.breakGlass.map((grant) => grant.roleCode).join(" · ")}
@@ -116,10 +117,6 @@ export function Topbar({
               </dd>
             </dl>
           ) : null}
-          <p className="auth-hint">
-            THE SESSION IS SERVER-SIDE AND HTTPONLY. SIGNING OUT REVOKES IT; THE THEME COOKIES REMAIN
-            IN PLACE.
-          </p>
         </div>
         <div className="dialog-foot">
           <Button
@@ -128,7 +125,7 @@ export function Topbar({
               onSignOut();
             }}
           >
-            [ SIGN OUT ]
+            Sign out
           </Button>
         </div>
       </Dialog>

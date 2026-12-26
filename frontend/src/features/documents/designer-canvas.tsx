@@ -19,7 +19,7 @@ const MIN_ZOOM = 0.1;
 const VIEWPORT_PADDING_PX = 10;
 
 const ZOOM_OPTIONS = [
-  { value: "fit", label: "FIT" },
+  { value: "fit", label: "Fit" },
   { value: "50", label: "50%" },
   { value: "75", label: "75%" },
   { value: "100", label: "100%" },
@@ -225,17 +225,17 @@ export function DesignerCanvas({
             className="designer-canvas-badge"
             data-testid="designer-sample-badge"
           >
-            SAMPLE DATA
+            Sample data
           </span>
         ) : null}
-        <span className="designer-canvas-meta">MARGIN {marginLabel} MM</span>
+        <span className="designer-canvas-meta">Margin {marginLabel} MM</span>
         {showingLastValid ? (
           <span
             className="designer-canvas-badge is-stale"
             data-testid="designer-stale-badge"
             role="status"
           >
-            SHOWING LAST VALID LAYOUT
+            Showing last valid layout
           </span>
         ) : null}
         <label
@@ -243,7 +243,7 @@ export function DesignerCanvas({
           data-testid="designer-zoom"
           htmlFor="designer-zoom-select"
         >
-          <span className="designer-canvas-meta">ZOOM</span>
+          <span className="designer-canvas-meta">Zoom</span>
           <Select
             id="designer-zoom-select"
             aria-label="Zoom"

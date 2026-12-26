@@ -10,15 +10,15 @@ import { apiErrorMessage, companyLogoUrl, updateCompanyProfile, uploadCompanyLog
 import { companyProfileQueryOptions, invalidateDocumentQueries } from "./queries";
 
 const TEXT_FIELDS = [
-  { key: "company_name", label: "COMPANY NAME", id: "company-profile-name" },
-  { key: "address_line1", label: "ADDRESS LINE 1", id: "company-profile-address1" },
-  { key: "address_line2", label: "ADDRESS LINE 2", id: "company-profile-address2" },
-  { key: "city", label: "CITY", id: "company-profile-city" },
-  { key: "county", label: "COUNTY", id: "company-profile-county" },
-  { key: "postcode", label: "POSTCODE", id: "company-profile-postcode" },
-  { key: "vat_registration_number", label: "VAT REGISTRATION NUMBER", id: "company-profile-vat" },
-  { key: "phone", label: "PHONE", id: "company-profile-phone" },
-  { key: "email", label: "EMAIL", id: "company-profile-email" },
+  { key: "company_name", label: "Company name", id: "company-profile-name" },
+  { key: "address_line1", label: "Address line 1", id: "company-profile-address1" },
+  { key: "address_line2", label: "Address line 2", id: "company-profile-address2" },
+  { key: "city", label: "City", id: "company-profile-city" },
+  { key: "county", label: "County", id: "company-profile-county" },
+  { key: "postcode", label: "Postcode", id: "company-profile-postcode" },
+  { key: "vat_registration_number", label: "VAT registration number", id: "company-profile-vat" },
+  { key: "phone", label: "Phone", id: "company-profile-phone" },
+  { key: "email", label: "Email", id: "company-profile-email" },
 ] as const;
 
 type ProfileFieldKey = (typeof TEXT_FIELDS)[number]["key"] | "country_code";
@@ -60,7 +60,7 @@ export function CompanyProfileSection() {
   const save = useMutation({
     mutationFn: (input: Parameters<typeof updateCompanyProfile>[0]) => {
       if (!etag) {
-        throw new Error("THE COMPANY PROFILE ETAG IS NOT AVAILABLE. RELOAD AND TRY AGAIN.");
+        throw new Error("The company profile ETag is not available. Reload and try again.");
       }
       return updateCompanyProfile(input, etag);
     },
@@ -68,10 +68,10 @@ export function CompanyProfileSection() {
       queryClient.setQueryData(["documents", "company-profile"], result);
       setOverrides({});
       setSaveError(null);
-      showToast("COMPANY PROFILE SAVED.");
+      showToast("Company profile saved.");
     },
     onError: (error) => {
-      setSaveError(apiErrorMessage(error, "THE COMPANY PROFILE COULD NOT BE SAVED."));
+      setSaveError(apiErrorMessage(error, "The company profile could not be saved."));
     },
   });
 
@@ -80,10 +80,10 @@ export function CompanyProfileSection() {
     onSuccess: () => {
       void invalidateDocumentQueries(queryClient);
       setLogoError(null);
-      showToast("COMPANY LOGO UPDATED.");
+      showToast("Company logo updated.");
     },
     onError: (error) => {
-      setLogoError(apiErrorMessage(error, "THE COMPANY LOGO COULD NOT BE UPLOADED."));
+      setLogoError(apiErrorMessage(error, "The company logo could not be uploaded."));
     },
   });
 
@@ -105,22 +105,22 @@ export function CompanyProfileSection() {
 
   return (
     <Panel aria-labelledby="company-profile-title">
-      <PanelHead title="COMPANY DOCUMENT PROFILE" id="company-profile-title" meta="PRINTED ON DOCUMENTS" />
+      <PanelHead title="Company document profile" id="company-profile-title" meta="Printed on documents" />
       <PanelBody>
         {profileQuery.isPending ? (
-          <p className="cell-sub">LOADING COMPANY PROFILE ...</p>
+          <p className="cell-sub">Loading company profile…</p>
         ) : profileQuery.isError ? (
           <div className="error-state" role="alert">
-            [!] {apiErrorMessage(profileQuery.error, "THE COMPANY PROFILE COULD NOT BE LOADED.")}
+            {apiErrorMessage(profileQuery.error, "The company profile could not be loaded.")}
             <div className="form-actions">
-              <Button onClick={() => void profileQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void profileQuery.refetch()}>Retry</Button>
             </div>
           </div>
         ) : (
           <>
             {saveError ? (
               <div className="error-state" role="alert">
-                [!] {saveError}
+                {saveError}
               </div>
             ) : null}
             <div className="form-grid">
@@ -138,9 +138,9 @@ export function CompanyProfileSection() {
                 </Field>
               ))}
               <Field
-                label="COUNTRY CODE"
+                label="Country code"
                 htmlFor="company-profile-country"
-                hint="ISO ALPHA-2 CODE (E.G. GB)"
+                hint="ISO alpha-2 code (e.g. GB)"
               >
                 <Input
                   id="company-profile-country"
@@ -160,12 +160,12 @@ export function CompanyProfileSection() {
 
             <div className="form-actions">
               <Button variant="primary" disabled={save.isPending} onClick={onSave}>
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             </div>
 
             <div style={{ marginTop: "12px" }}>
-              <p className="cell-sub">COMPANY LOGO</p>
+              <p className="cell-sub">Company logo</p>
               {profile?.has_logo ? (
                 <img
                   src={companyLogoUrl(profile.logo?.sha256 ?? null)}
@@ -174,14 +174,14 @@ export function CompanyProfileSection() {
                   style={{ maxWidth: "220px", maxHeight: "80px", display: "block", margin: "8px 0" }}
                 />
               ) : (
-                <p className="cell-sub">NO LOGO UPLOADED.</p>
+                <p className="cell-sub">No logo uploaded.</p>
               )}
               {logoError ? (
                 <div className="error-state" role="alert">
-                  [!] {logoError}
+                  {logoError}
                 </div>
               ) : null}
-              <label htmlFor="company-profile-logo-file">LOGO FILE (PNG OR JPEG)</label>
+              <label htmlFor="company-profile-logo-file">Logo file (PNG or JPEG)</label>
               <input
                 id="company-profile-logo-file"
                 aria-label="Company logo file"
@@ -198,7 +198,7 @@ export function CompanyProfileSection() {
                 }}
               />
               <p className="cell-sub">
-                {uploadLogo.isPending ? "UPLOADING ..." : "A NEW FILE REPLACES THE CURRENT LOGO."}
+                {uploadLogo.isPending ? "Uploading…" : "A new file replaces the current logo."}
               </p>
             </div>
           </>

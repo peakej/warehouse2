@@ -4,6 +4,7 @@ import {
   compareDecimalStrings,
   isPositiveDecimal,
 } from "@/features/ledger/format";
+import { sentenceCase } from "@/lib/wording";
 
 /**
  * Supplier-payment vocabulary (feature 12). Statuses are word codes from
@@ -24,8 +25,8 @@ export const RETURN_REVERSE_PERMISSION = "purchasing:return:reverse";
 export const PERFORMANCE_VIEW_PERMISSION = "purchasing:performance:view";
 
 export const PAYMENT_STATUS_LABELS: Record<string, string> = {
-  POSTED: "POSTED",
-  REVERSED: "REVERSED",
+  POSTED: "Posted",
+  REVERSED: "Reversed",
 };
 
 export const PAYMENT_STATUS_TONES: Record<string, StatusPillTone> = {
@@ -34,7 +35,7 @@ export const PAYMENT_STATUS_TONES: Record<string, StatusPillTone> = {
 };
 
 export function paymentStatusLabel(status: string): string {
-  return PAYMENT_STATUS_LABELS[status] ?? status.replaceAll("_", " ").toUpperCase();
+  return PAYMENT_STATUS_LABELS[status] ?? sentenceCase(status);
 }
 
 export function paymentStatusTone(status: string): StatusPillTone {
@@ -42,22 +43,22 @@ export function paymentStatusTone(status: string): StatusPillTone {
 }
 
 export const PAYMENT_STATUS_FILTER_OPTIONS = [
-  { value: "", label: "ALL" },
-  { value: "POSTED", label: "POSTED" },
-  { value: "REVERSED", label: "REVERSED" },
+  { value: "", label: "All" },
+  { value: "POSTED", label: "Posted" },
+  { value: "REVERSED", label: "Reversed" },
 ];
 
 export const RETURN_STATUS_FILTER_OPTIONS = [
-  { value: "", label: "ALL" },
-  { value: "POSTED", label: "POSTED" },
-  { value: "REVERSED", label: "REVERSED" },
+  { value: "", label: "All" },
+  { value: "POSTED", label: "Posted" },
+  { value: "REVERSED", label: "Reversed" },
 ];
 
 export const CREDIT_STATUS_FILTER_OPTIONS = [
-  { value: "", label: "ALL" },
-  { value: "OPEN", label: "OPEN" },
-  { value: "EXHAUSTED", label: "EXHAUSTED" },
-  { value: "REVERSED", label: "REVERSED" },
+  { value: "", label: "All" },
+  { value: "OPEN", label: "Open" },
+  { value: "EXHAUSTED", label: "Exhausted" },
+  { value: "REVERSED", label: "Reversed" },
 ];
 
 export function creditStatusTone(status: string): StatusPillTone {
