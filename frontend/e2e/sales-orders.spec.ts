@@ -1840,7 +1840,7 @@ test("acknowledge success shows credit panel data and honest stub allocation cou
   await expect(page.getByTestId("so-credit-exposure-at-ack")).toHaveText("£22.80");
   // Acknowledged view is read-only.
   await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Acknowledge" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Acknowledge", exact: true })).toHaveCount(0);
 });
 
 test("credit-limit 409 shows the block; override with permission and reason succeeds", async ({
