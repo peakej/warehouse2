@@ -1,0 +1,163 @@
+# Feature 38 — Modern Interface, Themes and Custom Labels
+
+**Status:** IN PROGRESS on branch `feature/modern-ui-and-labels`. Drafted
+2026-12-26. Stage 1 is built and awaits product owner approval; stages 2
+and 3 are not started.
+
+**Depends on:** 02 (frontend shell), 03 (identity, permissions and audit).
+Touches the wording and styling of nearly every built screen.
+
+**Goal:** Replace the terminal look with a modern business interface that each
+user can set up for themselves, and let a company reword or translate every
+on-screen label without a code change.
+
+**Decision record:** ADR-0050 (Proposed).
+
+**Why:** The interface looks dated beside current business software: capitals,
+square brackets and one monospaced font throughout. Users need lighter and
+darker themes, colour-blind versions and a choice of spacing. Companies need
+their own terms and, later, other languages.
+
+**Stages:** each is tested and accepted before the next starts.
+
+| Stage | Delivers | State |
+|---|---|---|
+| 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Built on the branch |
+| 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Not started |
+| 3. Translation files | XLIFF export and checked import | Not started |
+
+**Candidate rules (provisional IDs — confirm against canonical model):**
+- **UI-01:** Theme and spacing belong to the user, are saved to their account
+  and never affect anyone else. New users start on light and comfy.
+- **UI-02:** Status is never shown by colour alone. Text contrast is at least
+  4.5:1 in every theme.
+- **UI-03:** A layout change saves, then reloads the page. It asks first if the
+  page may hold unsaved work.
+- **UI-04:** Label text is resolved in this order: company text in the user's
+  language, built-in text in that language, company English, built-in English.
+  Built-in English always exists.
+- **UI-05:** Every changed label shows **Reset to default**. It removes the
+  company text for that language only.
+- **UI-06:** Labels change what people see, never codes, permissions, exports,
+  API values or SQL reports.
+- **UI-07:** A translation must keep every placeholder in the English text, or
+  it is refused.
+
+## Requirements
+
+### Stage 1 — new look and personal settings
+
+- **Themes:** light, dark and a colour-blind version of each, all from one set
+  of design tokens. Printed documents and PDFs keep their present layout.
+- **Spacing:** comfy and compact, on every screen.
+- **Wording:** plain sentence case, with no brackets and no capitals for
+  emphasis. API codes do not change; screens translate them for display.
+- **User menu:** a profile icon at the top right at every width. It shows the
+  user's name and role, **User profile**, **Layout** (comfy or compact) and
+  **Sign out**, and works from the keyboard.
+- **User profile page:** the four themes with **Reset to default**, and the
+  user's own details. Open to every signed-in user.
+- **Design rules:** `DESIGN.md` is rewritten, because `AGENTS.md` tells AI
+  tools to follow it.
+
+### Stage 2 — custom labels
+
+- **Coverage:** every front-end label, button, heading, hint and tooltip has a
+  fixed key. Built-in English lives in the code, with a note for translators.
+- **Company text:** stored as key, language and text. English can be overridden
+  and languages can be added without a schema change.
+- **Labels screen:** search, filter by language, edit, and **Reset to default**
+  on each changed label. Administrators only, through a new permission. Every
+  change is audited.
+- **User language:** chosen on the User profile page. New users start in
+  English.
+- **Safety:** labels are plain text; formatting and code in them never run.
+- **Changed English:** when built-in English changes, its translations are
+  marked for review.
+
+### Stage 3 — translation files
+
+- **Export:** one XLIFF 1.2 (`.xlf`) file per language, holding every label with
+  no translation or whose English has changed since. A second choice exports all
+  labels. Each entry carries its key, context, length limit and protected
+  placeholders.
+- **Import:** the returned file is checked and previewed before anything is
+  saved. Entries that are blank, too long, for an unknown label, missing a
+  placeholder or based on old English are skipped, with the reason. Text written
+  in-house is replaced only if the user chooses to.
+
+## Technical Implementation Steps
+
+**Stage 1 (done on the branch)**
+
+1. Add the nullable `density` column to `app_user` and move COBALT and PETROL to
+   `standard` in migration `20261226_0053`; extend
+   `PATCH /api/v1/auth/preferences`.
+2. Rebuild the tokens and component styles in `frontend/src/styles/globals.css`;
+   apply the cookies before first paint in `index.html`.
+3. Convert the wording with `frontend/scripts/plain-wording.mjs`; show codes
+   through `sentenceCase()` in `src/lib/wording.ts`.
+4. Add `src/components/layout/user-menu.tsx`, `src/features/profile/` and the
+   `/profile` route; remove the display controls from the top bar.
+5. Rewrite `DESIGN.md`, add ADR-0050 and update the browser tests.
+
+**Stage 2 (proposed)**
+
+6. Choose the label library; `react-i18next` is suggested because it has
+   built-in fallback languages. Record the choice in an ADR.
+7. Add the company label table, the user language column, the permission, the
+   endpoints and one reversible Alembic revision.
+8. Build the Labels screen and the language choice on the User profile page.
+9. Move screen text into labels one area at a time, updating each area's browser
+   tests with it. Add a check that fails on text written directly in a screen.
+
+**Stage 3 (proposed)**
+
+10. Add the XLIFF writer, reader and checks in the backend, and the export,
+    preview and import steps on the Labels screen.
+11. Try an exported file in a real translation tool before sign-off.
+
+## Acceptance Criteria
+
+**Stage 1**
+
+- [x] Four themes and two spacings work on every screen, and text contrast
+  passes in each theme.
+- [x] Theme and spacing are saved to the user, and Reset to default restores the
+  light theme.
+- [x] The user menu works by mouse, touch and keyboard at every width.
+- [x] A layout change reloads the page and asks first on a page with edits.
+- [x] No screen shows labels in brackets or capitals
+  (`plain-wording.mjs --check`).
+- [x] The migration upgrades and downgrades cleanly.
+- [ ] Someone who is colour blind has tried the colour-blind themes.
+- [ ] The product owner approves the look, the new-user default and ADR-0050.
+
+**Stage 2**
+
+- [ ] Every front-end label and tooltip comes from the label store, with the
+  UI-04 order covered by tests.
+- [ ] English can be overridden and a new language added without a code change.
+- [ ] Every changed label shows Reset to default, and it restores the right text.
+- [ ] Only users with the new permission can change labels, and changes are
+  audited.
+- [ ] Screens cope with labels about 40% longer than English.
+
+**Stage 3**
+
+- [ ] The export holds exactly the untranslated and out-of-date labels, and is
+  valid XLIFF 1.2.
+- [ ] An import never saves an entry that fails a check, and shows why.
+- [ ] A file goes out and comes back through a real translation tool unchanged.
+
+**Every stage**
+
+- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including
+  the migration round trip.
+
+## Out of scope
+
+Translated server error messages, printed documents in other languages,
+translated business data such as product names, dates and currency in other
+formats, themes with colours chosen by the user, and changes to workflows or
+business rules.
