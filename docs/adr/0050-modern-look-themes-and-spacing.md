@@ -3,15 +3,21 @@
 - **Status:** Proposed (2026-12-26, awaiting the product owner's agreement)
 - **Date:** 2026-12-26
 - **Deciders:** Product owner
-- **Related:** `DESIGN.md`, feature 01 (identity and user preferences)
+- **Related:** `DESIGN.md`, features 02, 03 and 38, global constraint 13 in
+  `plans/warehouse2-erp-core/REQUIREMENTS.md`
 
 ## Context
 
 The COBALT and PETROL themes give the application a terminal look: square
 corners, one monospaced font, labels in capitals and buttons in square
-brackets. New users find it dated and harder to read than the products they
-know. Users also asked to choose between roomy and tight spacing, and for
-colours that work with colour blindness.
+brackets. The contributor proposing this change finds it dated beside current
+business software, and asked for a modern look, a choice of roomy or tight
+spacing, and themes that work with colour blindness. No user research has been
+done.
+
+Global constraint 13 names COBALT and PETROL and says not to introduce a new
+visual language, so this decision changes an agreed rule and needs the product
+owner's agreement before any code is merged.
 
 ## Decision
 
@@ -30,7 +36,8 @@ colours that work with colour blindness.
   A layout change reloads the page.
 - **Plain wording:** sentence case, no brackets and no capitals for emphasis.
   API codes do not change; the screens translate them when they show them.
-- `DESIGN.md` is rewritten to match and replaces the terminal rules.
+- `DESIGN.md` is rewritten to match and replaces the terminal rules. Global
+  constraint 13 and the UI contract in `REQUIREMENTS.md` change with it.
 
 ## Consequences
 

@@ -14,8 +14,8 @@ on-screen label without a code change.
 **Decision record:** ADR-0050 (Proposed).
 
 **Why:** The interface looks dated beside current business software: capitals,
-square brackets and one monospaced font throughout. Users need lighter and
-darker themes, colour-blind versions and a choice of spacing. Companies need
+square brackets and one monospaced font throughout. Light, dark and
+colour-blind themes and a choice of spacing let more people work comfortably. Companies need
 their own terms and, later, other languages. `GAP-ANALYSIS-PLUGINS.md` already
 asks for a localisation framework, with text moved out of the code "before the
 codebase doubles"; stage 2 is that work.
