@@ -28,6 +28,7 @@ from app.domains.labels.xliff import (
 from app.domains.platform.audit import AuditService
 
 MAX_ENTRIES_SHOWN = 500
+_NO_TRANSLATION = "No translation in the target line."
 
 _SAVED: tuple[TranslationOutcome, ...] = ("added", "updated", "replaced")
 _SHOWN_FIRST: tuple[TranslationOutcome, ...] = (
@@ -39,8 +40,9 @@ _SHOWN_FIRST: tuple[TranslationOutcome, ...] = (
     "replaced",
     "updated",
     "added",
+    "blank",
+    "unchanged",
 )
-_COUNTED_ONLY: tuple[TranslationOutcome, ...] = ("unchanged", "blank")
 
 
 class TranslationService:
@@ -206,9 +208,17 @@ def _judge(
             reason=reason,
         )
 
+    source_differs = _spaces_joined(unit.source) != _spaces_joined(english)
     if not unit.target:
-        return outcome("blank")
-    if _spaces_joined(unit.source) != _spaces_joined(english):
+        if source_differs:
+            # Easily done by hand: the translation typed over the English.
+            return outcome(
+                "blank",
+                f"{_NO_TRANSLATION} The source line does not match the English now, so it may"
+                " have been typed over.",
+            )
+        return outcome("blank", _NO_TRANSLATION)
+    if source_differs:
         return outcome("outdated", f"Translated from older English: {unit.source.strip()}")
     try:
         LabelService.validate(label, unit.target)
@@ -241,14 +251,22 @@ def _result(
     language: str, entries: list[TranslationEntryOut], *, is_saved: bool
 ) -> TranslationImportOut:
     counts = Counter(entry.outcome for entry in entries)
+    # Most blank entries are simply not translated yet. They are listed only when
+    # nothing can be saved, or when the source line was changed.
+    can_save = any(counts[name] for name in (*_SAVED, "kept"))
     shown = sorted(
-        (entry for entry in entries if entry.outcome not in _COUNTED_ONLY),
+        (
+            entry
+            for entry in entries
+            if entry.outcome != "unchanged"
+            and not (entry.outcome == "blank" and can_save and entry.reason == _NO_TRANSLATION)
+        ),
         key=lambda entry: _SHOWN_FIRST.index(entry.outcome),
     )
     return TranslationImportOut(
         language=language,
         is_saved=is_saved,
-        counts={name: counts[name] for name in (*_SHOWN_FIRST, *_COUNTED_ONLY)},
+        counts={name: counts[name] for name in _SHOWN_FIRST},
         entries=shown[:MAX_ENTRIES_SHOWN],
         entries_total=len(shown),
     )

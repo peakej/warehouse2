@@ -219,3 +219,24 @@ def test_reader_copes_with_changes_translation_tools_make() -> None:
     assert placeholders_in(found["a"]) == {"n"}
     with pytest.raises(XliffError):
         read_xliff(b"<xliff")
+
+
+def test_blank_entries_are_explained_when_nothing_can_be_saved(manager: TestClient) -> None:
+    add_language(manager)
+    plain = LABELS[PLAIN].english
+    only_blank = send(manager, file_with((PLAIN, plain, "")), check=True).json()
+    assert [entry["reason"] for entry in only_blank["entries"]] == [
+        "No translation in the target line."
+    ]
+
+    # The translation was typed over the English instead of into the target.
+    typed_over = send(manager, file_with((SAVE, "Enregistrer", "")), check=True).json()
+    assert typed_over["counts"]["blank"] == 1
+    assert "may have been typed over" in typed_over["entries"][0]["reason"]
+
+    mixed = send(
+        manager,
+        file_with((WITH_VALUES, "Changed", ""), (PLAIN, plain, ""), (SAVE, "Save", "Enregistrer")),
+        check=True,
+    ).json()
+    assert [entry["key"] for entry in mixed["entries"]] == [SAVE, WITH_VALUES]
