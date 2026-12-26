@@ -16,7 +16,15 @@ on-screen label without a code change.
 **Why:** The interface looks dated beside current business software: capitals,
 square brackets and one monospaced font throughout. Users need lighter and
 darker themes, colour-blind versions and a choice of spacing. Companies need
-their own terms and, later, other languages.
+their own terms and, later, other languages. `GAP-ANALYSIS-PLUGINS.md` already
+asks for a localisation framework, with text moved out of the code "before the
+codebase doubles"; stage 2 is that work.
+
+**Agreed rules this changes:** global constraint 13 and the UI contract in
+`REQUIREMENTS.md`, and the non-negotiables in `DESIGN.md` (COBALT and PETROL,
+dark by default, square edges, one monospaced font, capitals). It also adds one
+user menu, where v1 has no overflow menus. ADR-0050 records why. The measured
+COBALT chart colours stay.
 
 **Stages:** each is tested and accepted before the next starts.
 
@@ -154,6 +162,16 @@ their own terms and, later, other languages.
 
 - [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including
   the migration round trip.
+
+## Delivery
+
+Stage 1 changes about 300 files, because labels were typed in capitals and
+brackets in nearly every screen. It cannot meet the 500-line guide as one pull
+request, so it is offered in slices, in this order: saved preferences and
+migration; design rules, tokens and styles; user menu and User profile page; then
+wording, one area of the application at a time. Between slices some screens show
+the old wording in the new style. One large pull request avoids that, if the
+maintainer prefers it.
 
 ## Out of scope
 

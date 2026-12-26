@@ -201,11 +201,12 @@
   --success-soft: #e2f4ea;
   --success-ink: #0b6b3a;
   --info: #0f4fd6;
-  --chart-1: #0f4fd6;
-  --chart-2: #0f766e;
-  --chart-3: #c27a00;
-  --chart-4: #b3202a;
-  --chart-5: #6d3fc4;
+  /* The COBALT chart set, measured to stay distinct with colour blindness. */
+  --chart-1: #0043ce;
+  --chart-2: #947100;
+  --chart-3: #2f4a0b;
+  --chart-4: #0081a1;
+  --chart-5: #711e6c;
   --nav-bg: #0b1f5c;
   --nav-ink: #cdd7f3;
   --nav-strong: #ffffff;
@@ -250,11 +251,11 @@
   --success-soft: #123524;
   --success-ink: #63d297;
   --info: #8ab2ff;
-  --chart-1: #8ab2ff;
-  --chart-2: #5fc9b8;
-  --chart-3: #d99a1c;
-  --chart-4: #ff9a9a;
-  --chart-5: #c4a6ff;
+  --chart-1: #a6c8ff;
+  --chart-2: #42be65;
+  --chart-3: #f1c21b;
+  --chart-4: #ff7eb6;
+  --chart-5: #be95ff;
   --nav-bg: #0a163d;
   --nav-ink: #c0cdf0;
   --nav-strong: #ffffff;
@@ -277,8 +278,6 @@
   --success: #00408f;
   --success-soft: #00408f;
   --success-ink: #ffffff;
-  --chart-3: #c98200;
-  --chart-4: #7d1145;
 }
 
 /* Dark, colour blind */
@@ -292,8 +291,6 @@
   --success: #a9d4ff;
   --success-soft: #a9d4ff;
   --success-ink: #0b1020;
-  --chart-3: #ffb000;
-  --chart-4: #e072b4;
 }
 
 /* Tailwind v4 token bridge */

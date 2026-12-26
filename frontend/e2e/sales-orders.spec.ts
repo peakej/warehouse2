@@ -1688,6 +1688,18 @@ test("list renders KPIs, status labels and required dates, and applies filters",
   await expect(table.getByText("SO-20261205-001")).toHaveCount(0);
 });
 
+test("UI-02 every status has a word and an icon, not only a colour", async ({ page }) => {
+  await setup(page);
+  await page.goto("/sales/sales-orders");
+
+  const pills = page.locator("table .status-pill");
+  await expect(pills.first()).toBeVisible();
+  for (const pill of await pills.all()) {
+    await expect(pill).toHaveText(/\w/);
+    await expect(pill.locator("svg")).toHaveCount(1);
+  }
+});
+
 test("route guard sends a session without the view scope to /denied", async ({
   page,
 }) => {

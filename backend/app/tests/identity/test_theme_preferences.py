@@ -165,3 +165,27 @@ def test_density_preference_persists_and_rejects_unknown_values(
     assert stored is not None
     assert stored.density == "comfy"
     assert stored.theme is None
+
+
+def test_UI_01_display_preferences_belong_to_the_user(
+    identity_client: TestClient,
+    identity_session: Session,
+    platform_engine: Engine,
+) -> None:
+    create_role(identity_session, code="BASIC", permission_codes=["dashboard:view"])
+    user_id, other_id = (
+        create_user(identity_session, login=login, password=PASSWORD, role_codes=["BASIC"]).id
+        for login in ("display-owner", "display-other")
+    )
+    sign_in(identity_client, platform_engine, "display-owner", PASSWORD)
+
+    choice = {"theme": "colour-blind", "theme_mode": "dark", "density": "compact"}
+    updated = identity_client.patch("/api/v1/auth/preferences", json=choice)
+    assert updated.status_code == 200, updated.text
+
+    identity_session.expire_all()
+    owner = identity_session.get(AppUser, user_id)
+    other = identity_session.get(AppUser, other_id)
+    assert owner is not None and other is not None
+    assert (owner.theme, owner.theme_mode, owner.density) == ("colour-blind", "dark", "compact")
+    assert (other.theme, other.theme_mode, other.density) == (None, None, None)

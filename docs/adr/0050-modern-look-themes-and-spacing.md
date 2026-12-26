@@ -19,7 +19,8 @@ colours that work with colour blindness.
   the behaviour stay. The tokens, the styles and the wording change.
 - **Four ready-made themes:** light, dark, and a colour-blind version of each.
   `theme` is `standard` or `colour-blind`, and `theme_mode` is `light` or
-  `dark`. The colour-blind themes change only the status and chart colours.
+  `dark`. The colour-blind themes change only the status colours.
+  Every theme keeps the measured COBALT chart sets.
 - **Two spacings:** comfy and compact, in a new nullable `density` column on
   `app_user`.
 - **New users get light and comfy.** A choice is saved to the user and mirrored

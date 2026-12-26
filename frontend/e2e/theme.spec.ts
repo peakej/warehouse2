@@ -208,7 +208,7 @@ test("the user profile offers four ready-made themes and remembers the choice", 
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
 
-test("changing the layout saves it to the user and reloads the page", async ({ page }) => {
+test("UI-03 changing the layout saves it to the user and reloads the page", async ({ page }) => {
   await mockApp(page);
   await page.goto("/");
   const heightOf = () =>
@@ -231,7 +231,7 @@ test("changing the layout saves it to the user and reloads the page", async ({ p
   await expect(page.getByRole("menuitemradio", { name: "Compact" })).toBeChecked();
 });
 
-test("a layout that cannot be saved is not applied", async ({ page }) => {
+test("UI-03 a layout that cannot be saved is not applied", async ({ page }) => {
   await mockApp(page);
   await page.route("**/api/v1/auth/preferences", (route) =>
     route.fulfill({ status: 500, contentType: "application/json", body: "{}" }),
@@ -242,7 +242,7 @@ test("a layout that cannot be saved is not applied", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-density", "comfy");
 });
 
-test("changing the layout asks before it reloads a page with edits", async ({ page }) => {
+test("UI-03 changing the layout asks before it reloads a page with edits", async ({ page }) => {
   await mockApp(page, {
     ...ADMIN_USER,
     permissions: [...ADMIN_USER.permissions, "catalog:uom:edit", "catalog:uom:view"],
@@ -280,7 +280,7 @@ test("the user menu works from the keyboard", async ({ page }) => {
   await expect(button).toBeFocused();
 });
 
-test("every theme keeps text readable", async ({ page }) => {
+test("UI-02 every theme keeps text readable", async ({ page }) => {
   await mockApp(page);
   await page.goto("/");
   const themes = await openThemes(page);

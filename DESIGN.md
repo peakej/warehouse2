@@ -73,13 +73,15 @@ Text colour on background colour. The colour-blind themes use blue, amber and pl
 
 ### Chart colours
 
-| Token | Light | Dark | Light, colour blind | Dark, colour blind |
-|---|---|---|---|---|
-| `chart-1` | `#0f4fd6` | `#8ab2ff` | `#0f4fd6` | `#8ab2ff` |
-| `chart-2` | `#0f766e` | `#5fc9b8` | `#0f766e` | `#5fc9b8` |
-| `chart-3` | `#c27a00` | `#d99a1c` | `#c98200` | `#ffb000` |
-| `chart-4` | `#b3202a` | `#ff9a9a` | `#7d1145` | `#e072b4` |
-| `chart-5` | `#6d3fc4` | `#c4a6ff` | `#6d3fc4` | `#c4a6ff` |
+These are the COBALT chart sets measured in `docs/02-reviews/2026-12-20-business-theme-research.md`, where the closest pair in each set clears the project targets of 40 Delta E in normal vision and 20 in each colour-vision simulation. The colour-blind themes use the same sets. A replacement set must meet the same targets.
+
+| Token | Light | Dark |
+|---|---|---|
+| `chart-1` | `#0043ce` | `#a6c8ff` |
+| `chart-2` | `#947100` | `#42be65` |
+| `chart-3` | `#2f4a0b` | `#f1c21b` |
+| `chart-4` | `#0081a1` | `#ff7eb6` |
+| `chart-5` | `#711e6c` | `#be95ff` |
 
 Charts always have a legend or direct labels, and the values are available as text or a table. No gradients and no 3D. Do not put text on top of a chart colour.
 
