@@ -24,6 +24,9 @@ colours that work with colour blindness.
   `app_user`.
 - **New users get light and comfy.** A choice is saved to the user and mirrored
   in cookies, so the sign-in page follows it.
+- **Personal settings live with the user:** a profile icon in the top bar opens
+  a menu with the layout choice and a User profile page that holds the themes.
+  A layout change reloads the page.
 - **Plain wording:** sentence case, no brackets and no capitals for emphasis.
   API codes do not change; the screens translate them when they show them.
 - `DESIGN.md` is rewritten to match and replaces the terminal rules.
