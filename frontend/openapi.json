@@ -3549,6 +3549,61 @@
         }
       }
     },
+    "/api/v1/documents/templates/{template_id}/resolve-preview": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Resolve a draft layout for the designer canvas",
+        "operationId": "resolve_template_preview_api_v1_documents_templates__template_id__resolve_preview_post",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolvePreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Resolve Template Preview Api V1 Documents Templates  Template Id  Resolve Preview Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/purchase-orders/{po_id}/document-data": {
       "get": {
         "tags": [
@@ -3685,6 +3740,64 @@
               "type": "string",
               "format": "uuid",
               "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GeneratePdfRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/sales-invoices/{invoice_id}/document.pdf": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Generate a sales invoice PDF",
+        "operationId": "generate_sales_invoice_pdf_api_v1_documents_sales_invoices__invoice_id__document_pdf_post",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
             }
           }
         ],
@@ -33559,6 +33672,12 @@
             "title": "Align",
             "default": "left"
           },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#000000"
+          },
           "width_pct": {
             "type": "integer",
             "maximum": 100.0,
@@ -33575,6 +33694,16 @@
             ],
             "title": "Position",
             "default": "left"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -34829,6 +34958,16 @@
             "title": "Position",
             "default": "left"
           },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "type": {
             "type": "string",
             "const": "column",
@@ -34857,6 +34996,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 }
               ],
@@ -34866,6 +35011,8 @@
                   "barcode": "#/components/schemas/BarcodeBlock",
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -34940,6 +35087,18 @@
             "type": "string",
             "title": "Email"
           },
+          "invoice_bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Bank Account Id"
+          },
           "logo_id": {
             "anyOf": [
               {
@@ -35005,6 +35164,7 @@
           "vat_registration_number",
           "phone",
           "email",
+          "invoice_bank_account_id",
           "logo_id",
           "has_logo",
           "logo",
@@ -35173,6 +35333,18 @@
               }
             ],
             "title": "Email"
+          },
+          "invoice_bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Bank Account Id"
           }
         },
         "additionalProperties": false,
@@ -38818,6 +38990,12 @@
             "title": "Align",
             "default": "left"
           },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#000000"
+          },
           "width_pct": {
             "type": "integer",
             "maximum": 100.0,
@@ -38834,6 +39012,16 @@
             ],
             "title": "Position",
             "default": "left"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -41840,6 +42028,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 },
                 {
@@ -41857,6 +42051,8 @@
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -41889,6 +42085,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 },
                 {
@@ -41906,6 +42108,8 @@
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -41938,6 +42142,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 },
                 {
@@ -41955,6 +42165,8 @@
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -41987,6 +42199,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 },
                 {
@@ -42004,6 +42222,8 @@
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -42036,6 +42256,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 },
                 {
@@ -42053,6 +42279,8 @@
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -42085,6 +42313,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 },
                 {
@@ -42102,6 +42336,8 @@
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -42134,6 +42370,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 },
                 {
@@ -42151,6 +42393,8 @@
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -42621,6 +42865,16 @@
             ],
             "title": "Position",
             "default": "left"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -54408,6 +54662,55 @@
         "title": "PurchaseReturnReverseRequest",
         "description": "Reverse a posted purchase return; the reason is optional and audited."
       },
+      "QrBlock": {
+        "properties": {
+          "width_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Width Pct",
+            "default": 100
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Position",
+            "default": "left"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "type": "string",
+            "const": "qr",
+            "title": "Type",
+            "default": "qr"
+          },
+          "field": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Field"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field"
+        ],
+        "title": "QrBlock",
+        "description": "QR code of a barcode-capable text field (slice 4).\n\nThe module matrix is computed once in ``resolve()`` so both renderers draw\nidentical codes; QR modules stay black regardless of element colour."
+      },
       "QuantityValidationOut": {
         "properties": {
           "value": {
@@ -57004,6 +57307,82 @@
         "title": "ReportExportOut",
         "description": "Reporting-owned export status (export fields + job state)."
       },
+      "ResolvePreviewPage": {
+        "properties": {
+          "width_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Width Mm"
+          },
+          "height_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Height Mm"
+          },
+          "margin_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Margin Mm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "width_mm",
+          "height_mm",
+          "margin_mm"
+        ],
+        "title": "ResolvePreviewPage",
+        "description": "Draft page setup override for the resolve-preview endpoint.\n\nSame constraints as template create; all three fields are required inside\nthe override so a partial page cannot silently reset the saved margin."
+      },
+      "ResolvePreviewRequest": {
+        "properties": {
+          "layout": {
+            "$ref": "#/components/schemas/TemplateLayout"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResolvePreviewPage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "layout"
+        ],
+        "title": "ResolvePreviewRequest",
+        "description": "Body for ``POST /templates/{id}/resolve-preview``: draft layout + page."
+      },
       "ReturnLineRequest": {
         "properties": {
           "sales_order_line_id": {
@@ -57397,6 +57776,53 @@
         },
         "type": "object",
         "title": "RoleUpdateRequest"
+      },
+      "RuleBlock": {
+        "properties": {
+          "width_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Width Pct",
+            "default": 100
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Position",
+            "default": "left"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "type": "string",
+            "const": "rule",
+            "title": "Type",
+            "default": "rule"
+          },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#000000"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RuleBlock",
+        "description": "Horizontal rule (divider line); fixed 0.5 mm, colour configurable."
       },
       "SalesAnalysisOut": {
         "properties": {
@@ -63446,6 +63872,16 @@
             ],
             "title": "Height Mm",
             "default": "5"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -67080,6 +67516,16 @@
             "title": "Position",
             "default": "left"
           },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "type": {
             "type": "string",
             "const": "table",
@@ -67090,7 +67536,8 @@
             "type": "string",
             "enum": [
               "lines",
-              "charges"
+              "charges",
+              "vat_summary"
             ],
             "title": "Source"
           },
@@ -67151,6 +67598,12 @@
             "title": "Align",
             "default": "left"
           },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#000000"
+          },
           "width_pct": {
             "type": "integer",
             "maximum": 100.0,
@@ -67202,6 +67655,7 @@
             "enum": [
               "purchase_order",
               "sales_order_acknowledgement",
+              "sales_invoice",
               "putaway_label",
               "package_label"
             ],
@@ -67659,6 +68113,12 @@
             "title": "Align",
             "default": "left"
           },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#000000"
+          },
           "width_pct": {
             "type": "integer",
             "maximum": 100.0,
@@ -67675,6 +68135,16 @@
             ],
             "title": "Position",
             "default": "left"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -67734,6 +68204,12 @@
             "title": "Align",
             "default": "right"
           },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#000000"
+          },
           "width_pct": {
             "type": "integer",
             "maximum": 100.0,
@@ -67750,6 +68226,16 @@
             ],
             "title": "Position",
             "default": "left"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -69625,6 +70111,45 @@
           "box7_net_raw"
         ],
         "title": "VatReturnOut"
+      },
+      "VisibleWhen": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Field"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "is_set",
+              "is_not_set",
+              "equals",
+              "not_equals"
+            ],
+            "title": "Op",
+            "default": "is_set"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field"
+        ],
+        "title": "VisibleWhen",
+        "description": "Declarative conditional-visibility rule (DOC-25, slice 4).\n\nPick-list only: a catalogue field (header/page scope, checked semantically\nin ``fields.validate_layout``), one of four fixed operators and an optional\ncomparison value. No expression language exists anywhere in the model."
       },
       "WarehouseCreateRequest": {
         "properties": {

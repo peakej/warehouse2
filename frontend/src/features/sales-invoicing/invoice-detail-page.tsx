@@ -13,6 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { AttachmentsPanel } from "@/features/attachments/attachments-panel";
+import { downloadPdfBlob, generateSalesInvoicePdf } from "@/features/documents/api";
 import { shipmentQueryOptions } from "@/features/fulfilment/queries";
 import { formatQuantity, formatTimestamp } from "@/features/inventory/format";
 import { allAccountsQueryOptions, journalQueryOptions } from "@/features/ledger/queries";
@@ -51,6 +53,8 @@ import { sentenceCase } from "@/lib/wording";
 export interface InvoiceDetailPageProps {
   salesInvoiceId: string;
   canVoid: boolean;
+  /** sales:invoice:edit — gates adding attachments. */
+  canEdit?: boolean;
   canCredit: boolean;
   canWriteoff: boolean;
   /** sales:creditcontrol:manage — gates open/close dispute actions. */
@@ -69,6 +73,7 @@ export interface InvoiceDetailPageProps {
 export function InvoiceDetailPage({
   salesInvoiceId,
   canVoid,
+  canEdit = false,
   canCredit,
   canWriteoff,
   canManageCreditControl = false,
@@ -196,6 +201,29 @@ export function InvoiceDetailPage({
 
   const writeOffsQuery = useQuery(writeOffsQueryOptions(salesInvoiceId, Boolean(invoice)));
   const writeOffs = writeOffsQuery.data ?? [];
+
+  // Invoice PDF ---------------------------------------------------------------
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+
+  const handleInvoicePdf = async () => {
+    if (!invoice || pdfBusy) return;
+    setPdfBusy(true);
+    setPdfError(null);
+    try {
+      const blob = await generateSalesInvoicePdf(invoice.id);
+      downloadPdfBlob(blob, `${invoice.document_number}.pdf`);
+      showToast(t("sales-invoicing.invoice-pdf-saved-to-attachments", "Invoice PDF saved to attachments."));
+      void queryClient.invalidateQueries({ queryKey: ["attachments"] });
+    } catch (error) {
+      setPdfError(apiErrorMessage(error, t(
+        "sales-invoicing.the-invoice-pdf-could-not-be-generated",
+        "The invoice PDF could not be generated.",
+      )));
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   // Void dialog -------------------------------------------------------------
   const [voidOpen, setVoidOpen] = useState(false);
@@ -528,6 +556,15 @@ export function InvoiceDetailPage({
                 {t("sales-invoicing.write-off", "Write off")}
               </Button>
             ) : null}
+            {!isCreditNote && !isVoid ? (
+              <Button
+                type="button"
+                disabled={pdfBusy}
+                onClick={() => void handleInvoicePdf()}
+              >
+                {pdfBusy ? t("sales-invoicing.action-generating", "Generating…") : t("sales-invoicing.invoice-pdf", "Invoice PDF")}
+              </Button>
+            ) : null}
             {canVoidNow ? (
               <Button
                 type="button"
@@ -543,6 +580,12 @@ export function InvoiceDetailPage({
           </>
         }
       />
+
+      {pdfError ? (
+        <div className="error-state" role="alert">
+          {pdfError}
+        </div>
+      ) : null}
 
       {isVoid ? (
         <div className="error-state" role="alert" data-testid="invoice-void-notice">
@@ -979,6 +1022,14 @@ export function InvoiceDetailPage({
             canView={canViewCreditControl || canManageCreditControl}
             canManage={canManageCreditControl}
           />
+
+          {isCreditNote ? null : (
+            <AttachmentsPanel
+              recordType="sales_invoice"
+              recordId={invoice.id}
+              canUpload={canEdit}
+            />
+          )}
         </div>
 
         <aside className="rail" aria-label={t("sales-invoicing.invoice-rail", "Invoice rail")}>

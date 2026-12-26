@@ -24,12 +24,17 @@ Align = Literal["left", "center", "right"]
 # isolated in its own row by both renderers (see ``render_pdf``).
 Position = Literal["left", "center", "right"]
 DocumentType = Literal[
-    "purchase_order", "sales_order_acknowledgement", "putaway_label", "package_label"
+    "purchase_order",
+    "sales_order_acknowledgement",
+    "sales_invoice",
+    "putaway_label",
+    "package_label",
 ]
 
 assert set(DOCUMENT_TYPES) == {
     "purchase_order",
     "sales_order_acknowledgement",
+    "sales_invoice",
     "putaway_label",
     "package_label",
 }
@@ -229,6 +234,8 @@ class CompanyProfileUpdateRequest(_StrictModel):
     vat_registration_number: str | None = Field(default=None, max_length=20)
     phone: str | None = Field(default=None, max_length=30)
     email: str | None = Field(default=None, max_length=255)
+    # Changing it needs accounting:bank:reveal: it publishes the full number.
+    invoice_bank_account_id: uuid.UUID | None = None
 
     @field_validator("country_code", mode="before")
     @classmethod
@@ -277,6 +284,7 @@ class CompanyProfileOut(BaseModel):
     vat_registration_number: str
     phone: str
     email: str
+    invoice_bank_account_id: uuid.UUID | None
     logo_id: uuid.UUID | None
     has_logo: bool
     logo: LogoMetaOut | None
@@ -294,7 +302,7 @@ class TemplateCreateRequest(_StrictModel):
     document_type: DocumentType
     name: str = Field(max_length=100)
     # Party scope (optional, immutable after creation): supplier defaults for
-    # purchase_order, customer defaults for sales_order_acknowledgement.
+    # purchase_order, customer defaults for acknowledgements and invoices.
     supplier_id: uuid.UUID | None = None
     customer_id: uuid.UUID | None = None
     page_width_mm: Decimal = Field(gt=0, le=1000)

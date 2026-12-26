@@ -3,7 +3,7 @@
 The single write path for company profiles, logos and templates, and the one
 resolver both renderers consume. Template resolution is party-aware:
 explicit ``template_id`` wins, then the party default (supplier for purchase
-orders, customer for sales-order acknowledgements), then the doctype global
+orders, customer for acknowledgements and invoices), then the doctype global
 default.
 """
 
@@ -20,7 +20,8 @@ from reportlab.graphics.barcode.qr import qrencoder
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.core.errors import ConflictError, NotFoundError, PermissionDeniedError, UnprocessableError
+from app.core.field_crypto import FieldCipher
 from app.domains.charges.models import DocumentChargeMixin
 from app.domains.documents import fields as fields_mod
 from app.domains.documents.models import (
@@ -31,6 +32,8 @@ from app.domains.documents.models import (
 from app.domains.documents.printed_text import built_in_text
 from app.domains.documents.render_pdf import render_pdf
 from app.domains.documents.schemas import DEFAULT_COLOUR, TemplateLayout
+from app.domains.finance.banking.models import BankAccount
+from app.domains.finance.banking.services import REVEAL_SCOPE, BankAccountService
 from app.domains.identity.context import ActorContext
 from app.domains.labels.service import LabelService
 from app.domains.partners.models import Customer, PaymentTerm, Supplier
@@ -44,7 +47,8 @@ from app.domains.platform.audit import AuditService
 from app.domains.platform.money import ZERO, line_vat, round_line_money
 from app.domains.purchasing.orders.models import STATUS_LABELS, PurchaseOrder
 from app.domains.sales.fulfilment.models import Shipment, ShipmentPackage
-from app.domains.sales.orders.models import SalesOrder
+from app.domains.sales.invoices.models import SalesInvoice, SalesInvoiceLine
+from app.domains.sales.orders.models import SalesOrder, SalesOrderLine
 from app.domains.warehouse.models import Location, Warehouse
 
 UNSET: Any = object()
@@ -168,6 +172,14 @@ def _vat_summary(
     ]
 
 
+def _sort_code_text(value: str | None) -> str:
+    """Six digits print as 12-34-56; anything else prints as it was entered."""
+    digits = (value or "").replace("-", "").replace(" ", "")
+    if len(digits) == 6 and digits.isdigit():
+        return f"{digits[:2]}-{digits[2:4]}-{digits[4:]}"
+    return value or ""
+
+
 def _address_text(*parts: str | None) -> str:
     """One address as text, a line per part, leaving out the empty ones."""
     return "\n".join(part.strip() for part in parts if part and part.strip())
@@ -221,11 +233,13 @@ class DocumentDesignService:
         *,
         max_bytes: int,
         max_per_record: int,
+        cipher: FieldCipher | None = None,
     ) -> None:
         self._session = session
         self._storage = storage
         self._max_bytes = max_bytes
         self._max_per_record = max_per_record
+        self._cipher = cipher
 
     # -- profile and logo ------------------------------------------------------
 
@@ -254,6 +268,21 @@ class DocumentDesignService:
             )
         before: dict[str, Any] = {}
         after: dict[str, Any] = {}
+        if "invoice_bank_account_id" in fields:
+            chosen = fields["invoice_bank_account_id"]
+            current = profile.invoice_bank_account_id
+            if chosen != current:
+                # Choosing an account publishes its full number on every invoice.
+                if not actor.has_permission(REVEAL_SCOPE):
+                    raise PermissionDeniedError(
+                        "You need permission to reveal bank details to choose the bank "
+                        "account printed on invoices.",
+                        details={"scope": REVEAL_SCOPE},
+                    )
+                self._validate_invoice_bank_account(chosen)
+                profile.invoice_bank_account_id = chosen
+                before["invoice_bank_account_id"] = str(current) if current else None
+                after["invoice_bank_account_id"] = str(chosen) if chosen else None
         for name in _PROFILE_FIELDS:
             if name in fields and fields[name] is not UNSET:
                 before[name] = getattr(profile, name)
@@ -272,6 +301,21 @@ class DocumentDesignService:
             request_id=request_id,
         )
         return profile
+
+    def _validate_invoice_bank_account(self, bank_account_id: uuid.UUID | None) -> None:
+        if bank_account_id is None:
+            return
+        account = self._session.get(BankAccount, bank_account_id)
+        if account is None or not account.is_active:
+            raise UnprocessableError(
+                "Choose an active company bank account for invoices.",
+                details={"field": "invoice_bank_account_id"},
+            )
+        if account.account_number is None or account.sort_code is None:
+            raise UnprocessableError(
+                "The bank account needs a sort code and an account number to print on invoices.",
+                details={"field": "invoice_bank_account_id"},
+            )
 
     def upload_logo(
         self,
@@ -381,22 +425,39 @@ class DocumentDesignService:
             "company_office_line": _office_line(profile),
         }
 
-    def _printed_text(self, profile: CompanyDocumentProfile) -> dict[str, Any]:
-        """The next-steps wording; no contact line until there is a contact.
+    def _texts(self) -> dict[str, str]:
+        """The printed sentences, as the company words them on the Labels screen.
 
-        The company can reword it on the Labels screen. Documents are in English,
-        so another language's text is not used here.
+        Documents are in English, so another language's text is not used here.
         """
         _language, company_text = LabelService(self._session).texts_for("en")
-        texts = {**built_in_text(), **company_text}
-        contact = " or ".join(part for part in (profile.phone, profile.email) if part)
+        return {**built_in_text(), **company_text}
+
+    def _printed_text(self, profile: CompanyDocumentProfile) -> dict[str, Any]:
+        """The next-steps wording; no contact line until there is a contact."""
+        texts = self._texts()
         return {
             "next_steps_heading": texts["printed.next-steps-heading"],
             "next_steps": texts["printed.next-steps"],
             "closing_note": texts["printed.purchase-order-note"],
-            "contact_line": texts["printed.contact"].replace("{contact}", contact)
-            if contact
-            else "",
+            "contact_line": self._contact_line(profile, texts["printed.contact"]),
+        }
+
+    @staticmethod
+    def _contact_line(profile: CompanyDocumentProfile, wording: str) -> str:
+        contact = " or ".join(part for part in (profile.phone, profile.email) if part)
+        return wording.replace("{contact}", contact) if contact else ""
+
+    def _invoice_text(
+        self, profile: CompanyDocumentProfile, invoice_number: str, due_date: date
+    ) -> dict[str, Any]:
+        texts = self._texts()
+        due = fields_mod.format_value("date", "uk_long", due_date)
+        return {
+            "payment_request": texts["printed.payment-request"]
+            .replace("{due_date}", due)
+            .replace("{invoice_number}", invoice_number),
+            "contact_line": self._contact_line(profile, texts["printed.invoice-contact"]),
         }
 
     # -- template validation helpers --------------------------------------------
@@ -417,9 +478,12 @@ class DocumentDesignService:
                 "Purchase order templates cannot be customer-scoped.",
                 details={"customer_id": str(customer_id)},
             )
-        if document_type == "sales_order_acknowledgement" and supplier_id is not None:
+        if (
+            document_type in ("sales_order_acknowledgement", "sales_invoice")
+            and supplier_id is not None
+        ):
             raise UnprocessableError(
-                "Sales order acknowledgement templates cannot be supplier-scoped.",
+                "Sales document templates cannot be supplier-scoped.",
                 details={"supplier_id": str(supplier_id)},
             )
         if document_type in ("putaway_label", "package_label") and (
@@ -1274,55 +1338,12 @@ class DocumentDesignService:
             "payment_term_code": term_code,
             "acknowledged_by": order.acknowledged_by,
             "acknowledged_at": order.acknowledged_at,
-            "customer_code": order.customer_code,
-            "customer_name": order.customer_name,
-            "customer_address_line1": order.customer_address_line1,
-            "customer_address_line2": order.customer_address_line2,
-            "customer_city": order.customer_city,
-            "customer_county": order.customer_county,
-            "customer_postcode": order.customer_postcode,
-            "customer_country_code": order.customer_country_code,
-            "customer_address": _address_text(
-                order.customer_address_line1,
-                order.customer_address_line2,
-                order.customer_city,
-                order.customer_county,
-                order.customer_postcode,
-                order.customer_country_code if order.customer_country_code != domestic else None,
-            ),
-            "delivery_address": _address_text(
-                order.delivery_address_line1,
-                order.delivery_address_line2,
-                order.delivery_city,
-                order.delivery_county,
-                order.delivery_postcode,
-                order.delivery_country_code if order.delivery_country_code != domestic else None,
-            ),
-            "delivery_address_line1": order.delivery_address_line1,
-            "delivery_address_line2": order.delivery_address_line2,
-            "delivery_city": order.delivery_city,
-            "delivery_county": order.delivery_county,
-            "delivery_postcode": order.delivery_postcode,
-            "delivery_country_code": order.delivery_country_code,
+            **self._customer_fields(order, domestic),
+            **self._delivery_fields(order, domestic),
             "warehouse_code": order.warehouse_code,
             "warehouse_name": order.warehouse_name,
         }
-        lines = [
-            {
-                "line_number": Decimal(line.line_number),
-                "product_sku": line.product_sku,
-                "product_description": line.product_description,
-                "quantity": line.quantity,
-                "uom_code": line.uom_code,
-                "unit_price": line.unit_price,
-                "discount_percent": line.discount_percent,
-                "vat_rate_pct": line.vat_rate_pct,
-                "net_amount": line.net_amount,
-                "vat_amount": line.vat_amount,
-                "gross_amount": line.gross_amount,
-            }
-            for line in order.lines
-        ]
+        lines = self._sales_line_rows(order.lines)
         totals = {
             "net_total": order.line_net_total,
             "vat_total": order.line_vat_total,
@@ -1339,6 +1360,141 @@ class DocumentDesignService:
             "totals": totals,
         }
         return data, order
+
+    @staticmethod
+    def _customer_fields(document: SalesOrder | SalesInvoice, domestic: str) -> dict[str, Any]:
+        """The customer as frozen on the document, plus one printable address."""
+        country = document.customer_country_code
+        return {
+            "customer_code": document.customer_code,
+            "customer_name": document.customer_name,
+            "customer_address_line1": document.customer_address_line1,
+            "customer_address_line2": document.customer_address_line2,
+            "customer_city": document.customer_city,
+            "customer_county": document.customer_county,
+            "customer_postcode": document.customer_postcode,
+            "customer_country_code": country,
+            "customer_address": _address_text(
+                document.customer_address_line1,
+                document.customer_address_line2,
+                document.customer_city,
+                document.customer_county,
+                document.customer_postcode,
+                country if country != domestic else None,
+            ),
+        }
+
+    @staticmethod
+    def _delivery_fields(order: SalesOrder, domestic: str) -> dict[str, Any]:
+        country = order.delivery_country_code
+        return {
+            "delivery_address": _address_text(
+                order.delivery_address_line1,
+                order.delivery_address_line2,
+                order.delivery_city,
+                order.delivery_county,
+                order.delivery_postcode,
+                country if country != domestic else None,
+            ),
+            "delivery_address_line1": order.delivery_address_line1,
+            "delivery_address_line2": order.delivery_address_line2,
+            "delivery_city": order.delivery_city,
+            "delivery_county": order.delivery_county,
+            "delivery_postcode": order.delivery_postcode,
+            "delivery_country_code": country,
+        }
+
+    @staticmethod
+    def _sales_line_rows(
+        lines: Sequence[SalesOrderLine] | Sequence[SalesInvoiceLine],
+    ) -> list[dict[str, Any]]:
+        return [
+            {
+                "line_number": Decimal(line.line_number),
+                "product_sku": line.product_sku,
+                "product_description": line.product_description,
+                "quantity": line.quantity,
+                "uom_code": line.uom_code,
+                "unit_price": line.unit_price,
+                "discount_percent": line.discount_percent,
+                "vat_rate_pct": line.vat_rate_pct,
+                "net_amount": line.net_amount,
+                "vat_amount": line.vat_amount,
+                "gross_amount": line.gross_amount,
+            }
+            for line in lines
+        ]
+
+    def _bank_fields(self, profile: CompanyDocumentProfile) -> dict[str, Any]:
+        """The chosen account's details; empty when no account is chosen.
+
+        The payer's bank checks the account holder's name, so the company name
+        prints rather than our internal name for the account.
+        """
+        if profile.invoice_bank_account_id is None:
+            return {"bank_account_name": "", "bank_sort_code": "", "bank_account_number": ""}
+        account = self._session.get(BankAccount, profile.invoice_bank_account_id)
+        if account is None or not account.is_active:
+            raise ConflictError(
+                "The bank account chosen for invoices is no longer active. "
+                "Choose another in the company document profile.",
+                details={"field": "invoice_bank_account_id", "reason": "bank_account_inactive"},
+            )
+        plain = BankAccountService(self._session, self._cipher).plain_numbers(account)
+        return {
+            "bank_account_name": profile.company_name,
+            "bank_sort_code": _sort_code_text(plain["sort_code"]),
+            "bank_account_number": plain["account_number"] or "",
+        }
+
+    def sales_invoice_data(self, invoice_id: uuid.UUID) -> tuple[dict[str, Any], SalesInvoice]:
+        """Real invoice data from the invoice's own frozen lines and totals.
+
+        The customer's reference and the delivery address live on the order.
+        """
+        invoice = self._session.get(SalesInvoice, invoice_id)
+        if invoice is None:
+            raise NotFoundError("Sales invoice not found.")
+        order = self._session.get_one(SalesOrder, invoice.sales_order_id)
+        profile = self.get_profile()
+        term = (
+            self._session.get(PaymentTerm, invoice.payment_term_id)
+            if invoice.payment_term_id is not None
+            else None
+        )
+        domestic = profile.country_code or "GB"
+        flat: dict[str, Any] = {
+            **self._company_fields(profile),
+            **self._invoice_text(profile, invoice.document_number, invoice.due_date),
+            **self._bank_fields(profile),
+            **self._customer_fields(invoice, domestic),
+            **self._delivery_fields(order, domestic),
+            "document_number": invoice.document_number,
+            "invoice_date": invoice.document_date,
+            "due_date": invoice.due_date,
+            "sales_order_number": order.document_number,
+            "reference": order.reference,
+            "currency_code": invoice.currency_code,
+            "status_label": invoice.status_label,
+            "payment_term_code": term.code if term is not None else None,
+            "warehouse_code": order.warehouse_code,
+            "warehouse_name": order.warehouse_name,
+        }
+        lines = self._sales_line_rows(invoice.lines)
+        charges = self._charge_rows(invoice.charges)
+        return {
+            "fields": flat,
+            "lines": lines,
+            "charges": charges,
+            "vat_summary": _vat_summary(lines, charges),
+            "totals": {
+                "net_total": invoice.line_net_total,
+                "vat_total": invoice.line_vat_total,
+                "charge_net_total": invoice.charge_net_total,
+                "charge_vat_total": invoice.charge_vat_total,
+                "grand_total": invoice.grand_total,
+            },
+        }, invoice
 
     @staticmethod
     def _charge_rows(charges: Sequence[DocumentChargeMixin]) -> list[dict[str, Any]]:
@@ -1511,7 +1667,7 @@ class DocumentDesignService:
                 "vat_summary": _vat_summary(lines, charges),
                 "totals": totals,
             }
-        if document_type == "sales_order_acknowledgement":
+        if document_type in ("sales_order_acknowledgement", "sales_invoice"):
             flat = {
                 **company,
                 **self._printed_text(profile),
@@ -1545,6 +1701,20 @@ class DocumentDesignService:
                 "warehouse_code": "MAIN-WAREHOUSE-01",
                 "warehouse_name": "Main Warehouse (Example) Limited",
             }
+            if document_type == "sales_invoice":
+                due = date(2027, 1, 10)
+                flat |= {
+                    **self._invoice_text(profile, "INV-20261211-042", due),
+                    "document_number": "INV-20261211-042",
+                    "invoice_date": sample_date,
+                    "due_date": due,
+                    "sales_order_number": "SO-20261211-042",
+                    "status_label": "Issued",
+                    # Never the real account: the designer is not the place to see it.
+                    "bank_account_name": "Example Company Limited",
+                    "bank_sort_code": "00-00-00",
+                    "bank_account_number": "00000000",
+                }
             lines = [
                 {
                     "line_number": Decimal(1),
@@ -1635,6 +1805,12 @@ class DocumentDesignService:
                 "sales_order_acknowledgement",
                 template_id=template.id,
                 customer_id=sales_order.customer_id,
+            )
+            return self.resolve(resolved_template, data, sample=False)
+        if template.document_type == "sales_invoice":
+            data, invoice = self.sales_invoice_data(record_id)
+            resolved_template = self.resolve_template(
+                "sales_invoice", template_id=template.id, customer_id=invoice.customer_id
             )
             return self.resolve(resolved_template, data, sample=False)
         if template.document_type == "package_label":
@@ -1774,6 +1950,40 @@ class DocumentDesignService:
             request_id=request_id,
         )
         return pdf_bytes, order, template
+
+    def generate_sales_invoice_pdf(
+        self,
+        actor: ActorContext,
+        invoice_id: uuid.UUID,
+        *,
+        template_id: uuid.UUID | None = None,
+        request_id: str | None = None,
+    ) -> tuple[bytes, SalesInvoice, DocumentTemplate]:
+        """Generate, store on the invoice, audit, then return bytes (DOC-06).
+
+        A void invoice must not be sent, and a credit note asks for no payment,
+        so both are refused.
+        """
+        data, invoice = self.sales_invoice_data(invoice_id)
+        if invoice.invoice_type != "INVOICE" or invoice.status == "VOID":
+            raise ConflictError(
+                "An invoice PDF can only be produced for a sales invoice that is not void.",
+                details={"field": "status", "reason": "not_printable"},
+            )
+        template = self.resolve_template(
+            "sales_invoice", template_id=template_id, customer_id=invoice.customer_id
+        )
+        pdf_bytes = self._render_and_store(
+            actor,
+            template,
+            data,
+            record_type="sales_invoice",
+            entity_type="SALES_INVOICE",
+            record_id=invoice.id,
+            document_number=invoice.document_number,
+            request_id=request_id,
+        )
+        return pdf_bytes, invoice, template
 
     def generate_putaway_pdf(
         self, location_id: uuid.UUID, *, template_id: uuid.UUID | None = None

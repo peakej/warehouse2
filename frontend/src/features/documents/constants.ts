@@ -16,6 +16,7 @@ export const LOCATION_VIEW_PERMISSION = "warehouse:location:view";
 export const DOCUMENT_TYPES: readonly DocumentType[] = [
   "purchase_order",
   "sales_order_acknowledgement",
+  "sales_invoice",
   "putaway_label",
   "package_label",
 ];
@@ -23,6 +24,7 @@ export const DOCUMENT_TYPES: readonly DocumentType[] = [
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   purchase_order: t("common.purchase-order", "Purchase order"),
   sales_order_acknowledgement: t("documents.sales-order-acknowledgement", "Sales order acknowledgement"),
+  sales_invoice: t("documents.sales-invoice", "Sales invoice"),
   putaway_label: t("documents.putaway-label", "Putaway label"),
   package_label: t("documents.package-label", "Package label"),
 };
@@ -55,6 +57,7 @@ export const PAGE_SECTIONS: readonly LayoutSection[] = [
 export const ORDER_DOCUMENT_TYPES: readonly DocumentType[] = [
   "purchase_order",
   "sales_order_acknowledgement",
+  "sales_invoice",
 ];
 
 export const LABEL_DOCUMENT_TYPES: readonly DocumentType[] = [

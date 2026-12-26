@@ -682,11 +682,14 @@ if (fs.existsSync("openapi.json")) collectCodes();
 if (fs.existsSync(PRINTED_TEXT)) {
   const printed = JSON.parse(fs.readFileSync(PRINTED_TEXT, "utf8"));
   for (const [key, english] of Object.entries(printed)) {
-    const documents = key.startsWith("printed.next-steps")
-      ? ["sales-order-acknowledgement"]
-      : key === "printed.purchase-order-note"
-        ? ["purchase-order"]
-        : ["sales-order-acknowledgement", "purchase-order"];
+    const documents = {
+      "printed.next-steps-heading": ["sales-order-acknowledgement"],
+      "printed.next-steps": ["sales-order-acknowledgement"],
+      "printed.contact": ["sales-order-acknowledgement", "purchase-order"],
+      "printed.purchase-order-note": ["purchase-order"],
+      "printed.payment-request": ["sales-invoice"],
+      "printed.invoice-contact": ["sales-invoice"],
+    }[key];
     for (const name of documents) register(key, english, name, "printed text");
   }
 }

@@ -38,7 +38,9 @@ function SettingsRoute() {
         )}
       />
       {auth.hasPermission(session, "documents:design:edit") ? (
-        <CompanyProfileSection />
+        <CompanyProfileSection
+          canChooseBankAccount={auth.hasPermission(session, "accounting:bank:reveal")}
+        />
       ) : null}
     </>
   );

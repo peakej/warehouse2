@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
+import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
+import { bankAccountsQueryOptions } from "@/features/banking/queries";
 import { t } from "@/lib/labels";
 import { apiErrorMessage, companyLogoUrl, updateCompanyProfile, uploadCompanyLogo } from "./api";
 import { companyProfileQueryOptions, invalidateDocumentQueries } from "./queries";
@@ -50,7 +52,12 @@ const EMPTY_VALUES: ProfileValues = {
  * a two-letter code input, so this section reuses that pattern rather than
  * inventing a country select.
  */
-export function CompanyProfileSection() {
+export function CompanyProfileSection({
+  canChooseBankAccount = false,
+}: {
+  /** accounting:bank:reveal — the chosen account's full number is printed. */
+  canChooseBankAccount?: boolean;
+}) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [overrides, setOverrides] = useState<Partial<ProfileValues>>({});
@@ -60,6 +67,16 @@ export function CompanyProfileSection() {
   const profileQuery = useQuery(companyProfileQueryOptions());
   const profile = profileQuery.data?.data;
   const etag = profileQuery.data?.etag ?? (profile ? `"${profile.version}"` : null);
+
+  const [bankAccountOverride, setBankAccountOverride] = useState<string | null>(null);
+  const bankAccountId = bankAccountOverride ?? profile?.invoice_bank_account_id ?? "";
+  const bankAccountsQuery = useQuery({
+    ...bankAccountsQueryOptions({ pageSize: 100 }),
+    enabled: canChooseBankAccount,
+  });
+  const bankAccounts = (bankAccountsQuery.data?.data ?? []).filter(
+    (row) => row.is_active || row.id === bankAccountId,
+  );
 
   const valueFor = (key: ProfileFieldKey): string =>
     overrides[key] ?? (profile ? String(profile[key] ?? "") : EMPTY_VALUES[key]);
@@ -77,6 +94,7 @@ export function CompanyProfileSection() {
     onSuccess: (result) => {
       queryClient.setQueryData(["documents", "company-profile"], result);
       setOverrides({});
+      setBankAccountOverride(null);
       setSaveError(null);
       showToast(t("documents.company-profile-saved", "Company profile saved."));
     },
@@ -113,6 +131,9 @@ export function CompanyProfileSection() {
       vat_registration_number: valueFor("vat_registration_number"),
       phone: valueFor("phone"),
       email: valueFor("email"),
+      ...(bankAccountOverride === null
+        ? {}
+        : { invoice_bank_account_id: bankAccountOverride || null }),
     });
   };
 
@@ -172,6 +193,31 @@ export function CompanyProfileSection() {
                   }
                 />
               </Field>
+              {canChooseBankAccount ? (
+                <Field
+                  label={t("documents.bank-account-on-invoices", "Bank account on invoices")}
+                  htmlFor="company-profile-bank-account"
+                  hint={t(
+                    "documents.its-sort-code-and-account-number-print",
+                    "Its sort code and account number print on every sales invoice",
+                  )}
+                >
+                  <Select
+                    id="company-profile-bank-account"
+                    aria-label={t("documents.bank-account-on-invoices", "Bank account on invoices")}
+                    disabled={bankAccountsQuery.isPending || bankAccountsQuery.isError}
+                    value={bankAccountId}
+                    onChange={(event) => setBankAccountOverride(event.target.value)}
+                  >
+                    <option value="">{t("documents.none-no-bank-details-printed", "None — no bank details printed")}</option>
+                    {bankAccounts.map((row) => (
+                      <option key={row.id} value={row.id}>
+                        {row.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              ) : null}
             </div>
 
             <div className="form-actions">

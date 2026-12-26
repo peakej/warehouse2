@@ -1,4 +1,4 @@
-"""Migrations 0055 to 0057 update the default acknowledgement only if unedited (DOC-32)."""
+"""Default template migrations: 0055 to 0057 (DOC-32) and 0058 (DOC-39)."""
 
 from __future__ import annotations
 
@@ -73,6 +73,37 @@ def test_DOC_32_layout_migration_keeps_an_edited_template(
         assert _layouts(engine)[seed_id] == edited
         command.downgrade(config, "-1")
         assert _layouts(engine)[seed_id] == edited
+    finally:
+        try:
+            command.downgrade(config, "base")
+            command.upgrade(config, "head")
+        finally:
+            engine.dispose()
+            os.environ["WAREHOUSE2_DATABASE_URL"] = dummy_url
+            get_settings.cache_clear()
+
+
+def test_DOC_39_invoice_migration_seeds_the_application_layout(
+    test_database_url: str, platform_engine: Engine
+) -> None:
+    from app.core.config import get_settings
+
+    _ = platform_engine
+    config = _alembic_config()
+    dummy_url = os.environ["WAREHOUSE2_DATABASE_URL"]
+    os.environ["WAREHOUSE2_DATABASE_URL"] = test_database_url
+    get_settings.cache_clear()
+    engine = create_engine(test_database_url)
+    seed = next(s for s in SEED_TEMPLATES if s.document_type == "sales_invoice")
+    try:
+        command.downgrade(config, "base")
+        command.upgrade(config, "20261226_0058")
+        upgraded = _layouts(engine)
+        assert upgraded[str(seed.id)] == seed.layout
+        command.downgrade(config, "-1")
+        assert _layouts(engine) == {k: v for k, v in upgraded.items() if k != str(seed.id)}
+        command.upgrade(config, "20261226_0058")
+        assert _layouts(engine) == upgraded
     finally:
         try:
             command.downgrade(config, "base")
