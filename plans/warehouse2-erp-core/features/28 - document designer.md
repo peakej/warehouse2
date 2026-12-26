@@ -213,7 +213,7 @@ sales-order data with the acknowledgement PDF follow-up.
       charges, totals and delivery address, is stored and audited like a
       purchase-order PDF, uses the customer's template when there is one, is
       refused before acknowledgement and after cancellation, and needs
-      `sales:order:view` (tests DOC-25…DOC-29).
+      `sales:order:view` (tests DOC-26…DOC-29 and DOC-36).
 - [x] The default acknowledgement prints the delivery address as one block
       without labels or empty lines, and the customer's reference (DOC-30).
       Printed documents leave out a charges table that has no rows; the
@@ -225,6 +225,11 @@ sales-order data with the acknowledgement PDF follow-up.
       Charge totals print only when there are charges (DOC-34). The next-steps
       wording is held in `printed_text.json`, not in a template. Migration
       `20261226_0056` adds the profile fields and updates an unedited default.
+- [x] The default order documents share one design (`_family_layout` in
+      `fields.py`): header, tables, totals and footer are defined once, and the
+      purchase order uses them (DOC-38). A document with mixed VAT rates prints
+      a net and VAT summary by rate that agrees with its totals (DOC-37).
+      Migration `20261226_0057` updates unedited defaults.
 - [x] Tables print with a shaded header and light row lines, and the grand
       total on a shaded bar, in the PDF and on the print page.
 - [x] Design actions require `documents:design:edit`; a purchase-order

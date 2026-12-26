@@ -38,6 +38,8 @@ from reportlab.platypus import (
 )
 from reportlab.platypus.flowables import Flowable
 
+from app.domains.documents.fields import OPTIONAL_TABLES
+
 _MM = 72.0 / 25.4
 _COUNTER = itertools.count()
 
@@ -345,10 +347,12 @@ def _block_flowable(block: dict[str, Any], width: float, logo_bytes: bytes | Non
     return Spacer(1, 1)
 
 
-def _is_empty_charges_table(block: dict[str, Any]) -> bool:
-    """A document without charges prints no charges table, not bare headings."""
+def _is_empty_optional_table(block: dict[str, Any]) -> bool:
+    """A document without charges, or with one VAT rate, prints no such table."""
     return (
-        block.get("kind") == "table" and block.get("source") == "charges" and not block.get("rows")
+        block.get("kind") == "table"
+        and block.get("source") in OPTIONAL_TABLES
+        and not block.get("rows")
     )
 
 
@@ -431,7 +435,7 @@ def _row_flowables(
     blocks: list[dict[str, Any]], frame_width: float, logo_bytes: bytes | None
 ) -> list[Flowable]:
     flowables: list[Flowable] = []
-    for row in _group_rows([b for b in blocks if not _is_empty_charges_table(b)]):
+    for row in _group_rows([b for b in blocks if not _is_empty_optional_table(b)]):
         if len(row) == 1 and row[0].get("kind") == "page_break":
             flowables.append(PageBreak())
             continue

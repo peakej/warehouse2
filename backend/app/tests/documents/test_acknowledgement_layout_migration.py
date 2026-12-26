@@ -1,4 +1,4 @@
-"""Migrations 0055 and 0056 update the default acknowledgement only if unedited (DOC-32)."""
+"""Migrations 0055 to 0057 update the default acknowledgement only if unedited (DOC-32)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,8 @@ from sqlalchemy import Engine, create_engine, text
 from app.domains.documents.fields import SEED_TEMPLATES
 
 _BACKEND_DIR = Path(__file__).resolve().parents[3]
-_REVISIONS = ("20261226_0055", "20261226_0056")
+_REVISIONS = ("20261226_0055", "20261226_0056", "20261226_0057")
+_PURCHASE_ORDER_ID = next(str(s.id) for s in SEED_TEMPLATES if s.document_type == "purchase_order")
 _SEED = next(s for s in SEED_TEMPLATES if s.document_type == "sales_order_acknowledgement")
 
 
@@ -52,13 +53,13 @@ def test_DOC_32_layout_migration_keeps_an_edited_template(
             # From an empty database the default is the application's layout.
             assert upgraded[seed_id] == _SEED.layout
 
-        # Down one step: only the acknowledgement goes back.
+        # Down one step: only the documents this revision changed go back.
         command.downgrade(config, "-1")
         previous = _layouts(engine)
         assert previous[seed_id] != upgraded[seed_id]
-        assert {k: v for k, v in previous.items() if k != seed_id} == {
-            k: v for k, v in upgraded.items() if k != seed_id
-        }
+        # 0057 also changes the purchase order; the labels never change.
+        changed = {seed_id, _PURCHASE_ORDER_ID} if revision == _REVISIONS[-1] else {seed_id}
+        assert {k for k in previous if previous[k] != upgraded[k]} == changed
 
         # An edited template survives both directions.
         edited = json.loads(json.dumps(previous[seed_id]))

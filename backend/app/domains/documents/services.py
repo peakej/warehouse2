@@ -133,6 +133,40 @@ def _block_visible(block: Any, flat: dict[str, Any]) -> bool:
     return text != value
 
 
+def _vat_summary(
+    lines: list[dict[str, Any]], charges: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Net and VAT per rate, highest rate first, only when the rates are mixed.
+
+    It adds up the rounded line and charge amounts, so it agrees with the totals.
+    """
+    by_rate: dict[Decimal | None, list[Decimal]] = {}
+    amounts = [(row["vat_rate_pct"], row["net_amount"], row["vat_amount"]) for row in lines]
+    amounts += [
+        (row["vat_rate_pct"], row["effective_amount"], row["vat_amount"]) for row in charges
+    ]
+    for rate, net, vat in amounts:
+        entry = by_rate.setdefault(rate, [ZERO, ZERO])
+        entry[0] += net
+        entry[1] += vat
+    if len(by_rate) < 2:
+        return []
+    return [
+        {
+            "vat_rate_label": "No VAT code"
+            if rate is None
+            else fields_mod.format_value("percent", "pct_trimmed", rate),
+            "net_amount": net,
+            "vat_amount": vat,
+        }
+        for rate, (net, vat) in sorted(
+            by_rate.items(),
+            key=lambda item: item[0] if item[0] is not None else Decimal(-1),
+            reverse=True,
+        )
+    ]
+
+
 def _address_text(*parts: str | None) -> str:
     """One address as text, a line per part, leaving out the empty ones."""
     return "\n".join(part.strip() for part in parts if part and part.strip())
@@ -353,6 +387,7 @@ class DocumentDesignService:
         return {
             "next_steps_heading": texts["printed.next-steps-heading"],
             "next_steps": texts["printed.next-steps"],
+            "closing_note": texts["printed.purchase-order-note"],
             "contact_line": texts["printed.contact"].replace("{contact}", contact)
             if contact
             else "",
@@ -1131,8 +1166,17 @@ class DocumentDesignService:
         if order.payment_term_id is not None:
             term = self._session.get(PaymentTerm, order.payment_term_id)
             term_code = term.code if term is not None else None
+        warehouse = (
+            self._session.get(Warehouse, order.warehouse_id)
+            if order.warehouse_id is not None
+            else None
+        )
+        # A domestic address does not print its own country code; until the
+        # company profile names a country, domestic means GB.
+        domestic = profile.country_code or "GB"
         flat: dict[str, Any] = {
             **self._company_fields(profile),
+            **self._printed_text(profile),
             "document_number": order.document_number,
             "order_date": order.order_date,
             "reference": order.reference,
@@ -1143,6 +1187,14 @@ class DocumentDesignService:
             "status_label": STATUS_LABELS.get(order.status, str(order.status)),
             "supplier_code": order.supplier_code,
             "supplier_name": order.supplier_name,
+            "supplier_address": _address_text(
+                order.supplier_address_line1,
+                order.supplier_address_line2,
+                order.supplier_city,
+                order.supplier_county,
+                order.supplier_postcode,
+                order.supplier_country_code if order.supplier_country_code != domestic else None,
+            ),
             "supplier_address_line1": order.supplier_address_line1,
             "supplier_address_line2": order.supplier_address_line2,
             "supplier_city": order.supplier_city,
@@ -1151,6 +1203,7 @@ class DocumentDesignService:
             "supplier_country_code": order.supplier_country_code,
             "warehouse_code": order.warehouse_code,
             "warehouse_name": order.warehouse_name,
+            "warehouse_address": warehouse.address if warehouse is not None else None,
         }
         lines = [
             {
@@ -1177,7 +1230,13 @@ class DocumentDesignService:
             "charge_vat_total": order.charge_vat_total,
             "grand_total": order.grand_total,
         }
-        return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}, order
+        return {
+            "fields": flat,
+            "lines": lines,
+            "charges": charges,
+            "vat_summary": _vat_summary(lines, charges),
+            "totals": totals,
+        }, order
 
     def sales_order_data(self, order_id: uuid.UUID) -> tuple[dict[str, Any], SalesOrder]:
         """Real acknowledgement data from one sales order's own snapshots.
@@ -1265,10 +1324,12 @@ class DocumentDesignService:
             "charge_vat_total": order.charge_vat_total,
             "grand_total": order.grand_total,
         }
+        charges = self._charge_rows(order.charges)
         data = {
             "fields": flat,
             "lines": lines,
-            "charges": self._charge_rows(order.charges),
+            "charges": charges,
+            "vat_summary": _vat_summary(lines, charges),
             "totals": totals,
         }
         return data, order
@@ -1377,6 +1438,8 @@ class DocumentDesignService:
         if document_type == "purchase_order":
             flat = {
                 **company,
+                **self._printed_text(profile),
+                "warehouse_address": "Example Distribution Park\nExampleton\nEX1 3AA",
                 "document_number": "PO-20261211-042",
                 "order_date": sample_date,
                 "reference": "REF-EXAMPLE-LONG-REFERENCE-001",
@@ -1387,6 +1450,8 @@ class DocumentDesignService:
                 "status_label": "Confirmed",
                 "supplier_code": "SUP-EXAMPLE-001",
                 "supplier_name": "Example Supplier With A Particularly Long Trading Name Limited",
+                "supplier_address": "Unit 12 Example Industrial Estate\nExample Road\n"
+                "Exampleton\nExampleshire\nEX1 2AM",
                 "supplier_address_line1": "Unit 12 Example Industrial Estate",
                 "supplier_address_line2": "Example Road",
                 "supplier_city": "Exampleton",
@@ -1433,7 +1498,13 @@ class DocumentDesignService:
                 "charge_vat_total": Decimal("617.25"),
                 "grand_total": Decimal("1485184.72"),
             }
-            return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}
+            return {
+                "fields": flat,
+                "lines": lines,
+                "charges": charges,
+                "vat_summary": _vat_summary(lines, charges),
+                "totals": totals,
+            }
         if document_type == "sales_order_acknowledgement":
             flat = {
                 **company,
@@ -1492,19 +1563,25 @@ class DocumentDesignService:
                     "rate": Decimal("1.5000"),
                     "amount": Decimal("1480.88"),
                     "effective_amount": Decimal("1480.88"),
-                    "vat_rate_pct": Decimal("20"),
-                    "vat_amount": Decimal("296.18"),
-                    "gross_amount": Decimal("1777.06"),
+                    "vat_rate_pct": Decimal("5"),
+                    "vat_amount": Decimal("74.04"),
+                    "gross_amount": Decimal("1554.92"),
                 }
             ]
             totals = {
                 "net_total": Decimal("987654.32"),
                 "vat_total": Decimal("197530.86"),
                 "charge_net_total": Decimal("1480.88"),
-                "charge_vat_total": Decimal("296.18"),
-                "grand_total": Decimal("1186962.24"),
+                "charge_vat_total": Decimal("74.04"),
+                "grand_total": Decimal("1186740.10"),
             }
-            return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}
+            return {
+                "fields": flat,
+                "lines": lines,
+                "charges": charges,
+                "vat_summary": _vat_summary(lines, charges),
+                "totals": totals,
+            }
         if document_type == "putaway_label":
             flat = {
                 **company,
