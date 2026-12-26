@@ -249,6 +249,13 @@ def _block_flowable(block: dict[str, Any], width: float, logo_bytes: bytes | Non
     return Spacer(1, 1)
 
 
+def _is_empty_charges_table(block: dict[str, Any]) -> bool:
+    """A document without charges prints no charges table, not bare headings."""
+    return (
+        block.get("kind") == "table" and block.get("source") == "charges" and not block.get("rows")
+    )
+
+
 def _is_page_number_field(block: dict[str, Any]) -> bool:
     return block.get("kind") == "field" and block.get("field") == "page_number"
 
@@ -326,7 +333,7 @@ def _row_flowables(
     blocks: list[dict[str, Any]], frame_width: float, logo_bytes: bytes | None
 ) -> list[Flowable]:
     flowables: list[Flowable] = []
-    for row in _group_rows(blocks):
+    for row in _group_rows([b for b in blocks if not _is_empty_charges_table(b)]):
         if len(row) == 1 and row[0].get("kind") == "page_break":
             flowables.append(PageBreak())
             continue
