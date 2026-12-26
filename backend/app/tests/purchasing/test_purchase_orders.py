@@ -782,6 +782,37 @@ def test_P2P_07_snapshots_survive_master_edits(admin_client: TestClient) -> None
     assert dec(fetched["lines"][0]["vat_rate_pct"]) == Decimal("20")
 
 
+def test_P2P_07_delivery_terms_come_from_the_supplier_and_can_be_changed(
+    admin_client: TestClient,
+) -> None:
+    w = world(admin_client)
+    supplier = make_supplier(
+        admin_client, code="SUP-TERMS", vat_code_id=w["vat"]["id"], delivery_terms=" DAP Crewe "
+    )
+    order = standard_po(admin_client, w, supplier_id=supplier["id"])
+    assert order["delivery_terms"] == "DAP Crewe"
+    left_off = standard_po(admin_client, w, supplier_id=supplier["id"], delivery_terms=None)
+    assert left_off["delivery_terms"] is None
+    own = standard_po(admin_client, w, supplier_id=supplier["id"], delivery_terms="EXW Leeds")
+    assert own["delivery_terms"] == "EXW Leeds"
+
+    # Later supplier changes do not rewrite the order; an empty string clears the supplier's.
+    response = admin_client.patch(
+        f"/api/v1/suppliers/{supplier['id']}",
+        json={"delivery_terms": ""},
+        headers={**idempotency_headers(), "If-Match": f'"{supplier["version"]}"'},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["delivery_terms"] is None
+    assert get_po(admin_client, order["id"])["delivery_terms"] == "DAP Crewe"
+
+    # An unrelated change keeps the terms; changing or clearing them is explicit.
+    assert patch_ok(admin_client, order["id"], {"reference": "R1"})["delivery_terms"] == "DAP Crewe"
+    changed = patch_ok(admin_client, order["id"], {"delivery_terms": "DDP Crewe"})
+    assert changed["delivery_terms"] == "DDP Crewe"
+    assert patch_ok(admin_client, order["id"], {"delivery_terms": None})["delivery_terms"] is None
+
+
 # ---------------------------------------------------------------------------
 # P2P-08 totals
 # ---------------------------------------------------------------------------

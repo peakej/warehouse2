@@ -51902,6 +51902,18 @@
             ],
             "title": "Reference"
           },
+          "delivery_terms": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Terms"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/PurchaseOrderLineRequest"
@@ -52808,6 +52820,17 @@
             ],
             "title": "Reference"
           },
+          "delivery_terms": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Terms"
+          },
           "line_net_total": {
             "type": "string",
             "title": "Line Net Total"
@@ -52978,6 +53001,7 @@
           "order_date",
           "payment_term_id",
           "reference",
+          "delivery_terms",
           "line_net_total",
           "line_vat_total",
           "charge_net_total",
@@ -53342,6 +53366,18 @@
               }
             ],
             "title": "Reference"
+          },
+          "delivery_terms": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Terms"
           },
           "lines": {
             "anyOf": [
@@ -66178,6 +66214,18 @@
             ],
             "title": "Lead Time Days"
           },
+          "delivery_terms": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Terms"
+          },
           "address_line1": {
             "anyOf": [
               {
@@ -66380,6 +66428,17 @@
             ],
             "title": "Lead Time Days"
           },
+          "delivery_terms": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Terms"
+          },
           "address_line1": {
             "anyOf": [
               {
@@ -66523,6 +66582,7 @@
           "email",
           "phone",
           "lead_time_days",
+          "delivery_terms",
           "address_line1",
           "address_line2",
           "city",
@@ -66809,6 +66869,18 @@
               }
             ],
             "title": "Lead Time Days"
+          },
+          "delivery_terms": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Terms"
           },
           "address_line1": {
             "anyOf": [

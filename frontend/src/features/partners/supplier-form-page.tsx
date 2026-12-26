@@ -66,6 +66,7 @@ const EMPTY_VALUES: SupplierFormValues = {
   email: "",
   phone: "",
   leadTimeDays: "",
+  deliveryTerms: "",
   addressLine1: "",
   addressLine2: "",
   city: "",
@@ -87,6 +88,7 @@ function toFormValues(supplier: SupplierOut): SupplierFormValues {
     currency: supplier.currency,
     email: supplier.email ?? "",
     phone: supplier.phone ?? "",
+    deliveryTerms: supplier.delivery_terms ?? "",
     leadTimeDays:
       supplier.lead_time_days === null ? "" : String(supplier.lead_time_days),
     addressLine1: supplier.address_line1 ?? "",
@@ -218,6 +220,8 @@ export function SupplierFormPage({
         currency: values.currency,
         email: values.email.trim() || null,
         phone: values.phone.trim() || null,
+        // An empty string clears the terms; null would leave them unchanged.
+        delivery_terms: values.deliveryTerms,
         lead_time_days: values.leadTimeDays.trim()
           ? Number(values.leadTimeDays)
           : null,
@@ -650,6 +654,21 @@ export function SupplierFormPage({
                     step={1}
                     disabled={!canEdit}
                     {...register("leadTimeDays")}
+                  />
+                </Field>
+                <Field
+                  label="DELIVERY TERMS"
+                  htmlFor="supplier-delivery-terms"
+                  hint="COPIED TO NEW PURCHASE ORDERS"
+                  error={errors.deliveryTerms?.message}
+                >
+                  <Input
+                    id="supplier-delivery-terms"
+                    autoComplete="off"
+                    maxLength={100}
+                    placeholder="E.G. DAP CREWE, INCOTERMS 2020"
+                    disabled={!canEdit}
+                    {...register("deliveryTerms")}
                   />
                 </Field>
               </div>

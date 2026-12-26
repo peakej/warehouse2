@@ -59,6 +59,7 @@ class PurchaseOrderCreateRequest(_StrictModel):
     order_date: date | None = None
     payment_term_id: uuid.UUID | None = None
     reference: str | None = Field(default=None, max_length=100)
+    delivery_terms: str | None = Field(default=None, max_length=100)
     lines: list[PurchaseOrderLineRequest] = Field(default_factory=list)
     charges: list[PurchaseOrderChargeRequest] = Field(default_factory=list)
 
@@ -71,6 +72,7 @@ class PurchaseOrderUpdateRequest(_StrictModel):
     order_date: date | None = None
     payment_term_id: uuid.UUID | None = None
     reference: str | None = Field(default=None, max_length=100)
+    delivery_terms: str | None = Field(default=None, max_length=100)
     lines: list[PurchaseOrderLineRequest] | None = None
     charges: list[PurchaseOrderChargeRequest] | None = None
 
@@ -193,6 +195,7 @@ class PurchaseOrderOut(BaseModel):
     payment_term_id: uuid.UUID | None
     payment_term_code: str | None = None
     reference: str | None
+    delivery_terms: str | None
     line_net_total: Decimal
     line_vat_total: Decimal
     charge_net_total: Decimal

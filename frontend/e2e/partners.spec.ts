@@ -89,6 +89,7 @@ const SUPPLIER = {
   email: "ap@acme.example",
   phone: "01234 567890",
   lead_time_days: 7,
+  delivery_terms: "DAP Crewe",
   has_bank_details: true,
   account_number_masked: "****5678",
   created_at: "2026-01-01T00:00:00Z",
@@ -471,6 +472,27 @@ test("bank edit button is absent without banking:edit", async ({ page }) => {
     page.getByRole("button", { name: "[ EDIT BANK DETAILS ]" }),
   ).toHaveCount(0);
   await expect(page.getByRole("button", { name: "[ REVEAL ]" })).toBeVisible();
+});
+
+test("a supplier's delivery terms can be cleared", async ({ page }) => {
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockSuppliers(page, {
+    bankGetCount: 0,
+    bankPatchBody: null,
+    deactivateCount: 0,
+  });
+  await mockPaymentTerms(page);
+
+  await page.goto(`/master-data/suppliers/${SUPPLIER_ID}`);
+  const terms = page.getByLabel("DELIVERY TERMS");
+  await expect(terms).toHaveValue("DAP Crewe");
+  await terms.fill("");
+  const saved = page.waitForRequest(
+    (request) =>
+      request.method() === "PATCH" && request.url().endsWith(SUPPLIER_ID),
+  );
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  expect((await saved).postDataJSON()).toMatchObject({ delivery_terms: "" });
 });
 
 test("customer form shows credit limit and hold commands", async ({ page }) => {

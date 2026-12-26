@@ -144,6 +144,8 @@ class Supplier(Base, MasterDataMixin):
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
     lead_time_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Copied onto new purchase orders, where it can be changed (P2P-07).
+    delivery_terms: Mapped[str | None] = mapped_column(String(100), nullable=True)
     address_line1: Mapped[str | None] = mapped_column(String(200), nullable=True)
     address_line2: Mapped[str | None] = mapped_column(String(200), nullable=True)
     city: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -192,6 +194,10 @@ class Supplier(Base, MasterDataMixin):
         ),
         CheckConstraint(
             "lead_time_days IS NULL OR lead_time_days >= 0", name="lead_time_non_negative"
+        ),
+        CheckConstraint(
+            "delivery_terms IS NULL OR length(btrim(delivery_terms)) BETWEEN 1 AND 100",
+            name="delivery_terms_present",
         ),
         CheckConstraint(
             "address_line1 IS NULL OR length(btrim(address_line1)) BETWEEN 1 AND 200",

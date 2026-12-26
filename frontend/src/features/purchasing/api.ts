@@ -42,6 +42,7 @@ export interface PurchaseOrderCreateInput {
   order_date?: string | null;
   payment_term_id?: string | null;
   reference?: string | null;
+  delivery_terms?: string | null;
   lines?: PurchaseOrderLineRequest[];
   charges?: PurchaseOrderChargeRequest[];
 }
@@ -52,6 +53,7 @@ export interface PurchaseOrderUpdateInput {
   order_date?: string | null;
   payment_term_id?: string | null;
   reference?: string | null;
+  delivery_terms?: string | null;
   lines?: PurchaseOrderLineRequest[] | null;
   charges?: PurchaseOrderChargeRequest[] | null;
 }
@@ -151,6 +153,7 @@ export interface PurchaseOrderOut {
   payment_term_id: string | null;
   payment_term_code: string | null;
   reference: string | null;
+  delivery_terms: string | null;
   line_net_total: string;
   line_vat_total: string;
   charge_net_total: string;

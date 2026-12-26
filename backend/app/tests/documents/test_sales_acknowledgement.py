@@ -571,3 +571,22 @@ def test_DOC_47_purchase_order_prints_the_warehouses_goods_in_instructions(
     with platform_engine.begin() as connection:
         connection.execute(text("UPDATE warehouse SET goods_in_instructions = 'Use bay 2.'"))
     assert instructions() == ("Use bay 2.", True)
+
+
+def test_DOC_48_purchase_order_prints_its_delivery_terms(admin_client: TestClient) -> None:
+    w = purchasing.world(admin_client)
+    template = default_template(admin_client, "purchase_order")
+
+    def terms(order: dict[str, Any]) -> tuple[str, bool]:
+        resolved = preview(admin_client, template["id"], order["id"]).json()
+        block = next(
+            block
+            for column in resolved["sections"]["pre_grid"]
+            for block in column.get("blocks", [])
+            if block.get("field") == "delivery_terms"
+        )
+        return block["value"], block.get("visible", True)
+
+    assert terms(purchasing.standard_po(admin_client, w)) == ("", False)
+    order = purchasing.standard_po(admin_client, w, delivery_terms="DAP Crewe")
+    assert terms(order) == ("DAP Crewe", True)
