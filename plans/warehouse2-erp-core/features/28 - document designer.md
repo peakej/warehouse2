@@ -209,6 +209,11 @@ sales-order data with the acknowledgement PDF follow-up.
       purchase-order PDF, uses the customer's template when there is one, is
       refused before acknowledgement and after cancellation, and needs
       `sales:order:view` (tests DOC-25…DOC-29).
+- [x] The default acknowledgement prints the delivery address as one block
+      without labels or empty lines, and the customer's reference (DOC-30).
+      Printed documents leave out a charges table that has no rows; the
+      designer preview still shows it (DOC-31). Migration `20261226_0055`
+      updates the default only where nobody has edited it (DOC-32).
 - [x] Design actions require `documents:design:edit`; a purchase-order
       viewer can read document data and generate PDFs but cannot design;
       without `purchasing:order:view` the PO PDF endpoints return 403.

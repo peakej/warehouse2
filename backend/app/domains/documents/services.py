@@ -87,6 +87,11 @@ def _font_dict(block: Any) -> dict[str, Any]:
     }
 
 
+def _address_text(*parts: str | None) -> str:
+    """One address as text, a line per part, leaving out the empty ones."""
+    return "\n".join(part.strip() for part in parts if part and part.strip())
+
+
 def _position_of(block: Any) -> str:
     """Row position of a resolved block (``left`` when absent/legacy)."""
     return str(getattr(block, "position", "left") or "left")
@@ -1066,6 +1071,18 @@ class DocumentDesignService:
             "customer_county": order.customer_county,
             "customer_postcode": order.customer_postcode,
             "customer_country_code": order.customer_country_code,
+            "delivery_address": _address_text(
+                order.delivery_address_line1,
+                order.delivery_address_line2,
+                order.delivery_city,
+                order.delivery_county,
+                order.delivery_postcode,
+                # A domestic address does not print its own country code; until
+                # the company profile names a country, domestic means GB.
+                order.delivery_country_code
+                if order.delivery_country_code != (profile.country_code or "GB")
+                else None,
+            ),
             "delivery_address_line1": order.delivery_address_line1,
             "delivery_address_line2": order.delivery_address_line2,
             "delivery_city": order.delivery_city,
@@ -1286,6 +1303,8 @@ class DocumentDesignService:
                 "customer_county": "Exampleshire",
                 "customer_postcode": "EX1 2AM",
                 "customer_country_code": "GB",
+                "delivery_address": "Unit 9 Example Logistics Park\nExample Avenue\n"
+                "Deliverton\nDeliveryshire\nDE2 3LI",
                 "delivery_address_line1": "Unit 9 Example Logistics Park",
                 "delivery_address_line2": "Example Avenue",
                 "delivery_city": "Deliverton",

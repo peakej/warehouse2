@@ -68,6 +68,15 @@ function soloMarginLeft(block: ResolvedBlock): string | undefined {
   return undefined;
 }
 
+/** Printed documents leave out a charges table with no rows, like the PDF. */
+function isEmptyChargesTable(block: ResolvedBlock): boolean {
+  return (
+    block.kind === "table" &&
+    block.source === "charges" &&
+    block.rows.length === 0
+  );
+}
+
 interface IndexedResolvedBlock {
   block: ResolvedBlock;
   /** Position in the section/column array (renderer identity path segment). */
@@ -81,13 +90,16 @@ interface IndexedResolvedBlock {
  * aligns content inside it. Each entry keeps its original array index so the
  * interaction layer can map a rendered block back to its layout path.
  */
-function groupBlocks(blocks: ResolvedBlock[]): IndexedResolvedBlock[][] {
+function groupBlocks(
+  blocks: ResolvedBlock[],
+  mode: "print" | "preview",
+): IndexedResolvedBlock[][] {
   const rows: IndexedResolvedBlock[][] = [];
   let current: IndexedResolvedBlock[] = [];
   let used = 0;
   for (let index = 0; index < blocks.length; index += 1) {
     const block = blocks[index];
-    if (!block) {
+    if (!block || (mode === "print" && isEmptyChargesTable(block))) {
       continue;
     }
     const entry = { block, index };
@@ -216,7 +228,7 @@ function BlockView({
             width: "100%",
           }}
         >
-          {groupBlocks(block.blocks).map((row, rowIndex) => (
+          {groupBlocks(block.blocks, mode).map((row, rowIndex) => (
             <div
               key={rowIndex}
               style={{
@@ -434,7 +446,7 @@ function SectionFlow({
   }
   return (
     <div data-doc-section={section}>
-      {groupBlocks(blocks).map((row, rowIndex) => (
+      {groupBlocks(blocks, mode).map((row, rowIndex) => (
         <div
           key={rowIndex}
           style={{

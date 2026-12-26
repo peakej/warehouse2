@@ -1,7 +1,7 @@
 """Sales order acknowledgement documents (feature 28: DOC-03, DOC-04, DOC-06).
 
-Tests DOC-25..DOC-29: real order data, stored PDF snapshots, the
-acknowledged-only rule, customer templates and permissions.
+Tests DOC-25..DOC-31: real order data, stored PDF snapshots, the
+acknowledged-only rule, customer templates, permissions and the default layout.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
+from app.domains.documents.render_pdf import _row_flowables
 from app.domains.platform.attachments.models import Attachment
 from app.domains.platform.attachments.storage import AttachmentStorage
 from app.domains.platform.models import AuditEvent
@@ -244,3 +245,73 @@ def test_DOC_29_acknowledgement_pdf_permissions(
     sign_in(admin_client, platform_engine, "buyer29", PASSWORD)
     denied = admin_client.post(pdf_url(order["id"]), json={})
     assert denied.status_code == 403, denied.text
+
+
+def rendered_blocks(resolved: dict[str, Any], section: str) -> int:
+    return len(_row_flowables(resolved["sections"][section], 500.0, None))
+
+
+def test_DOC_30_default_layout_prints_the_address_and_reference(admin_client: TestClient) -> None:
+    w = world(admin_client)
+    order = acknowledged_so(
+        admin_client,
+        w,
+        reference="CUST-PO-778",
+        delivery_address_line1="Unit 4 Dock Road",
+        delivery_address_line2="",
+        delivery_city="Portville",
+        delivery_county="Portshire",
+        delivery_postcode="PV1 1AA",
+        delivery_country_code="GB",
+    )
+    template = default_template(admin_client, DOCUMENT_TYPE)
+
+    def address_block(order_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
+        response = preview(admin_client, template["id"], order_id)
+        assert response.status_code == 200, response.text
+        columns = find_blocks(response.json(), "pre_grid", "column")
+        fields = {
+            block["field"]: block
+            for column in columns
+            for block in column["blocks"]
+            if block["kind"] == "field"
+        }
+        return fields["delivery_address"], fields["reference"]
+
+    address, reference = address_block(order["id"])
+    # Empty lines and the domestic country (GB by default) are left out, unlabelled.
+    assert address["value"] == "Unit 4 Dock Road\nPortville\nPortshire\nPV1 1AA"
+    assert not address["label"]
+    assert reference["value"] == "CUST-PO-778"
+    assert reference["label"] == "Your reference"
+
+    abroad = acknowledged_so(
+        admin_client,
+        w,
+        delivery_address_line1="Rue 1",
+        delivery_address_line2="",
+        delivery_city="Lyon",
+        delivery_county="",
+        delivery_postcode="69001",
+        delivery_country_code="FR",
+    )
+    assert address_block(abroad["id"])[0]["value"] == "Rue 1\nLyon\n69001\nFR"
+
+
+def test_DOC_31_a_document_without_charges_prints_no_charges_table(
+    admin_client: TestClient,
+) -> None:
+    w = world(admin_client)
+    definition = make_charge_definition(admin_client, code="ACK-DEL", vat_code_id=w["vat"]["id"])
+    template = default_template(admin_client, DOCUMENT_TYPE)
+    plain = acknowledged_so(admin_client, w)
+    charged = acknowledged_so(admin_client, w, charges=[{"charge_definition_id": definition["id"]}])
+
+    without = preview(admin_client, template["id"], plain["id"]).json()
+    with_charge = preview(admin_client, template["id"], charged["id"]).json()
+    assert rendered_blocks(with_charge, "post_grid") == rendered_blocks(without, "post_grid") + 1
+
+    # The rule is about the table, so purchase orders follow it; a lines table stays.
+    empty_table = {**find_blocks(with_charge, "post_grid", "table")[0], "rows": []}
+    assert _row_flowables([empty_table], 500.0, None) == []
+    assert len(_row_flowables([{**empty_table, "source": "lines"}], 500.0, None)) == 1

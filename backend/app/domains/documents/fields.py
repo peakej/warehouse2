@@ -185,6 +185,7 @@ _SO_FIELDS: tuple[FieldDef, ...] = (
     _f("customer_county", "Customer county", group="customer"),
     _f("customer_postcode", "Customer postcode", group="customer"),
     _f("customer_country_code", "Customer country", group="customer"),
+    _f("delivery_address", "Delivery address", group="delivery"),
     _f("delivery_address_line1", "Delivery address line 1", group="delivery"),
     _f("delivery_address_line2", "Delivery address line 2", group="delivery"),
     _f("delivery_city", "Delivery city", group="delivery"),
@@ -487,6 +488,10 @@ def _col(field: str, width: int, **extra: Any) -> dict[str, Any]:
     return {"field": field, "width_pct": width, **extra}
 
 
+def _space(height_mm: int) -> dict[str, Any]:
+    return {"type": "spacer", "height_mm": height_mm, "width_pct": 100}
+
+
 def _column(blocks: list[dict[str, Any]], width: int = 50) -> dict[str, Any]:
     return {"type": "column", "width_pct": width, "blocks": blocks}
 
@@ -598,29 +603,33 @@ def _so_layout() -> dict[str, Any]:
                 "page_header": [
                     {"type": "logo", "width_pct": 25, "align": "left"},
                     _fld("company_name", 75, show_label=False, bold=True, size_pt=14),
+                    _space(6),
                 ],
                 "document_header": [
                     _txt("Sales Order Acknowledgement", bold=True, size_pt=16, font_family="serif"),
+                    _space(2),
                     _fld("document_number", 50, show_label=False, bold=True, size_pt=12),
                     _fld("order_date", 50, format="uk_long"),
+                    _space(5),
                 ],
                 "pre_grid": [
                     _column(
                         [
-                            _fld("customer_name", 100, bold=True),
-                            _fld("delivery_address_line1", 100),
-                            _fld("delivery_city", 100),
-                            _fld("delivery_postcode", 100),
+                            _txt("Deliver to", bold=True),
+                            _fld("customer_name", 100, show_label=False),
+                            _fld("delivery_address", 100, show_label=False),
                         ]
                     ),
                     _column(
                         [
+                            _fld("reference", 100, label="Your reference"),
                             _fld("warehouse_name", 100),
                             _fld("required_date", 100, format="uk_long"),
                             _fld("payment_term_code", 100),
                             _fld("status_label", 100),
                         ]
                     ),
+                    _space(6),
                 ],
                 "grid": [
                     {
@@ -629,32 +638,33 @@ def _so_layout() -> dict[str, Any]:
                         "width_pct": 100,
                         "columns": [
                             _col("product_sku", 12),
-                            _col("product_description", 30),
-                            _col("quantity", 8, align="right"),
+                            _col("product_description", 24),
+                            _col("quantity", 7, align="right"),
                             _col("uom_code", 7),
                             _col("unit_price", 11, align="right"),
-                            _col("discount_percent", 9, align="right"),
-                            _col("net_amount", 10, align="right"),
-                            _col("vat_amount", 8, align="right"),
-                            _col("gross_amount", 10, align="right"),
+                            _col("discount_percent", 10, align="right", label="Disc %"),
+                            _col("net_amount", 11, align="right"),
+                            _col("vat_amount", 10, align="right"),
+                            _col("gross_amount", 12, align="right"),
                         ],
                     }
                 ],
                 "post_grid": [
+                    _space(5),
                     {
                         "type": "table",
                         "source": "charges",
                         "width_pct": 100,
                         "columns": [
-                            _col("definition_name", 35),
-                            _col("basis_quantity", 15, align="right"),
+                            _col("definition_name", 35, label="Additional charges"),
+                            _col("basis_quantity", 15, align="right", label="Qty"),
                             _col("rate", 15, align="right"),
-                            _col("effective_amount", 15, align="right"),
+                            _col("effective_amount", 15, align="right", label="Net"),
                             _col("vat_rate_pct", 10, align="right"),
                             _col("vat_amount", 10, align="right"),
                         ],
                     },
-                    {"type": "spacer", "height_mm": 4, "width_pct": 100},
+                    _space(4),
                     {
                         "type": "totals",
                         "rows": [
@@ -672,12 +682,13 @@ def _so_layout() -> dict[str, Any]:
                     },
                 ],
                 "document_footer": [
+                    _space(6),
                     _txt(
                         "Thank you for your order. Please quote the sales order number "
                         "on all correspondence.",
                         italic=True,
                         size_pt=8,
-                    )
+                    ),
                 ],
                 "page_footer": [
                     _fld("document_number", 50, show_label=False, size_pt=8),
