@@ -15,6 +15,7 @@ import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { customersQueryOptions } from "@/features/partners/queries";
+import { t } from "@/lib/labels";
 import {
   createPriceList,
   deactivatePriceList,
@@ -125,7 +126,7 @@ export function PriceListFormPage({
     | "/sales/price-lists"
     | "/sales/customer-prices" =
     kind === "CUSTOMER" ? "/sales/customer-prices" : "/sales/price-lists";
-  const listLabel = kind === "CUSTOMER" ? "Customer prices" : "Price lists";
+  const listLabel = kind === "CUSTOMER" ? t("pricing.customer-prices", "Customer prices") : t("pricing.price-lists", "Price lists");
 
   const listQuery = useQuery({
     ...priceListQueryOptions(priceListId ?? ""),
@@ -182,7 +183,7 @@ export function PriceListFormPage({
         : selectedCustomer
           ? customerLabel(selectedCustomer)
           : selectedCustomerId && customersQuery.isPending
-            ? "Loading…"
+            ? t("common.loading-2", "Loading…")
             : ""
       : "";
 
@@ -194,11 +195,17 @@ export function PriceListFormPage({
     categoriesQuery.isPending ||
     productTypesQuery.isPending;
   const catalogsError = productsQuery.isError
-    ? "The product catalogue could not be loaded."
+    ? t(
+      "pricing.the-product-catalogue-could-not-be-loaded",
+      "The product catalogue could not be loaded.",
+    )
     : categoriesQuery.isError
-      ? "The product categories could not be loaded."
+      ? t(
+        "pricing.the-product-categories-could-not-be-loaded",
+        "The product categories could not be loaded.",
+      )
       : productTypesQuery.isError
-        ? "The product types could not be loaded."
+        ? t("pricing.the-product-types-could-not-be-loaded", "The product types could not be loaded.")
         : null;
 
   const save = useMutation({
@@ -225,11 +232,11 @@ export function PriceListFormPage({
       showToast(
         kind === "CUSTOMER"
           ? editing
-            ? "Customer prices updated."
-            : "Customer prices created."
+            ? t("pricing.customer-prices-updated", "Customer prices updated.")
+            : t("pricing.customer-prices-created", "Customer prices created.")
           : editing
-            ? "Price list updated."
-            : "Price list created.",
+            ? t("pricing.price-list-updated", "Price list updated.")
+            : t("pricing.price-list-created", "Price list created."),
       );
       void navigate({ to: listPath });
     },
@@ -238,7 +245,10 @@ export function PriceListFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The price list changed since this form was loaded.",
+            t(
+              "pricing.the-price-list-changed-since-this-form",
+              "The price list changed since this form was loaded.",
+            ),
           ),
         );
         return;
@@ -247,8 +257,8 @@ export function PriceListFormPage({
         apiErrorMessage(
           error,
           kind === "CUSTOMER"
-            ? "The customer prices could not be saved."
-            : "The price list could not be saved.",
+            ? t("pricing.the-customer-prices-could-not-be-saved", "The customer prices could not be saved.")
+            : t("pricing.the-price-list-could-not-be-saved", "The price list could not be saved."),
         ),
       );
     },
@@ -257,7 +267,7 @@ export function PriceListFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!priceListId) {
-        throw new Error("No price list selected.");
+        throw new Error(t("pricing.no-price-list-selected", "No price list selected."));
       }
       return deactivatePriceList(priceListId, listQuery.data?.etag);
     },
@@ -265,8 +275,14 @@ export function PriceListFormPage({
       invalidatePriceListQueries(queryClient);
       showToast(
         kind === "CUSTOMER"
-          ? "Customer prices deactivated. Order lines keep their prices."
-          : "Price list deactivated. Order lines keep their prices.",
+          ? t(
+            "pricing.customer-prices-deactivated-order-lines-keep-their",
+            "Customer prices deactivated. Order lines keep their prices.",
+          )
+          : t(
+            "pricing.price-list-deactivated-order-lines-keep-their",
+            "Price list deactivated. Order lines keep their prices.",
+          ),
       );
       setDeactivateOpen(false);
       void navigate({ to: listPath });
@@ -276,8 +292,11 @@ export function PriceListFormPage({
         apiErrorMessage(
           error,
           kind === "CUSTOMER"
-            ? "The customer prices could not be deactivated."
-            : "The price list could not be deactivated.",
+            ? t(
+              "pricing.the-customer-prices-could-not-be-deactivated",
+              "The customer prices could not be deactivated.",
+            )
+            : t("pricing.the-price-list-could-not-be-deactivated", "The price list could not be deactivated."),
         ),
       );
     },
@@ -308,38 +327,42 @@ export function PriceListFormPage({
 
   const title = editing
     ? record?.name ??
-      (kind === "CUSTOMER" ? "Edit customer prices" : "Edit price list")
+      (kind === "CUSTOMER" ? t("pricing.edit-customer-prices", "Edit customer prices") : t("pricing.edit-price-list", "Edit price list"))
     : kind === "CUSTOMER"
-      ? "New customer prices"
-      : "New price list";
+      ? t("pricing.new-customer-prices", "New customer prices")
+      : t("pricing.new-price-list", "New price list");
   const subtitle =
     editing && record
-      ? `${priceListRangeCount(record)} ranges · ${priceListProductCount(record)} products${
-          kind === "CUSTOMER"
+      ? t("pricing.record-ranges-record2-products-record3", "{record} ranges · {record2} products{record3}", { record: priceListRangeCount(record), record2: priceListProductCount(record), record3: kind === "CUSTOMER"
             ? ` · ${priceListCustomerLabel(record)}`
-            : ""
-        }`
+            : "" })
       : kind === "CUSTOMER"
-        ? "Choose a customer, then build effective ranges and breaks"
-        : "Build effective ranges of products and quantity breaks";
+        ? t(
+          "pricing.choose-a-customer-then-build-effective-ranges",
+          "Choose a customer, then build effective ranges and breaks",
+        )
+        : t(
+          "pricing.build-effective-ranges-of-products-and-quantity",
+          "Build effective ranges of products and quantity breaks",
+        );
 
   if (editing && listQuery.isPending) {
     return (
       <>
         <PageHeader
           title={
-            kind === "CUSTOMER" ? "Edit customer prices" : "Edit price list"
+            kind === "CUSTOMER" ? t("pricing.edit-customer-prices", "Edit customer prices") : t("pricing.edit-price-list", "Edit price list")
           }
-          subtitle="Loading price list record"
+          subtitle={t("pricing.loading-price-list-record", "Loading price list record")}
           breadcrumbs={[
-            { label: "Sales" },
+            { label: t("common.sales", "Sales") },
             { label: listLabel, to: listPath },
-            { label: "Edit" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading price list</strong>
-          Reading the price list master.
+          <strong>{t("pricing.loading-price-list", "Loading price list")}</strong>
+          {t("pricing.reading-the-price-list-master", "Reading the price list master.")}
         </div>
       </>
     );
@@ -350,29 +373,29 @@ export function PriceListFormPage({
       <>
         <PageHeader
           title={
-            kind === "CUSTOMER" ? "Edit customer prices" : "Edit price list"
+            kind === "CUSTOMER" ? t("pricing.edit-customer-prices", "Edit customer prices") : t("pricing.edit-price-list", "Edit price list")
           }
-          subtitle="The price list could not be loaded"
+          subtitle={t("pricing.the-price-list-could-not-be-loaded", "The price list could not be loaded")}
           breadcrumbs={[
-            { label: "Sales" },
+            { label: t("common.sales", "Sales") },
             { label: listLabel, to: listPath },
-            { label: "Edit" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="price-list-load-error">
-          <PanelHead title="Price list" id="price-list-load-error" meta="!" />
+          <PanelHead title={t("pricing.price-list", "Price list")} id="price-list-load-error" meta="!" />
           <PanelBody>
             <div className="error-state" role="alert">
               {" "}
               {apiErrorMessage(
                 listQuery.error,
-                "The price list could not be loaded.",
+                t("pricing.the-price-list-could-not-be-loaded-2", "The price list could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void listQuery.refetch()}>Retry</Button>
+              <Button onClick={() => void listQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
               <Link className="btn" to={listPath}>
-                Back to {listLabel}
+                {t("pricing.back-to-list-label", "Back to {listLabel}", { listLabel })}
               </Link>
             </div>
           </PanelBody>
@@ -387,7 +410,7 @@ export function PriceListFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Sales" },
+          { label: t("common.sales", "Sales") },
           { label: listLabel, to: listPath },
           { label: title },
         ]}
@@ -395,7 +418,7 @@ export function PriceListFormPage({
         actions={
           <>
             <Link className="btn" to={listPath}>
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -404,7 +427,7 @@ export function PriceListFormPage({
                 form={`${idPrefix}-form`}
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span
@@ -415,7 +438,7 @@ export function PriceListFormPage({
                     : "price-list-read-only"
                 }
               >
-                Read only · sales:pricing:edit required
+                {t("pricing.read-only-sales-pricing-edit-required", "Read only · sales:pricing:edit required")}
               </span>
             )}
           </>
@@ -446,7 +469,7 @@ export function PriceListFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
@@ -458,20 +481,23 @@ export function PriceListFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="price-list-identity">Identity</h2>
+                <h2 id="price-list-identity">{t("common.identity", "Identity")}</h2>
                 <span className="panel-meta">
                   {kind === "CUSTOMER"
-                    ? "Customer price structure"
-                    : "Price list master"}
+                    ? t("pricing.customer-price-structure", "Customer price structure")
+                    : t("pricing.price-list-master", "Price list master")}
                 </span>
               </div>
               <div className="form-grid">
                 {kind === "CUSTOMER" ? (
                   editing ? (
                     <Field
-                      label="Customer"
+                      label={t("common.customer", "Customer")}
                       htmlFor={`${idPrefix}-customer`}
-                      hint="Customer is fixed on this price structure"
+                      hint={t(
+                        "pricing.customer-is-fixed-on-this-price-structure",
+                        "Customer is fixed on this price structure",
+                      )}
                     >
                       <Input
                         id={`${idPrefix}-customer`}
@@ -484,11 +510,14 @@ export function PriceListFormPage({
                   ) : (
                     <LookupField
                       id={`${idPrefix}-customer`}
-                      label="Customer"
+                      label={t("common.customer", "Customer")}
                       required
                       value={customerDisplay}
-                      placeholder="Open the record picker"
-                      hint="One customer price structure per customer."
+                      placeholder={t("common.open-the-record-picker", "Open the record picker")}
+                      hint={t(
+                        "pricing.one-customer-price-structure-per-customer",
+                        "One customer price structure per customer.",
+                      )}
                       error={errors.customerId?.message}
                       disabled={!canEdit}
                       onBrowse={() => setCustomerPickerOpen(true)}
@@ -501,18 +530,21 @@ export function PriceListFormPage({
                               })
                           : undefined
                       }
-                      browseLabel="Browse customers"
+                      browseLabel={t("common.browse-customers", "Browse customers")}
                       testId="customer-price-customer-display"
                     />
                   )
                 ) : null}
                 <Field
-                  label="Name"
+                  label={t("common.name", "Name")}
                   htmlFor={`${idPrefix}-name`}
                   required={kind === "GENERAL"}
                   hint={
                     kind === "CUSTOMER"
-                      ? "Optional · Leave blank to auto-name from the customer code"
+                      ? t(
+                        "pricing.optional-leave-blank-to-auto-name-from",
+                        "Optional · Leave blank to auto-name from the customer code",
+                      )
                       : undefined
                   }
                   error={errors.name?.message}
@@ -525,9 +557,12 @@ export function PriceListFormPage({
                   />
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor={`${idPrefix}-active`}
-                  hint="Inactive lists never resolve for new lines"
+                  hint={t(
+                    "pricing.inactive-lists-never-resolve-for-new-lines",
+                    "Inactive lists never resolve for new lines",
+                  )}
                 >
                   <label
                     className="check-control"
@@ -539,7 +574,7 @@ export function PriceListFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
@@ -551,8 +586,8 @@ export function PriceListFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="price-list-ranges">Effective ranges</h2>
-                <span className="panel-meta">Dates · Products · Breaks</span>
+                <h2 id="price-list-ranges">{t("pricing.effective-ranges", "Effective ranges")}</h2>
+                <span className="panel-meta">{t("pricing.dates-products-breaks", "Dates · Products · Breaks")}</span>
               </div>
               {errors.ranges?.message ? (
                 <div
@@ -588,42 +623,42 @@ export function PriceListFormPage({
             className="rail"
             aria-label={
               kind === "CUSTOMER"
-                ? "Customer price structure rail"
-                : "Price list record rail"
+                ? t("pricing.customer-price-structure-rail", "Customer price structure rail")
+                : t("pricing.price-list-record-rail", "Price list record rail")
             }
           >
             <Panel aria-labelledby="price-list-status-title">
               <PanelHead
-                title="Status"
+                title={t("common.status", "Status")}
                 id="price-list-status-title"
-                meta="Pricing"
+                meta={t("pricing.pricing", "Pricing")}
               />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   {kind === "CUSTOMER" ? (
                     <div className="kv">
-                      <dt>Customer</dt>
-                      <dd>{customerDisplay || "New"}</dd>
+                      <dt>{t("common.customer", "Customer")}</dt>
+                      <dd>{customerDisplay || t("common.new", "New")}</dd>
                     </div>
                   ) : null}
                   <div className="kv">
-                    <dt>Ranges</dt>
+                    <dt>{t("pricing.ranges", "Ranges")}</dt>
                     <dd>{String(watchedRanges.length).padStart(2, "0")}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Products</dt>
+                    <dt>{t("common.products", "Products")}</dt>
                     <dd>
                       {String(watchedProductCount).padStart(2, "0")}
                     </dd>
                   </div>
                   {record?.ranges.length ? (
                     <div className="kv">
-                      <dt>Periods</dt>
+                      <dt>{t("common.periods", "Periods")}</dt>
                       <dd>
                         {record.ranges
                           .map((range) =>
@@ -640,14 +675,16 @@ export function PriceListFormPage({
             {editing && canEdit && record?.is_active ? (
               <Panel aria-labelledby="price-list-danger-title">
                 <PanelHead
-                  title="Danger zone"
+                  title={t("common.danger-zone", "Danger zone")}
                   id="price-list-danger-title"
-                  meta="Audited"
+                  meta={t("common.audited", "Audited")}
                 />
                 <div className="danger-zone">
                   <p>
-                    Deactivation stops this list resolving for new lines.
-                    order lines keep their prices.
+                    {t(
+                      "pricing.deactivation-stops-this-list-resolving-for-new",
+                      "Deactivation stops this list resolving for new lines. order lines keep their prices.",
+                    )}
                   </p>
                   <Button
                     variant="danger"
@@ -657,7 +694,7 @@ export function PriceListFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    Deactivate
+                    {t("common.action-deactivate", "Deactivate")}
                   </Button>
                 </div>
               </Panel>
@@ -676,10 +713,13 @@ export function PriceListFormPage({
       {kind === "CUSTOMER" && !editing ? (
         <EntityPicker
           open={customerPickerOpen}
-          title="Select customer"
-          searchLabel="Search customers"
-          searchPlaceholder="Search code or name"
-          caption="Customers that can have one price structure."
+          title={t("common.select-customer", "Select customer")}
+          searchLabel={t("common.search-customers", "Search customers")}
+          searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+          caption={t(
+            "pricing.customers-that-can-have-one-price-structure",
+            "Customers that can have one price structure.",
+          )}
           records={customersQuery.data?.data ?? []}
           getKey={(row) => row.id}
           getSearchText={(row) => `${row.code} ${row.name}`}
@@ -687,7 +727,10 @@ export function PriceListFormPage({
           loading={customersQuery.isPending}
           error={
             customersQuery.isError
-              ? "The customer catalogue could not be loaded."
+              ? t(
+                "pricing.the-customer-catalogue-could-not-be-loaded",
+                "The customer catalogue could not be loaded.",
+              )
               : undefined
           }
           addedKeys={selectedCustomerId ? [selectedCustomerId] : []}
@@ -706,15 +749,15 @@ export function PriceListFormPage({
         open={deactivateOpen}
         title={
           kind === "CUSTOMER"
-            ? "Deactivate customer prices"
-            : "Deactivate price list"
+            ? t("pricing.deactivate-customer-prices", "Deactivate customer prices")
+            : t("pricing.deactivate-price-list", "Deactivate price list")
         }
         description={
           record
             ? `${record.name}. Order lines keep their prices.`
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

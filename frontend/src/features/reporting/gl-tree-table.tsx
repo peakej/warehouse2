@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { formatMoneyGBP } from "@/features/ledger/format";
+import { t } from "@/lib/labels";
 import type { GlRowBase } from "./api";
 
 export interface TotalsStripItem {
@@ -33,9 +34,9 @@ export function TotalsStrip({ items }: { items: TotalsStripItem[] }) {
 export type GlRowKind = "DETAIL" | "SUBTOTAL" | "SECTION_TOTAL" | "COMPUTED";
 
 const ROW_KIND_LABEL: Record<string, string> = {
-  SUBTOTAL: "Subtotal",
-  SECTION_TOTAL: "Section total",
-  COMPUTED: "Computed",
+  SUBTOTAL: t("common.subtotal", "Subtotal"),
+  SECTION_TOTAL: t("reporting.section-total", "Section total"),
+  COMPUTED: t("reporting.computed", "Computed"),
 };
 
 const ROW_KIND_TONE: Record<string, StatusPillTone> = {
@@ -73,8 +74,8 @@ export function GlTreeTable<Row extends GlRowBase>({
   columns,
   caption,
   renderAccount,
-  emptyTitle = "No data for period",
-  emptyMessage = "No data for the current parameters.",
+  emptyTitle = t("reporting.no-data-for-period", "No data for period"),
+  emptyMessage = t("reporting.no-data-for-the-current-parameters", "No data for the current parameters."),
   testId = "report-gl-table",
 }: GlTreeTableProps<Row>) {
   return (
@@ -83,8 +84,8 @@ export function GlTreeTable<Row extends GlRowBase>({
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
-            <th scope="col">Account</th>
-            <th scope="col">Section</th>
+            <th scope="col">{t("common.account", "Account")}</th>
+            <th scope="col">{t("reporting.section", "Section")}</th>
             {columns.map((column) => (
               <th key={column.key} scope="col" className="num">
                 {column.header}

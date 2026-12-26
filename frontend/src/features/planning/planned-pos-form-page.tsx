@@ -58,6 +58,7 @@ import {
   submitPlannedPoAndInvalidate,
   updatePlannedPoAndInvalidate,
 } from "./queries";
+import { t, tx } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface PlannedPoFormPageProps {
@@ -328,7 +329,10 @@ export function PlannedPoFormPage({
   const currentEtag = (): string => {
     if (etag) return etag;
     if (detail) return `"${detail.version}"`;
-    throw new Error("The record ETag is not available. Reload the record and try again.");
+    throw new Error(t(
+      "common.the-record-etag-is-not-available-reload",
+      "The record ETag is not available. Reload the record and try again.",
+    ));
   };
 
   const buildPayload = () => ({
@@ -356,7 +360,10 @@ export function PlannedPoFormPage({
     setFormError(null);
     if (!supplierId || !warehouseId || !linesValid) {
       setFormError(
-        "Supplier, warehouse and at least one valid line are required (quantity above zero).",
+        t(
+          "planning.supplier-warehouse-and-at-least-one-valid",
+          "Supplier, warehouse and at least one valid line are required (quantity above zero).",
+        ),
       );
       return;
     }
@@ -366,7 +373,7 @@ export function PlannedPoFormPage({
       if (isNew) {
         const created = await createPlannedPoAndInvalidate(queryClient, payload);
         applyResult(created);
-        showToast("Planned PO created.");
+        showToast(t("planning.planned-po-created", "Planned PO created."));
         void navigate({
           to: "/planning/planned-pos/$plannedPoId",
           params: { plannedPoId: created.data.id },
@@ -375,7 +382,7 @@ export function PlannedPoFormPage({
         return;
       }
       if (!detail) {
-        throw new Error("The planned PO is not loaded.");
+        throw new Error(t("planning.the-planned-po-is-not-loaded", "The planned PO is not loaded."));
       }
       const patched = await updatePlannedPoAndInvalidate(
         queryClient,
@@ -384,10 +391,10 @@ export function PlannedPoFormPage({
         currentEtag(),
       );
       applyResult(patched);
-      showToast("Planned PO saved.");
+      showToast(t("planning.planned-po-saved", "Planned PO saved."));
     } catch (error) {
       setFormError(
-        apiErrorMessage(error, "The planned PO could not be saved."),
+        apiErrorMessage(error, t("planning.the-planned-po-could-not-be-saved", "The planned PO could not be saved.")),
       );
       if (error instanceof ApiError && error.status === 409 && !isNew) {
         const fresh = await detailQuery.refetch();
@@ -410,7 +417,7 @@ export function PlannedPoFormPage({
 
   const submit = useMutation({
     mutationFn: (reason: string) => {
-      if (!detail) throw new Error("The planned PO is not loaded.");
+      if (!detail) throw new Error(t("planning.the-planned-po-is-not-loaded", "The planned PO is not loaded."));
       return submitPlannedPoAndInvalidate(queryClient, detail.id, reason);
     },
     onSuccess: (result) => {
@@ -421,20 +428,20 @@ export function PlannedPoFormPage({
       setSubmitError(null);
       showToast(
         result.data.status === "APPROVED"
-          ? "Planned PO approved."
-          : "Submitted for approval.",
+          ? t("planning.planned-po-approved", "Planned PO approved.")
+          : t("planning.submitted-for-approval", "Submitted for approval."),
       );
     },
     onError: (error) => {
       setSubmitError(
-        apiErrorMessage(error, "The planned PO could not be submitted."),
+        apiErrorMessage(error, t("planning.the-planned-po-could-not-be-submitted", "The planned PO could not be submitted.")),
       );
     },
   });
 
   const decide = useMutation({
     mutationFn: (input: { decision: "APPROVED" | "REJECTED"; reason: string }) => {
-      if (!detail) throw new Error("The planned PO is not loaded.");
+      if (!detail) throw new Error(t("planning.the-planned-po-is-not-loaded", "The planned PO is not loaded."));
       return decidePlannedPoAndInvalidate(
         queryClient,
         detail.id,
@@ -448,7 +455,7 @@ export function PlannedPoFormPage({
       setDecideOpen(false);
       setDecideReason("");
       setDecideError(null);
-      showToast("Approval decision recorded.");
+      showToast(t("planning.approval-decision-recorded", "Approval decision recorded."));
     },
     onError: (error) => {
       if (isReauthenticationRequired(error)) {
@@ -456,7 +463,7 @@ export function PlannedPoFormPage({
         return;
       }
       setDecideError(
-        apiErrorMessage(error, "The decision could not be recorded."),
+        apiErrorMessage(error, t("planning.the-decision-could-not-be-recorded", "The decision could not be recorded.")),
       );
     },
   });
@@ -472,14 +479,18 @@ export function PlannedPoFormPage({
         documentNumber: released.data.document_number,
       });
       setReleaseOpen(false);
-      showToast(`Released onto ${released.data.document_number}.`);
+      showToast(t(
+        "planning.released-onto-document-number",
+        "Released onto {documentNumber}.",
+        { documentNumber: released.data.document_number },
+      ));
       const fresh = await detailQuery.refetch();
       if (fresh.data) {
         applyResult(fresh.data);
       }
     } catch (error) {
       setReleaseError(
-        apiErrorMessage(error, "The planned PO could not be released."),
+        apiErrorMessage(error, t("planning.the-planned-po-could-not-be-released", "The planned PO could not be released.")),
       );
     } finally {
       setBusyAction(null);
@@ -498,10 +509,10 @@ export function PlannedPoFormPage({
       );
       applyResult(cancelled);
       setCancelOpen(false);
-      showToast("Planned PO cancelled.");
+      showToast(t("planning.planned-po-cancelled", "Planned PO cancelled."));
     } catch (error) {
       setCancelError(
-        apiErrorMessage(error, "The planned PO could not be cancelled."),
+        apiErrorMessage(error, t("planning.the-planned-po-could-not-be-cancelled", "The planned PO could not be cancelled.")),
       );
     } finally {
       setCancelBusy(false);
@@ -559,17 +570,17 @@ export function PlannedPoFormPage({
     return (
       <>
         <PageHeader
-          title="Planned PO"
-          subtitle="Loading planned PO"
+          title={t("planning.planned-po-2", "Planned PO")}
+          subtitle={t("planning.loading-planned-po", "Loading planned PO")}
           breadcrumbs={[
-            { label: "Planning" },
-            { label: "Planned POs", to: "/planning/planned-pos" },
-            { label: "Document" },
+            { label: t("planning.planning", "Planning") },
+            { label: t("planning.planned-pos", "Planned POs"), to: "/planning/planned-pos" },
+            { label: t("common.document", "Document") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading planned PO</strong>
-          Reading the planned PO.
+          <strong>{t("planning.loading-planned-po", "Loading planned PO")}</strong>
+          {t("planning.reading-the-planned-po", "Reading the planned PO.")}
         </div>
       </>
     );
@@ -579,33 +590,33 @@ export function PlannedPoFormPage({
     return (
       <>
         <PageHeader
-          title="Planned PO"
-          subtitle="The planned PO could not be loaded"
+          title={t("planning.planned-po-2", "Planned PO")}
+          subtitle={t("planning.the-planned-po-could-not-be-loaded", "The planned PO could not be loaded")}
           breadcrumbs={[
-            { label: "Planning" },
-            { label: "Planned POs", to: "/planning/planned-pos" },
-            { label: "Document" },
+            { label: t("planning.planning", "Planning") },
+            { label: t("planning.planned-pos", "Planned POs"), to: "/planning/planned-pos" },
+            { label: t("common.document", "Document") },
           ]}
         />
         <Panel aria-labelledby="planned-po-load-error-title">
-          <PanelHead title="Planned PO" id="planned-po-load-error-title" meta="" />
+          <PanelHead title={t("planning.planned-po-2", "Planned PO")} id="planned-po-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
               {" "}
               {apiErrorMessage(
                 detailQuery.error,
-                "The planned PO could not be loaded.",
+                t("planning.the-planned-po-could-not-be-loaded-2", "The planned PO could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
+              <Button onClick={() => void detailQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
               <Link className="btn" to="/planning/planned-pos">
-                Back to planned POs
+                {t("planning.back-to-planned-pos", "Back to planned POs")}
               </Link>
             </div>
           </PanelBody>
@@ -614,12 +625,12 @@ export function PlannedPoFormPage({
     );
   }
 
-  const title = detail?.document_number ?? "New planned PO";
+  const title = detail?.document_number ?? t("planning.new-planned-po", "New planned PO");
   const warehouseName = warehouseId
     ? (warehouseById.get(warehouseId)?.name ?? "")
     : "";
   const subtitleParts = [
-    "Planned purchase order",
+    t("planning.planned-purchase-order", "Planned purchase order"),
     detail ? detail.status : "DRAFT",
     warehouseName,
     detail?.currency_code ?? "GBP",
@@ -631,9 +642,9 @@ export function PlannedPoFormPage({
         title={title}
         subtitle={subtitleParts.join(" · ")}
         breadcrumbs={[
-          { label: "Planning" },
-          { label: "Planned POs", to: "/planning/planned-pos" },
-          { label: detail?.document_number ?? "New planned PO" },
+          { label: t("planning.planning", "Planning") },
+          { label: t("planning.planned-pos", "Planned POs"), to: "/planning/planned-pos" },
+          { label: detail?.document_number ?? t("planning.new-planned-po", "New planned PO") },
         ]}
         unsaved={editable && isDirty}
         actions={
@@ -646,7 +657,7 @@ export function PlannedPoFormPage({
               </span>
             ) : null}
             <Link className="btn" to="/planning/planned-pos">
-              Back
+              {t("common.back", "Back")}
             </Link>
             {editable ? (
               <Button
@@ -654,7 +665,7 @@ export function PlannedPoFormPage({
                 disabled={busyAction !== null}
                 onClick={() => void handleSave()}
               >
-                {busyAction === "SAVE" ? "Saving…" : "Save"}
+                {busyAction === "SAVE" ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : null}
           </>
@@ -668,17 +679,23 @@ export function PlannedPoFormPage({
       ) : null}
       {isPendingApproval ? (
         <div className="empty-state" data-testid="planned-po-pending-banner">
-          Approval pending — edits blocked until a decision is recorded.
+          {t(
+            "planning.approval-pending-edits-blocked-until-a-decision",
+            "Approval pending — edits blocked until a decision is recorded.",
+          )}
         </div>
       ) : null}
       {detail?.status === "APPROVED" ? (
         <div className="empty-state" data-testid="planned-po-approved-banner">
-          Approved — edits blocked. Release to raise the purchase order.
+          {t(
+            "planning.approved-edits-blocked-release-to-raise-the",
+            "Approved — edits blocked. Release to raise the purchase order.",
+          )}
         </div>
       ) : null}
       {detail?.status === "ORDERED" ? (
         <div className="empty-state" data-testid="planned-po-ordered-banner">
-          Ordered — released onto{" "}
+          {t("planning.ordered-released-onto", "Ordered — released onto")}{" "}
           {releasedPoId ? (
             <Link
               className="row-link"
@@ -686,20 +703,19 @@ export function PlannedPoFormPage({
               params={{ purchaseOrderId: releasedPoId }}
               data-testid="planned-po-released-link"
             >
-              {releasedPoNumber ?? "View released PO"}
+              {releasedPoNumber ?? t("planning.view-released-po", "View released PO")}
             </Link>
           ) : (
-            "a purchase order"
+            t("planning.a-purchase-order", "a purchase order")
           )}
           .
         </div>
       ) : null}
       {detail?.status === "CANCELLED" ? (
         <div className="empty-state" data-testid="planned-po-cancelled-banner">
-          Cancelled{detail.cancel_reason ? ` — ${detail.cancel_reason}` : ""}
-          {detail.cancelled_at
+          {t("planning.cancelled-cancel-reason-cancelled-at", "Cancelled{cancelReason}{cancelledAt}", { cancelReason: detail.cancel_reason ? ` — ${detail.cancel_reason}` : "", cancelledAt: detail.cancelled_at
             ? ` · ${formatTimestamp(detail.cancelled_at)}${detail.cancelled_by ? ` · ${detail.cancelled_by}` : ""}`
-            : ""}
+            : "" })}
         </div>
       ) : null}
 
@@ -707,18 +723,18 @@ export function PlannedPoFormPage({
         <section className="form-section" aria-labelledby="planned-po-header-title">
           <div className="form-section-head">
             <span className="ordinal">01</span>
-            <h2 id="planned-po-header-title">Planned PO header</h2>
-            <span className="panel-meta">{detail?.currency_code ?? "GBP"}</span>
+            <h2 id="planned-po-header-title">{t("planning.planned-po-header", "Planned PO header")}</h2>
+            <span className="panel-meta">{detail?.currency_code ?? t("common.gbp", "GBP")}</span>
           </div>
           <div className="form-grid">
             <LookupField
               id="planned-po-supplier"
-              label="Supplier"
+              label={t("common.supplier", "Supplier")}
               required
               value={supplierDisplay}
-              placeholder="Select supplier"
+              placeholder={t("common.select-supplier", "Select supplier")}
               disabled={!editable}
-              hint="Picked, never typed"
+              hint={t("planning.picked-never-typed", "Picked, never typed")}
               testId="planned-po-supplier-display"
               onBrowse={() => setSupplierPickerOpen(true)}
               onClear={
@@ -732,12 +748,12 @@ export function PlannedPoFormPage({
             />
             <LookupField
               id="planned-po-warehouse"
-              label="Warehouse"
+              label={t("common.warehouse", "Warehouse")}
               required
               value={warehouseDisplay}
-              placeholder="Select warehouse"
+              placeholder={t("common.select-warehouse", "Select warehouse")}
               disabled={!editable}
-              hint="Picked, never typed"
+              hint={t("planning.picked-never-typed", "Picked, never typed")}
               testId="planned-po-warehouse-display"
               onBrowse={() => setWarehousePickerOpen(true)}
               onClear={
@@ -749,11 +765,11 @@ export function PlannedPoFormPage({
                   : undefined
               }
             />
-            <Field label="Requested date" htmlFor="planned-po-requested-date">
+            <Field label={t("planning.requested-date", "Requested date")} htmlFor="planned-po-requested-date">
               <Input
                 id="planned-po-requested-date"
                 type="date"
-                aria-label="Requested date"
+                aria-label={t("planning.requested-date", "Requested date")}
                 disabled={!editable}
                 value={requestedDate}
                 onChange={(event) => {
@@ -762,15 +778,15 @@ export function PlannedPoFormPage({
                 }}
               />
             </Field>
-            <Field label="Notes" htmlFor="planned-po-notes">
+            <Field label={t("common.notes", "Notes")} htmlFor="planned-po-notes">
               <Input
                 id="planned-po-notes"
-                aria-label="Notes"
+                aria-label={t("common.notes", "Notes")}
                 autoComplete="off"
                 maxLength={500}
                 disabled={!editable}
                 value={notes}
-                placeholder="Optional note"
+                placeholder={t("planning.optional-note", "Optional note")}
                 onChange={(event) => {
                   setNotes(event.target.value);
                   setIsDirty(true);
@@ -782,27 +798,28 @@ export function PlannedPoFormPage({
 
         <Panel aria-labelledby="planned-po-lines-title">
           <PanelHead
-            title="Planned PO lines"
+            title={t("planning.planned-po-lines", "Planned PO lines")}
             id="planned-po-lines-title"
-            meta={`${String(pickedLines.length).padStart(2, "0")} lines`}
+            meta={t("common.count-lines", "{count} lines", { count: String(pickedLines.length).padStart(2, "0") })}
           />
           <div className="table-scroll">
             <table className="data-table doc-table doc-edit-table">
               <caption className="sr-only">
-                Planned purchase order lines with product, quantity, required
-                date, estimated unit cost, line total, note and source
-                suggestion.
+                {t(
+                  "planning.planned-purchase-order-lines-with-product-quantity",
+                  "Planned purchase order lines with product, quantity, required date, estimated unit cost, line total, note and source suggestion.",
+                )}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Product</th>
-                  <th scope="col" className="num col-qty">Qty</th>
-                  <th scope="col">Required</th>
-                  <th scope="col" className="num col-unit">Est. Unit cost</th>
-                  <th scope="col" className="num col-total">Line estimate</th>
-                  <th scope="col">Note</th>
-                  <th scope="col">Source</th>
-                  {editable ? <th scope="col" className="col-remove">Line</th> : null}
+                  <th scope="col">{t("common.product", "Product")}</th>
+                  <th scope="col" className="num col-qty">{t("common.qty", "Qty")}</th>
+                  <th scope="col">{t("common.required", "Required")}</th>
+                  <th scope="col" className="num col-unit">{t("planning.est-unit-cost", "Est. Unit cost")}</th>
+                  <th scope="col" className="num col-total">{t("planning.line-estimate", "Line estimate")}</th>
+                  <th scope="col">{t("common.note", "Note")}</th>
+                  <th scope="col">{t("common.source", "Source")}</th>
+                  {editable ? <th scope="col" className="col-remove">{t("common.line", "Line")}</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -835,19 +852,23 @@ export function PlannedPoFormPage({
                           <div className="lookup-control">
                             <Input
                               id={`planned-po-line-${index}-product`}
-                              aria-label={`Product for line ${index + 1}`}
+                              aria-label={t("planning.product-for-line-index", "Product for line {index}", { index: index + 1 })}
                               readOnly
                               value={product ? product.sku : ""}
-                              placeholder="Select product"
+                              placeholder={t("common.select-product", "Select product")}
                               onClick={() => setProductPickerIndex(index)}
                             />
                             <Button
                               type="button"
                               size="sm"
-                              aria-label={`Browse product for line ${index + 1}`}
+                              aria-label={t(
+                                "common.browse-product-for-line-index",
+                                "Browse product for line {index}",
+                                { index: index + 1 },
+                              )}
                               onClick={() => setProductPickerIndex(index)}
                             >
-                              Browse
+                              {t("common.action-browse", "Browse")}
                             </Button>
                           </div>
                         ) : product ? (
@@ -864,7 +885,7 @@ export function PlannedPoFormPage({
                           <>
                             <Input
                               id={`planned-po-line-${index}-quantity`}
-                              aria-label={`Quantity for line ${index + 1}`}
+                              aria-label={t("common.quantity-for-line-index", "Quantity for line {index}", { index: index + 1 })}
                               inputMode="decimal"
                               style={{ textAlign: "right" }}
                               value={line.quantity}
@@ -876,7 +897,7 @@ export function PlannedPoFormPage({
                               }
                             />
                             {errors.quantity ? (
-                              <p className="field-error">Qty must be &gt; 0</p>
+                              <p className="field-error">{t("common.qty-must-be-0", "Qty must be > 0")}</p>
                             ) : null}
                           </>
                         ) : (
@@ -888,7 +909,11 @@ export function PlannedPoFormPage({
                           <Input
                             id={`planned-po-line-${index}-required-date`}
                             type="date"
-                            aria-label={`Required date for line ${index + 1}`}
+                            aria-label={t(
+                              "planning.required-date-for-line-index",
+                              "Required date for line {index}",
+                              { index: index + 1 },
+                            )}
                             value={line.requiredDate}
                             aria-invalid={errors.date ? true : undefined}
                             onChange={(event) =>
@@ -903,7 +928,11 @@ export function PlannedPoFormPage({
                         {editable ? (
                           <Input
                             id={`planned-po-line-${index}-estimated-cost`}
-                            aria-label={`Estimated unit cost for line ${index + 1}`}
+                            aria-label={t(
+                              "planning.estimated-unit-cost-for-line-index",
+                              "Estimated unit cost for line {index}",
+                              { index: index + 1 },
+                            )}
                             inputMode="decimal"
                             style={{ textAlign: "right" }}
                             value={line.estimatedUnitCost}
@@ -929,11 +958,11 @@ export function PlannedPoFormPage({
                         {editable ? (
                           <Input
                             id={`planned-po-line-${index}-note`}
-                            aria-label={`Note for line ${index + 1}`}
+                            aria-label={t("planning.note-for-line-index", "Note for line {index}", { index: index + 1 })}
                             autoComplete="off"
                             maxLength={500}
                             value={line.notes}
-                            placeholder="Optional"
+                            placeholder={t("common.optional", "Optional")}
                             onChange={(event) =>
                               updateLine(index, { notes: event.target.value })
                             }
@@ -944,7 +973,7 @@ export function PlannedPoFormPage({
                       </td>
                       <td>
                         {line.sourceSuggestionId ? (
-                          <StatusPill tone="muted">From suggestion</StatusPill>
+                          <StatusPill tone="muted">{t("planning.from-suggestion", "From suggestion")}</StatusPill>
                         ) : (
                           "—"
                         )}
@@ -954,7 +983,7 @@ export function PlannedPoFormPage({
                           <Button
                             type="button"
                             size="sm"
-                            aria-label={`Remove line ${index + 1}`}
+                            aria-label={t("common.remove-line-index", "Remove line {index}", { index: index + 1 })}
                             onClick={() => requestRemoveLine(index)}
                           >
                             ×
@@ -971,18 +1000,21 @@ export function PlannedPoFormPage({
             <div className="doc-summary-left">
               {editable ? (
                 <Button type="button" onClick={addLine}>
-                  Add line
+                  {t("common.add-line", "Add line")}
                 </Button>
               ) : null}
               <p className="doc-summary-note">
-                <strong>{String(pickedLines.length).padStart(2, "0")}</strong>{" "}
-                lines · Estimates in GBP
+                {tx(
+                  "planning.count-lines-estimates-in-gbp",
+                  "{count} lines · Estimates in GBP",
+                  { count: <strong>{String(pickedLines.length).padStart(2, "0")}</strong> },
+                )}
               </p>
             </div>
             <div className="doc-totals">
               <dl className="totals-list">
                 <div className="totals-row is-total">
-                  <dt>Estimated total</dt>
+                  <dt>{t("planning.estimated-total", "Estimated total")}</dt>
                   <dd data-testid="planned-po-estimate-total">
                     {estimatedTotal === null
                       ? "—"
@@ -997,7 +1029,7 @@ export function PlannedPoFormPage({
         {!isNew ? (
           <Panel aria-labelledby="planned-po-approval-title">
             <PanelHead
-              title="Approval"
+              title={t("common.approval", "Approval")}
               id="planned-po-approval-title"
               meta={detail?.status ?? ""}
             />
@@ -1006,7 +1038,7 @@ export function PlannedPoFormPage({
                 {approval ? (
                   <dl>
                     <div className="kv">
-                      <dt>Approval status</dt>
+                      <dt>{t("planning.approval-status", "Approval status")}</dt>
                       <dd>
                         <StatusPill
                           tone={
@@ -1024,15 +1056,15 @@ export function PlannedPoFormPage({
                       </dd>
                     </div>
                     <div className="kv">
-                      <dt>Value</dt>
+                      <dt>{t("common.value", "Value")}</dt>
                       <dd>{formatMoneyGBP(String(approval.value))}</dd>
                     </div>
                     <div className="kv">
-                      <dt>Threshold</dt>
+                      <dt>{t("planning.threshold", "Threshold")}</dt>
                       <dd>{formatMoneyGBP(String(approval.threshold))}</dd>
                     </div>
                     <div className="kv">
-                      <dt>Requested by</dt>
+                      <dt>{t("common.requested-by", "Requested by")}</dt>
                       <dd>
                         {approval.requested_by} ·{" "}
                         {formatTimestamp(approval.requested_at)}
@@ -1040,7 +1072,7 @@ export function PlannedPoFormPage({
                     </div>
                     {approval.decided_by ? (
                       <div className="kv">
-                        <dt>Decided by</dt>
+                        <dt>{t("planning.decided-by", "Decided by")}</dt>
                         <dd>
                           {approval.decided_by} ·{" "}
                           {formatTimestamp(approval.decided_at ?? "")}
@@ -1049,22 +1081,25 @@ export function PlannedPoFormPage({
                     ) : null}
                     {approval.decision_reason ? (
                       <div className="kv">
-                        <dt>Decision reason</dt>
+                        <dt>{t("planning.decision-reason", "Decision reason")}</dt>
                         <dd>{approval.decision_reason}</dd>
                       </div>
                     ) : approval.reason ? (
                       <div className="kv">
-                        <dt>Submit reason</dt>
+                        <dt>{t("planning.submit-reason", "Submit reason")}</dt>
                         <dd>{approval.reason}</dd>
                       </div>
                     ) : null}
                   </dl>
                 ) : detail?.approval_id ? (
                   <p className="cell-sub" data-testid="planned-po-approval-unknown">
-                    Approval recorded — see the approvals inbox for detail.
+                    {t(
+                      "planning.approval-recorded-see-the-approvals-inbox-for",
+                      "Approval recorded — see the approvals inbox for detail.",
+                    )}
                   </p>
                 ) : (
-                  <p className="cell-sub">No approval submitted yet.</p>
+                  <p className="cell-sub">{t("planning.no-approval-submitted-yet", "No approval submitted yet.")}</p>
                 )}
               </div>
               <div className="form-actions">
@@ -1078,11 +1113,11 @@ export function PlannedPoFormPage({
                         setSubmitOpen(true);
                       }}
                     >
-                      Submit for approval
+                      {t("planning.submit-for-approval", "Submit for approval")}
                     </Button>
                     {isDirty ? (
                       <span className="cell-sub" data-testid="planned-po-submit-hint">
-                        Save before submitting
+                        {t("planning.save-before-submitting", "Save before submitting")}
                       </span>
                     ) : null}
                   </>
@@ -1099,7 +1134,7 @@ export function PlannedPoFormPage({
                         setDecideOpen(true);
                       }}
                     >
-                      Approve
+                      {t("planning.action-approve", "Approve")}
                     </Button>
                     <Button
                       type="button"
@@ -1111,7 +1146,7 @@ export function PlannedPoFormPage({
                         setDecideOpen(true);
                       }}
                     >
-                      Reject
+                      {t("planning.action-reject", "Reject")}
                     </Button>
                   </>
                 ) : null}
@@ -1125,7 +1160,7 @@ export function PlannedPoFormPage({
                       setReleaseOpen(true);
                     }}
                   >
-                    Release
+                    {t("common.action-release", "Release")}
                   </Button>
                 ) : null}
                 {showCancel ? (
@@ -1138,20 +1173,19 @@ export function PlannedPoFormPage({
                       setCancelOpen(true);
                     }}
                   >
-                    Cancel
+                    {t("common.action-cancel", "Cancel")}
                   </Button>
                 ) : null}
               </div>
               {releasedPoId && detail?.status === "ORDERED" ? (
                 <p className="doc-summary-note" data-testid="planned-po-released-note">
-                  Released onto{" "}
-                  <Link
+                  {tx("planning.released-onto-released-po-number", "Released onto {releasedPoNumber}", { releasedPoNumber: <Link
                     className="row-link"
                     to="/purchasing/purchase-orders/$purchaseOrderId"
                     params={{ purchaseOrderId: releasedPoId }}
                   >
-                    {releasedPoNumber ?? "View released PO"}
-                  </Link>
+                    {releasedPoNumber ?? t("planning.view-released-po", "View released PO")}
+                  </Link> })}
                 </p>
               ) : null}
             </PanelBody>
@@ -1160,24 +1194,24 @@ export function PlannedPoFormPage({
 
         {detail ? (
           <Panel aria-labelledby="planned-po-audit-title">
-            <PanelHead title="Audit trail" id="planned-po-audit-title" meta="Events" />
+            <PanelHead title={t("common.audit-trail", "Audit trail")} id="planned-po-audit-title" meta={t("common.events", "Events")} />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>Created</dt>
+                  <dt>{t("common.created", "Created")}</dt>
                   <dd>
                     {formatTimestamp(detail.created_at)} · {detail.created_by}
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>Updated</dt>
+                  <dt>{t("common.updated", "Updated")}</dt>
                   <dd>
                     {formatTimestamp(detail.updated_at)} · {detail.updated_by}
                   </dd>
                 </div>
                 {detail.cancel_reason ? (
                   <div className="kv">
-                    <dt>Cancel reason</dt>
+                    <dt>{t("common.cancel-reason", "Cancel reason")}</dt>
                     <dd>
                       {detail.cancel_reason}
                       {detail.cancelled_at
@@ -1195,10 +1229,13 @@ export function PlannedPoFormPage({
 
       <EntityPicker
         open={supplierPickerOpen}
-        title="Select supplier"
-        searchLabel="Search suppliers"
-        searchPlaceholder="Search code or name"
-        caption="Active suppliers that planned purchase orders can be raised against."
+        title={t("common.select-supplier", "Select supplier")}
+        searchLabel={t("common.search-suppliers", "Search suppliers")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "planning.active-suppliers-that-planned-purchase-orders-can",
+          "Active suppliers that planned purchase orders can be raised against.",
+        )}
         records={suppliers}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
@@ -1206,11 +1243,11 @@ export function PlannedPoFormPage({
         loading={suppliersQuery.isPending}
         error={
           suppliersQuery.isError
-            ? "The supplier list could not be loaded."
+            ? t("common.the-supplier-list-could-not-be-loaded", "The supplier list could not be loaded.")
             : undefined
         }
         addedKeys={supplierId ? [supplierId] : []}
-        emptyMessage="No active suppliers"
+        emptyMessage={t("planning.no-active-suppliers", "No active suppliers")}
         onSelect={(row) => {
           setSupplierId(row.id);
           setIsDirty(true);
@@ -1220,10 +1257,13 @@ export function PlannedPoFormPage({
       />
       <EntityPicker
         open={warehousePickerOpen}
-        title="Select warehouse"
-        searchLabel="Search warehouses"
-        searchPlaceholder="Search code or name"
-        caption="Active warehouses that planned purchase orders can be raised against."
+        title={t("common.select-warehouse", "Select warehouse")}
+        searchLabel={t("planning.search-warehouses", "Search warehouses")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "planning.active-warehouses-that-planned-purchase-orders-can",
+          "Active warehouses that planned purchase orders can be raised against.",
+        )}
         records={warehouses}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
@@ -1231,11 +1271,11 @@ export function PlannedPoFormPage({
         loading={warehousesQuery.isPending}
         error={
           warehousesQuery.isError
-            ? "The warehouse list could not be loaded."
+            ? t("planning.the-warehouse-list-could-not-be-loaded", "The warehouse list could not be loaded.")
             : undefined
         }
         addedKeys={warehouseId ? [warehouseId] : []}
-        emptyMessage="No active warehouses"
+        emptyMessage={t("planning.no-active-warehouses", "No active warehouses")}
         onSelect={(row) => {
           setWarehouseId(row.id);
           setIsDirty(true);
@@ -1245,10 +1285,10 @@ export function PlannedPoFormPage({
       />
       <EntityPicker
         open={productPickerIndex !== null}
-        title="Select product"
-        searchLabel="Search products"
-        searchPlaceholder="Search SKU or description"
-        caption="Active products that can be planned."
+        title={t("common.select-product", "Select product")}
+        searchLabel={t("common.search-products", "Search products")}
+        searchPlaceholder={t("common.search-sku-or-description", "Search SKU or description")}
+        caption={t("planning.active-products-that-can-be-planned", "Active products that can be planned.")}
         records={products}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.sku} ${row.description}`}
@@ -1256,7 +1296,7 @@ export function PlannedPoFormPage({
         loading={productsQuery.isPending}
         error={
           productsQuery.isError
-            ? "The product list could not be loaded."
+            ? t("common.the-product-list-could-not-be-loaded", "The product list could not be loaded.")
             : undefined
         }
         addedKeys={
@@ -1264,20 +1304,24 @@ export function PlannedPoFormPage({
             ? [lines[productPickerIndex].productId]
             : []
         }
-        emptyMessage="No active products"
+        emptyMessage={t("common.no-active-products", "No active products")}
         onSelect={handleProductSelect}
         onClose={() => setProductPickerIndex(null)}
       />
 
       <ConfirmDialog
         open={removeIndex !== null}
-        title="Remove line"
+        title={t("common.remove-line", "Remove line")}
         description={
           removeIndex !== null
-            ? `Line ${removeIndex + 1} will be removed. This cannot be undone before saving.`
+            ? t(
+              "planning.line-remove-index-will-be-removed-this-cannot",
+              "Line {removeIndex} will be removed. This cannot be undone before saving.",
+              { removeIndex: removeIndex + 1 },
+            )
             : undefined
         }
-        confirmLabel="Remove"
+        confirmLabel={t("common.action-remove", "Remove")}
         onConfirm={() => {
           if (removeIndex !== null) {
             actuallyRemoveLine(removeIndex);
@@ -1298,13 +1342,15 @@ export function PlannedPoFormPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Approval</span>
+            <span className="dialog-eyebrow">{t("common.approval", "Approval")}</span>
             <h2 className="dialog-title" id="planned-po-submit-title">
-              Submit for approval
+              {t("planning.submit-for-approval", "Submit for approval")}
             </h2>
             <p className="dialog-sub">
-              {detail?.document_number ?? ""} · Submitting requests approval
-              when the estimated value meets the threshold.
+              {detail?.document_number ?? ""} · {t(
+                "planning.submitting-requests-approval-when-the-estimated-value",
+                "Submitting requests approval when the estimated value meets the threshold.",
+              )}
             </p>
           </div>
         </div>
@@ -1315,10 +1361,10 @@ export function PlannedPoFormPage({
             </p>
           ) : null}
           <Field
-            label="Reason"
+            label={t("common.reason", "Reason")}
             htmlFor="planned-po-submit-reason"
             required
-            hint="At least 3 characters"
+            hint={t("planning.at-least-3-characters", "At least 3 characters")}
           >
             <Textarea
               id="planned-po-submit-reason"
@@ -1334,7 +1380,10 @@ export function PlannedPoFormPage({
           </Field>
           {submitReason.trim().length > 0 && submitReason.trim().length < 3 ? (
             <p className="field-hint" role="note" data-testid="planned-po-submit-reason-hint">
-              A reason of at least 3 characters is required.
+              {t(
+                "planning.a-reason-of-at-least-3-characters",
+                "A reason of at least 3 characters is required.",
+              )}
             </p>
           ) : null}
         </div>
@@ -1346,14 +1395,14 @@ export function PlannedPoFormPage({
             }}
             disabled={submit.isPending}
           >
-            Cancel
+            {t("common.action-cancel", "Cancel")}
           </Button>
           <Button
             variant="primary"
             disabled={submit.isPending || submitReason.trim().length < 3}
             onClick={() => submit.mutate(submitReason.trim())}
           >
-            {submit.isPending ? "Submitting…" : "Submit"}
+            {submit.isPending ? t("planning.action-submitting", "Submitting…") : t("planning.action-submit", "Submit")}
           </Button>
         </div>
       </Dialog>
@@ -1370,14 +1419,18 @@ export function PlannedPoFormPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Approval</span>
+            <span className="dialog-eyebrow">{t("common.approval", "Approval")}</span>
             <h2 className="dialog-title" id="planned-po-decide-title">
-              Decide planned PO
+              {t("planning.decide-planned-po", "Decide planned PO")}
             </h2>
             <p className="dialog-sub">
               {detail?.document_number ?? ""}
               {approval
-                ? ` · Value ${formatMoneyGBP(String(approval.value))}`
+                ? ` · ${t(
+                  "planning.value-approval",
+                  "Value {approval}",
+                  { approval: formatMoneyGBP(String(approval.value)) },
+                )}`
                 : ""}
             </p>
           </div>
@@ -1388,7 +1441,7 @@ export function PlannedPoFormPage({
               {decideError}
             </p>
           ) : null}
-          <Field label="Decision" htmlFor="planned-po-decision-value" required>
+          <Field label={t("planning.decision", "Decision")} htmlFor="planned-po-decision-value" required>
             <Select
               id="planned-po-decision-value"
               value={decideDecision}
@@ -1396,15 +1449,15 @@ export function PlannedPoFormPage({
                 setDecideDecision(event.target.value as "APPROVED" | "REJECTED")
               }
             >
-              <option value="APPROVED">Approve</option>
-              <option value="REJECTED">Reject</option>
+              <option value="APPROVED">{t("planning.approve", "Approve")}</option>
+              <option value="REJECTED">{t("planning.reject", "Reject")}</option>
             </Select>
           </Field>
           <Field
-            label="Reason"
+            label={t("common.reason", "Reason")}
             htmlFor="planned-po-decision-reason"
             required
-            hint="At least 3 characters"
+            hint={t("planning.at-least-3-characters", "At least 3 characters")}
           >
             <Textarea
               id="planned-po-decision-reason"
@@ -1420,11 +1473,17 @@ export function PlannedPoFormPage({
           </Field>
           {decideReason.trim().length > 0 && decideReason.trim().length < 3 ? (
             <p className="field-hint" role="note">
-              A reason of at least 3 characters is required.
+              {t(
+                "planning.a-reason-of-at-least-3-characters",
+                "A reason of at least 3 characters is required.",
+              )}
             </p>
           ) : null}
           <p className="auth-hint">
-            Recording a decision requires re-authentication.
+            {t(
+              "planning.recording-a-decision-requires-re-authentication",
+              "Recording a decision requires re-authentication.",
+            )}
           </p>
         </div>
         <div className="dialog-foot">
@@ -1435,7 +1494,7 @@ export function PlannedPoFormPage({
             }}
             disabled={decide.isPending}
           >
-            Cancel
+            {t("common.action-cancel", "Cancel")}
           </Button>
           <Button
             variant="primary"
@@ -1444,7 +1503,7 @@ export function PlannedPoFormPage({
               decide.mutate({ decision: decideDecision, reason: decideReason.trim() })
             }
           >
-            {decide.isPending ? "Saving…" : "Record decision"}
+            {decide.isPending ? t("common.action-saving", "Saving…") : t("planning.record-decision", "Record decision")}
           </Button>
         </div>
       </Dialog>
@@ -1453,28 +1512,34 @@ export function PlannedPoFormPage({
         open={reauthOpen}
         onClose={() => setReauthOpen(false)}
         onAuthenticated={() =>
-          showToast("Re-authenticated. Record the decision again.")
+          showToast(t(
+            "common.re-authenticated-record-the-decision-again",
+            "Re-authenticated. Record the decision again.",
+          ))
         }
       />
 
       <ConfirmDialog
         open={releaseOpen}
-        title="Release planned PO"
+        title={t("planning.release-planned-po", "Release planned PO")}
         description={
           detail ? (
             <>
-              Release {detail.document_number} onto a purchase order at
-              entered. Supplier {supplierDisplay || "—"} · Warehouse{" "}
-              {warehouseDisplay || "—"}. The PO number will be assigned at
-              entered.
+              {t(
+                "planning.release-document-number-onto-a-purchase-order-at",
+                "Release {documentNumber} onto a purchase order at entered. Supplier {supplierDisplay} · Warehouse {warehouseDisplay}. The PO number will be assigned at entered.",
+                { documentNumber: detail.document_number, supplierDisplay: supplierDisplay || "—", warehouseDisplay: warehouseDisplay || "—" },
+              )}
               <ul>
                 {pickedLines.map((line, index) => {
                   const product = productById.get(line.productId);
                   return (
                     <li key={line.key}>
-                      Line {index + 1} ·{" "}
-                      {product ? `${product.sku} · ${product.description}` : "—"}{" "}
-                      · Qty {formatQuantity(line.quantity)}
+                      {t(
+                        "planning.line-index-sku-qty-quantity",
+                        "Line {index} · {sku} · Qty {quantity}",
+                        { index: index + 1, sku: product ? `${product.sku} · ${product.description}` : "—", quantity: formatQuantity(line.quantity) },
+                      )}
                     </li>
                   );
                 })}
@@ -1482,8 +1547,8 @@ export function PlannedPoFormPage({
             </>
           ) : undefined
         }
-        confirmLabel="Release"
-        busyLabel="Releasing…"
+        confirmLabel={t("common.action-release", "Release")}
+        busyLabel={t("common.action-releasing", "Releasing…")}
         busy={busyAction === "RELEASE"}
         error={releaseError}
         onConfirm={() => void handleReleaseConfirm()}
@@ -1498,11 +1563,14 @@ export function PlannedPoFormPage({
       {detail ? (
         <ReasonDialog
           open={cancelOpen}
-          title="Cancel planned PO"
+          title={t("planning.cancel-planned-po", "Cancel planned PO")}
           subject={`${detail.document_number} · ${sentenceCase(detail.status)}`}
-          note="The planned PO becomes cancelled and cannot be edited or released. A pending approval blocks cancellation."
-          confirmLabel="Cancel planned PO"
-          busyLabel="Cancelling…"
+          note={t(
+            "planning.the-planned-po-becomes-cancelled-and-cannot",
+            "The planned PO becomes cancelled and cannot be edited or released. A pending approval blocks cancellation.",
+          )}
+          confirmLabel={t("planning.cancel-planned-po", "Cancel planned PO")}
+          busyLabel={t("common.action-cancelling", "Cancelling…")}
           busy={cancelBusy}
           error={cancelError}
           onConfirm={(reason) => void handleCancelConfirm(reason)}

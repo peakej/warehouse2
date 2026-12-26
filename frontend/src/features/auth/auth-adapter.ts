@@ -21,6 +21,8 @@ export interface AuthUser {
   theme: Theme | null;
   themeMode: ThemeMode | null;
   density: Density | null;
+  /** Null means English. */
+  language?: string | null;
   breakGlass: BreakGlassAccess[];
   reauthenticatedUntil: string | null;
 }
@@ -80,6 +82,7 @@ export interface AuthAdapter {
   expireSession(): Promise<void>;
   reauthenticate(input: ReauthenticateInput): Promise<void>;
   updateDisplayPreferences(preferences: DisplayPreferences): Promise<void>;
+  updateLanguage(language: string): Promise<void>;
   hasPermission(session: AuthSession | null, scope: string): boolean;
   hasAnyPermission(session: AuthSession | null, scopes: string[]): boolean;
 }

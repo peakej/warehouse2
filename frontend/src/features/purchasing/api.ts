@@ -5,6 +5,7 @@ import {
   ApiError,
   type ApiResult,
 } from "@/lib/api/client";
+import { t } from "@/lib/labels";
 
 /**
  * Hand-written client for feature 09 (purchase orders). Types mirror
@@ -382,7 +383,7 @@ export async function exportPurchaseOrders(
     body: JSON.stringify(input),
   });
   if (!response.ok) {
-    let message = response.statusText || "The export failed.";
+    let message = response.statusText || t("purchasing.the-export-failed", "The export failed.");
     let code = `http_${response.status}`;
     try {
       const payload = (await response.json()) as {

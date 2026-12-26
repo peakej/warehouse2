@@ -1,4 +1,5 @@
 import type { AuthUser } from "@/features/auth/auth-adapter";
+import { t } from "@/lib/labels";
 
 export interface StatusbarProps {
   user: AuthUser | null;
@@ -15,19 +16,19 @@ export function Statusbar({ user }: StatusbarProps) {
     <footer className="statusbar">
       <div className="statusbar-inner">
         <span className="dot" aria-hidden="true" />
-        <span>Online</span>
+        <span>{t("layout.online", "Online")}</span>
         <span aria-hidden="true">·</span>
-        <span>Warehouse 2</span>
+        <span>{t("layout.warehouse-2", "Warehouse 2")}</span>
         <span aria-hidden="true">·</span>
-        <span>GBP</span>
+        <span>{t("common.gbp", "GBP")}</span>
         <span aria-hidden="true">·</span>
         <span>{stamp()}</span>
         <span aria-hidden="true">·</span>
         <span>
-          {user ? `${user.login} (${user.role})` : "No session"}
+          {user ? `${user.login} (${user.role})` : t("layout.no-session", "No session")}
         </span>
         <span aria-hidden="true">·</span>
-        <span className="status-tag">Version 0.1.0</span>
+        <span className="status-tag">{t("layout.version-0-1-0", "Version 0.1.0")}</span>
       </div>
     </footer>
   );

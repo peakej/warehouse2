@@ -18,6 +18,7 @@ import {
   customersQueryOptions,
   suppliersQueryOptions,
 } from "@/features/partners/queries";
+import { t } from "@/lib/labels";
 import type { AccountOut } from "./api";
 import {
   eligibleAccounts,
@@ -29,15 +30,15 @@ import { allAccountsQueryOptions } from "./queries";
 const accountPickerColumns: EntityPickerColumn<AccountOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (row) => <span className="sku">{row.code}</span>,
   },
-  { key: "name", header: "Name", render: (row) => row.name },
-  { key: "type", header: "Type", render: (row) => row.account_type },
+  { key: "name", header: t("common.name", "Name"), render: (row) => row.name },
+  { key: "type", header: t("common.type", "Type"), render: (row) => row.account_type },
   {
     key: "control",
-    header: "Control",
-    render: (row) => (row.is_control ? "Yes" : "No"),
+    header: t("ledger.control", "Control"),
+    render: (row) => (row.is_control ? t("common.yes", "Yes") : t("common.no", "No")),
   },
 ];
 
@@ -69,9 +70,9 @@ export function AccountLookupField({
   required = false,
   hint,
   error,
-  placeholder = "No account",
+  placeholder = t("ledger.no-account", "No account"),
   browseLabel,
-  pickerTitle = "Select account",
+  pickerTitle = t("ledger.select-account", "Select account"),
   testId,
 }: AccountLookupFieldProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -87,8 +88,8 @@ export function AccountLookupField({
     ? `${selected.code} · ${selected.name}`
     : value
       ? accountsQuery.isPending
-        ? "Loading…"
-        : "Unknown account"
+        ? t("common.loading-2", "Loading…")
+        : t("ledger.unknown-account", "Unknown account")
       : "";
 
   return (
@@ -104,22 +105,24 @@ export function AccountLookupField({
         error={
           error ??
           (accountsQuery.isError
-            ? "The chart of accounts could not be loaded."
+            ? t("common.the-chart-of-accounts-could-not-be", "The chart of accounts could not be loaded.")
             : undefined)
         }
         onBrowse={() => setPickerOpen(true)}
         onClear={value ? () => onChange("") : undefined}
-        browseLabel={browseLabel ?? `Browse ${label.toLowerCase()}`}
+        browseLabel={browseLabel ?? t("ledger.browse-label", "Browse {label}", { label: label.toLowerCase() })}
         testId={testId}
       />
       <EntityPicker
         open={pickerOpen}
         title={pickerTitle}
-        searchLabel={`Search ${label.toLowerCase()} accounts`}
-        searchPlaceholder="Search code or name"
-        caption={`Active accounts that can be used as the ${label.toLowerCase()}.${
-          role ? ` Only accounts eligible for role ${role} are listed.` : ""
-        }`}
+        searchLabel={t("ledger.search-label-accounts", "Search {label} accounts", { label: label.toLowerCase() })}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t("ledger.active-accounts-that-can-be-used-as", "Active accounts that can be used as the {label}.{role}", { label: label.toLowerCase(), role: role ? ` ${t(
+            "ledger.only-accounts-eligible-for-role-role-are",
+            "Only accounts eligible for role {role} are listed.",
+            { role },
+          )}` : "" })}
         records={eligible}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name} ${row.account_type}`}
@@ -127,11 +130,11 @@ export function AccountLookupField({
         loading={accountsQuery.isPending}
         error={
           accountsQuery.isError
-            ? "The chart of accounts could not be loaded."
+            ? t("common.the-chart-of-accounts-could-not-be", "The chart of accounts could not be loaded.")
             : undefined
         }
         addedKeys={value ? [value] : []}
-        emptyMessage="No eligible accounts"
+        emptyMessage={t("common.no-eligible-accounts", "No eligible accounts")}
         onSelect={(row) => {
           onChange(row.id);
           setPickerOpen(false);
@@ -152,11 +155,11 @@ interface PickerRow {
 const pickerRowColumns: EntityPickerColumn<PickerRow>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (row) => <span className="sku">{row.primary}</span>,
   },
-  { key: "name", header: "Name", render: (row) => row.secondary },
-  { key: "status", header: "Status", render: (row) => row.status },
+  { key: "name", header: t("common.name", "Name"), render: (row) => row.secondary },
+  { key: "status", header: t("common.status", "Status"), render: (row) => row.status },
 ];
 
 type DimensionFieldKey =
@@ -263,52 +266,52 @@ export function DeterminationDimensionFields({
     {
       key: "warehouseId",
       id: `${idPrefix}-warehouse`,
-      label: "Warehouse",
-      pickerTitle: "Select warehouse",
-      browseLabel: "Browse warehouses",
-      searchPlaceholder: "Search code or name",
+      label: t("common.warehouse", "Warehouse"),
+      pickerTitle: t("common.select-warehouse", "Select warehouse"),
+      browseLabel: t("common.browse-warehouses", "Browse warehouses"),
+      searchPlaceholder: t("common.search-code-or-name", "Search code or name"),
     },
     {
       key: "productCategoryId",
       id: `${idPrefix}-product-category`,
-      label: "Product category",
-      pickerTitle: "Select product category",
-      browseLabel: "Browse product categories",
-      searchPlaceholder: "Search code or name",
+      label: t("ledger.product-category", "Product category"),
+      pickerTitle: t("common.select-product-category", "Select product category"),
+      browseLabel: t("ledger.browse-product-categories", "Browse product categories"),
+      searchPlaceholder: t("common.search-code-or-name", "Search code or name"),
     },
     {
       key: "productId",
       id: `${idPrefix}-product`,
-      label: "Product",
-      pickerTitle: "Select product",
-      browseLabel: "Browse products",
-      searchPlaceholder: "Search SKU or description",
+      label: t("common.product", "Product"),
+      pickerTitle: t("common.select-product", "Select product"),
+      browseLabel: t("ledger.browse-products", "Browse products"),
+      searchPlaceholder: t("common.search-sku-or-description", "Search SKU or description"),
     },
     {
       key: "supplierId",
       id: `${idPrefix}-supplier`,
-      label: "Supplier",
-      pickerTitle: "Select supplier",
-      browseLabel: "Browse suppliers",
-      searchPlaceholder: "Search code or name",
+      label: t("common.supplier", "Supplier"),
+      pickerTitle: t("common.select-supplier", "Select supplier"),
+      browseLabel: t("ledger.browse-suppliers", "Browse suppliers"),
+      searchPlaceholder: t("common.search-code-or-name", "Search code or name"),
     },
     {
       key: "customerId",
       id: `${idPrefix}-customer`,
-      label: "Customer",
-      pickerTitle: "Select customer",
-      browseLabel: "Browse customers",
-      searchPlaceholder: "Search code or name",
+      label: t("common.customer", "Customer"),
+      pickerTitle: t("common.select-customer", "Select customer"),
+      browseLabel: t("common.browse-customers", "Browse customers"),
+      searchPlaceholder: t("common.search-code-or-name", "Search code or name"),
     },
   ];
   if (includeCustomerGroup) {
     fields.push({
       key: "customerGroupId",
       id: `${idPrefix}-customer-group`,
-      label: "Customer group",
-      pickerTitle: "Select customer group",
-      browseLabel: "Browse customer groups",
-      searchPlaceholder: "Search code or name",
+      label: t("common.customer-group", "Customer group"),
+      pickerTitle: t("common.select-customer-group", "Select customer group"),
+      browseLabel: t("common.browse-customer-groups", "Browse customer groups"),
+      searchPlaceholder: t("common.search-code-or-name", "Search code or name"),
     });
   }
 
@@ -321,7 +324,7 @@ export function DeterminationDimensionFields({
     if (row) {
       return `${row.primary} · ${row.secondary}`;
     }
-    return pendingByField[field] ? "Loading…" : "Unknown";
+    return pendingByField[field] ? t("common.loading-2", "Loading…") : t("ledger.unknown", "Unknown");
   };
 
   const openConfig = fields.find((field) => field.key === openField);
@@ -334,9 +337,9 @@ export function DeterminationDimensionFields({
           id={field.id}
           label={field.label}
           value={displayFor(field.key)}
-          placeholder="No selection"
+          placeholder={t("ledger.no-selection", "No selection")}
           disabled={disabled}
-          hint="Optional · Leave blank to match any"
+          hint={t("ledger.optional-leave-blank-to-match-any", "Optional · Leave blank to match any")}
           onBrowse={() => setOpenField(field.key)}
           onClear={
             value[field.key]
@@ -349,9 +352,9 @@ export function DeterminationDimensionFields({
       ))}
       {includeCountry ? (
         <Field
-          label="Country"
+          label={t("ledger.country", "Country")}
           htmlFor={`${idPrefix}-country`}
-          hint="Optional · ISO alpha-2 code (e.g. GB)"
+          hint={t("ledger.optional-iso-alpha-2-code-e-g", "Optional · ISO alpha-2 code (e.g. GB)")}
         >
           <Input
             id={`${idPrefix}-country`}
@@ -365,16 +368,24 @@ export function DeterminationDimensionFields({
       ) : null}
       <EntityPicker
         open={openField !== null && openConfig !== undefined}
-        title={openConfig?.pickerTitle ?? "Select record"}
-        searchLabel={`Search ${openConfig?.label.toLowerCase() ?? "records"}`}
-        searchPlaceholder={openConfig?.searchPlaceholder ?? "Search code or name"}
-        caption={`${openConfig?.label ?? "Records"} that a determination rule can scope on.`}
+        title={openConfig?.pickerTitle ?? t("ledger.select-record", "Select record")}
+        searchLabel={t(
+          "ledger.search-label",
+          "Search {label}",
+          { label: openConfig?.label.toLowerCase() ?? t("ledger.records", "records") },
+        )}
+        searchPlaceholder={openConfig?.searchPlaceholder ?? t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "ledger.label-that-a-determination-rule-can-scope",
+          "{label} that a determination rule can scope on.",
+          { label: openConfig?.label ?? t("ledger.records-2", "Records") },
+        )}
         records={openField ? rowsByField[openField] : []}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.primary} ${row.secondary}`}
         columns={pickerRowColumns}
         loading={openField ? pendingByField[openField] : false}
-        emptyMessage="No matches"
+        emptyMessage={t("common.no-matches", "No matches")}
         addedKeys={openField && value[openField] ? [value[openField]] : []}
         onSelect={(row) => {
           if (openField) {

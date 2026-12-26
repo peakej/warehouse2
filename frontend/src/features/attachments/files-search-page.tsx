@@ -29,6 +29,7 @@ import {
   recordTypeLabel,
 } from "./format";
 import { useAttachmentSearch } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface FilesSearchPageProps {
@@ -94,7 +95,7 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
     void downloadAttachment(attachment)
       .catch((error: unknown) =>
         setDownloadError(
-          apiErrorMessage(error, "The file could not be downloaded."),
+          apiErrorMessage(error, t("attachments.the-file-could-not-be-downloaded", "The file could not be downloaded.")),
         ),
       )
       .finally(() => setBusyId(null));
@@ -103,38 +104,38 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
   const columns: DataTableColumn<AttachmentOut>[] = [
     {
       key: "filename",
-      header: "Filename",
+      header: t("attachments.filename", "Filename"),
       render: (row) => (
         <span
           style={
             row.status === "SUPERSEDED" ? { color: "var(--ink-dim)" } : undefined
           }
         >
-          {row.status === "ACTIVE" ? "Attached " : null}
+          {row.status === "ACTIVE" ? `${t("attachments.attached", "Attached")} ` : null}
           {row.original_filename}
         </span>
       ),
     },
     {
       key: "record",
-      header: "Record",
+      header: t("attachments.record", "Record"),
       render: (row) => recordLabel(row.record_type, row.record_id),
     },
-    { key: "uploader", header: "Uploader", render: (row) => row.uploader },
+    { key: "uploader", header: t("attachments.uploader", "Uploader"), render: (row) => row.uploader },
     {
       key: "date",
-      header: "Date",
+      header: t("common.date", "Date"),
       render: (row) => formatStamp(row.created_at),
     },
     {
       key: "size",
-      header: "Size",
+      header: t("attachments.size", "Size"),
       numeric: true,
       render: (row) => formatByteSize(row.byte_size),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.status === "SUPERSEDED" ? "muted" : "default"}>
           {sentenceCase(row.status)}
@@ -143,7 +144,7 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <button
@@ -155,7 +156,7 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
               handleDownload(row);
             }}
           >
-            Download
+            {t("common.action-download", "Download")}
           </button>
           <button
             type="button"
@@ -165,7 +166,7 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
               setSelected({ recordType: row.record_type, recordId: row.record_id });
             }}
           >
-            Open
+            {t("attachments.action-open", "Open")}
           </button>
         </span>
       ),
@@ -185,19 +186,22 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
   return (
     <>
       <PageHeader
-        title="Files"
-        subtitle="Attachment search · Filename · Record · Uploader · Date"
-        breadcrumbs={[{ label: "System" }, { label: "Files" }]}
+        title={t("attachments.files", "Files")}
+        subtitle={t(
+          "attachments.attachment-search-filename-record-uploader-date",
+          "Attachment search · Filename · Record · Uploader · Date",
+        )}
+        breadcrumbs={[{ label: t("common.system", "System") }, { label: t("attachments.files", "Files") }]}
       />
       <Panel aria-labelledby="files-title">
         <PanelHead
-          title="Document files"
+          title={t("attachments.document-files", "Document files")}
           id="files-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Attachment filters"
+          aria-label={t("attachments.attachment-filters", "Attachment filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -212,17 +216,17 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="files-filename">Filename</label>
+            <label htmlFor="files-filename">{t("attachments.filename", "Filename")}</label>
             <Input
               id="files-filename"
               type="search"
               value={filenameInput}
               onChange={(event) => setFilenameInput(event.target.value)}
-              placeholder="Search filename"
+              placeholder={t("attachments.search-filename", "Search filename")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="files-record-type">Record type</label>
+            <label htmlFor="files-record-type">{t("attachments.record-type", "Record type")}</label>
             <Select
               id="files-record-type"
               value={recordTypeInput}
@@ -230,7 +234,7 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
                 setRecordTypeInput(event.target.value as "" | RecordType)
               }
             >
-              <option value="">All</option>
+              <option value="">{t("common.all", "All")}</option>
               {RECORD_TYPES.map((recordType) => (
                 <option key={recordType} value={recordType}>
                   {recordTypeLabel(recordType)}
@@ -239,17 +243,17 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="files-uploader">Uploader</label>
+            <label htmlFor="files-uploader">{t("attachments.uploader", "Uploader")}</label>
             <Input
               id="files-uploader"
               type="search"
               value={uploaderInput}
               onChange={(event) => setUploaderInput(event.target.value)}
-              placeholder="Search uploader"
+              placeholder={t("attachments.search-uploader", "Search uploader")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="files-from">From</label>
+            <label htmlFor="files-from">{t("common.from", "From")}</label>
             <Input
               id="files-from"
               type="date"
@@ -258,7 +262,7 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="files-to">To</label>
+            <label htmlFor="files-to">{t("common.to", "To")}</label>
             <Input
               id="files-to"
               type="date"
@@ -267,7 +271,7 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="files-status">Status</label>
+            <label htmlFor="files-status">{t("common.status", "Status")}</label>
             <Select
               id="files-status"
               value={statusInput}
@@ -275,13 +279,13 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
                 setStatusInput(event.target.value as StatusFilter)
               }
             >
-              <option value="ALL">All</option>
-              <option value="ACTIVE">Active</option>
-              <option value="SUPERSEDED">Superseded</option>
+              <option value="ALL">{t("common.all", "All")}</option>
+              <option value="ACTIVE">{t("common.active", "Active")}</option>
+              <option value="SUPERSEDED">{t("attachments.superseded", "Superseded")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setFilenameInput("");
@@ -294,7 +298,7 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
@@ -307,17 +311,17 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
         ) : null}
         {query.isPending ? (
             <div className="empty-state">
-              <strong>Loading files</strong>
-              Reading the document file index.
+              <strong>{t("attachments.loading-files", "Loading files")}</strong>
+              {t("attachments.reading-the-document-file-index", "Reading the document file index.")}
             </div>
           ) : query.isError ? (
             <PanelBody>
               <div className="error-state" role="alert">
                 {" "}
-                {apiErrorMessage(query.error, "The files could not be loaded.")}
+                {apiErrorMessage(query.error, t("attachments.the-files-could-not-be-loaded", "The files could not be loaded."))}
               </div>
               <div className="form-actions">
-                <Button onClick={() => void query.refetch()}>Retry</Button>
+                <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               </div>
             </PanelBody>
           ) : (
@@ -325,12 +329,15 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
               columns={columns}
               rows={query.data.data}
               getRowKey={(row) => row.id}
-              caption="Attachment metadata search results with filename, owning record, uploader, date, size and status."
-              emptyTitle={filterActive ? "No matching files" : "No files"}
+              caption={t(
+                "attachments.attachment-metadata-search-results-with-filename-owning",
+                "Attachment metadata search results with filename, owning record, uploader, date, size and status.",
+              )}
+              emptyTitle={filterActive ? t("attachments.no-matching-files", "No matching files") : t("attachments.no-files", "No files")}
               emptyMessage={
                 filterActive
-                  ? "No matches for the current filters."
-                  : "No files have been attached yet."
+                  ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                  : t("attachments.no-files-have-been-attached-yet", "No files have been attached yet.")
               }
               onRowClick={(row) =>
                 setSelected({ recordType: row.record_type, recordId: row.record_id })
@@ -344,7 +351,7 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Files"
+              unit={t("attachments.files", "Files")}
             />
           </PanelFoot>
         ) : null}
@@ -355,15 +362,15 @@ export function FilesSearchPage({ canUpload }: FilesSearchPageProps) {
           <>
             <div className="dialog-head">
               <div className="dialog-head-main">
-                <span className="dialog-eyebrow">Record files</span>
+                <span className="dialog-eyebrow">{t("attachments.record-files", "Record files")}</span>
                 <h2 id={titleId} className="dialog-title">
-                  Attachments
+                  {t("attachments.attachments", "Attachments")}
                 </h2>
                 <p className="dialog-sub">
                   {recordLabel(selected.recordType, selected.recordId)}
                 </p>
               </div>
-              <IconButton label="Close attachments" size="sm" onClick={closeRecord}>
+              <IconButton label={t("attachments.close-attachments", "Close attachments")} size="sm" onClick={closeRecord}>
                 <X aria-hidden="true" />
               </IconButton>
             </div>

@@ -11,6 +11,8 @@ import {
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 
+import { t } from "@/lib/labels";
+
 /**
  * Lightweight CodeMirror 6 editor for raw SQL mode (feature 22). Loaded
  * only inside the query-writer route chunk (auto code-splitting keeps it
@@ -81,7 +83,7 @@ export interface SqlEditorProps {
 export function SqlEditor({
   value,
   onChange,
-  ariaLabel = "SQL query editor",
+  ariaLabel = t("query-writer.sql-query-editor", "SQL query editor"),
 }: SqlEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);

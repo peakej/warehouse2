@@ -9,6 +9,7 @@ import type {
   ProductRecord,
   ProductTypeRecord,
 } from "@/lib/api/catalog";
+import { t, tn } from "@/lib/labels";
 import { PriceListAddProductsDialog } from "./price-list-add-products-dialog";
 import type {
   PriceListBreakFormValue,
@@ -255,8 +256,10 @@ export function PriceListTreeEditor({
     <div className="price-list-tree" data-testid="price-list-tree">
       <div className="price-list-tree-head">
         <p className="cell-sub">
-          Effective dates live on each range; products and quantity breaks
-          inherit the range dates. Base price applies at min qty 1.
+          {t(
+            "pricing.effective-dates-live-on-each-range-products",
+            "Effective dates live on each range; products and quantity breaks inherit the range dates. Base price applies at min qty 1.",
+          )}
         </p>
         <Button
           type="button"
@@ -264,15 +267,17 @@ export function PriceListTreeEditor({
           disabled={disabled}
           onClick={addRange}
         >
-          Add range
+          {t("pricing.add-range", "Add range")}
         </Button>
       </div>
 
       {value.length === 0 ? (
         <div className="empty-state" data-testid="price-list-tree-empty">
-          <strong>No effective ranges</strong>
-          Add a range to price products. Saving with no ranges keeps the price
-          list empty.
+          <strong>{t("pricing.no-effective-ranges", "No effective ranges")}</strong>
+          {t(
+            "pricing.add-a-range-to-price-products-saving",
+            "Add a range to price products. Saving with no ranges keeps the price list empty.",
+          )}
         </div>
       ) : (
         value.map((range, rangeIndex) => {
@@ -290,22 +295,25 @@ export function PriceListTreeEditor({
                     {String(rangeIndex + 1).padStart(2, "0")}
                   </span>
                   <h3 id={`${idPrefix}-range-${rangeIndex}-title`}>
-                    Range {rangeIndex + 1}
+                    {t("pricing.range-range-index", "Range {rangeIndex}", { rangeIndex: rangeIndex + 1 })}
                   </h3>
                   <span className="panel-meta">
-                    {range.products.length} product
-                    {range.products.length === 1 ? "" : "s"}
+                    {tn("pricing.count-products", range.products.length, { one: "{count} product", other: "{count} products" })}
                   </span>
                 </div>
                 <Button
                   type="button"
                   size="sm"
                   disabled={disabled}
-                  aria-label={`Remove range ${rangeIndex + 1}`}
+                  aria-label={t(
+                    "pricing.remove-range-range-index",
+                    "Remove range {rangeIndex}",
+                    { rangeIndex: rangeIndex + 1 },
+                  )}
                   data-testid={`price-list-range-${rangeIndex}-remove`}
                   onClick={() => removeRange(rangeIndex)}
                 >
-                  Remove range
+                  {t("pricing.remove-range", "Remove range")}
                 </Button>
               </div>
 
@@ -316,12 +324,16 @@ export function PriceListTreeEditor({
                       className="mini-label"
                       htmlFor={`${idPrefix}-range-${rangeIndex}-valid-from`}
                     >
-                      Valid from
+                      {t("common.valid-from", "Valid from")}
                     </label>
                     <Input
                       id={`${idPrefix}-range-${rangeIndex}-valid-from`}
                       type="date"
-                      aria-label={`Valid from for range ${rangeIndex + 1}`}
+                      aria-label={t(
+                        "pricing.valid-from-for-range-range-index",
+                        "Valid from for range {rangeIndex}",
+                        { rangeIndex: rangeIndex + 1 },
+                      )}
                       data-testid={`price-list-range-${rangeIndex}-valid-from`}
                       value={range.validFrom}
                       disabled={disabled}
@@ -345,12 +357,16 @@ export function PriceListTreeEditor({
                       className="mini-label"
                       htmlFor={`${idPrefix}-range-${rangeIndex}-valid-to`}
                     >
-                      Valid to
+                      {t("common.valid-to", "Valid to")}
                     </label>
                     <Input
                       id={`${idPrefix}-range-${rangeIndex}-valid-to`}
                       type="date"
-                      aria-label={`Valid to for range ${rangeIndex + 1}`}
+                      aria-label={t(
+                        "pricing.valid-to-for-range-range-index",
+                        "Valid to for range {rangeIndex}",
+                        { rangeIndex: rangeIndex + 1 },
+                      )}
                       data-testid={`price-list-range-${rangeIndex}-valid-to`}
                       value={range.validTo}
                       disabled={disabled}
@@ -374,11 +390,15 @@ export function PriceListTreeEditor({
                   type="button"
                   size="sm"
                   disabled={disabled}
-                  aria-label={`Add products to range ${rangeIndex + 1}`}
+                  aria-label={t(
+                    "pricing.add-products-to-range-range-index",
+                    "Add products to range {rangeIndex}",
+                    { rangeIndex: rangeIndex + 1 },
+                  )}
                   data-testid={`price-list-range-${rangeIndex}-add-products`}
                   onClick={() => setPickerRangeKey(range.key)}
                 >
-                  Add products
+                  {t("pricing.add-products", "Add products")}
                 </Button>
               </div>
 
@@ -387,17 +407,19 @@ export function PriceListTreeEditor({
                   className="empty-state price-list-range-empty"
                   data-testid={`price-list-range-${rangeIndex}-empty`}
                 >
-                  No products in this range. Use add products to add them
-                  from the product master.
+                  {t(
+                    "pricing.no-products-in-this-range-use-add",
+                    "No products in this range. Use add products to add them from the product master.",
+                  )}
                 </div>
               ) : (
                 <div className="price-list-products">
                   <div className="price-list-products-head" aria-hidden="true">
-                    <span>SKU</span>
-                    <span>Product</span>
-                    <span>RRP</span>
-                    <span>Base (min qty 1)</span>
-                    <span>Action</span>
+                    <span>{t("common.sku", "SKU")}</span>
+                    <span>{t("common.product", "Product")}</span>
+                    <span>{t("pricing.rrp", "RRP")}</span>
+                    <span>{t("pricing.base-min-qty-1", "Base (min qty 1)")}</span>
+                    <span>{t("common.action", "Action")}</span>
                   </div>
                   {range.products.map((product, productIndex) => {
                     const productError = rangeError?.products?.[productIndex];
@@ -425,14 +447,14 @@ export function PriceListTreeEditor({
                               className="mini-label"
                               htmlFor={`${idPrefix}-range-${rangeIndex}-product-${productIndex}-base`}
                             >
-                              Base (min qty 1)
+                              {t("pricing.base-min-qty-1", "Base (min qty 1)")}
                             </label>
                             <Input
                               id={`${idPrefix}-range-${rangeIndex}-product-${productIndex}-base`}
                               inputMode="decimal"
                               autoComplete="off"
                               style={{ textAlign: "right" }}
-                              aria-label={`Base price for ${sku}`}
+                              aria-label={t("pricing.base-price-for-sku", "Base price for {sku}", { sku })}
                               data-testid={`price-list-product-${rangeIndex}-${productIndex}-base-price`}
                               value={product.unitPrice}
                               disabled={disabled}
@@ -462,36 +484,42 @@ export function PriceListTreeEditor({
                             size="sm"
                             className="price-list-product-remove"
                             disabled={disabled}
-                            aria-label={`Remove ${sku} from range ${rangeIndex + 1}`}
+                            aria-label={t(
+                              "pricing.remove-sku-from-range-range-index",
+                              "Remove {sku} from range {rangeIndex}",
+                              { sku, rangeIndex: rangeIndex + 1 },
+                            )}
                             data-testid={`price-list-product-${rangeIndex}-${productIndex}-remove`}
                             onClick={() =>
                               removeProduct(rangeIndex, productIndex)
                             }
                           >
-                            Remove
+                            {t("common.action-remove", "Remove")}
                           </Button>
                         </div>
 
                         <div className="price-list-breaks">
                           <div className="price-list-breaks-head">
-                            <span className="mini-label">Quantity breaks</span>
+                            <span className="mini-label">{t("pricing.quantity-breaks", "Quantity breaks")}</span>
                             <Button
                               type="button"
                               size="sm"
                               disabled={disabled}
-                              aria-label={`Add break for ${sku}`}
+                              aria-label={t("pricing.add-break-for-sku", "Add break for {sku}", { sku })}
                               data-testid={`price-list-product-${rangeIndex}-${productIndex}-add-break`}
                               onClick={() =>
                                 addBreak(rangeIndex, productIndex)
                               }
                             >
-                              Add break
+                              {t("pricing.add-break", "Add break")}
                             </Button>
                           </div>
                           {product.breaks.length === 0 ? (
                             <p className="cell-sub">
-                              No quantity breaks · The base price applies for
-                              all quantities.
+                              {t(
+                                "pricing.no-quantity-breaks-the-base-price-applies",
+                                "No quantity breaks · The base price applies for all quantities.",
+                              )}
                             </p>
                           ) : (
                             <div className="price-list-break-list">
@@ -509,13 +537,17 @@ export function PriceListTreeEditor({
                                         className="mini-label"
                                         htmlFor={`${idPrefix}-range-${rangeIndex}-product-${productIndex}-break-${breakIndex}-min-qty`}
                                       >
-                                        Min qty (&gt;1)
+                                        {t("pricing.min-qty-1", "Min qty (>1)")}
                                       </label>
                                       <Input
                                         id={`${idPrefix}-range-${rangeIndex}-product-${productIndex}-break-${breakIndex}-min-qty`}
                                         inputMode="decimal"
                                         autoComplete="off"
-                                        aria-label={`Minimum quantity for ${sku} break ${breakIndex + 1}`}
+                                        aria-label={t(
+                                          "pricing.minimum-quantity-for-sku-break-break-index",
+                                          "Minimum quantity for {sku} break {breakIndex}",
+                                          { sku, breakIndex: breakIndex + 1 },
+                                        )}
                                         data-testid={`price-list-product-${rangeIndex}-${productIndex}-break-${breakIndex}-min-qty`}
                                         value={breakRow.minQty}
                                         disabled={disabled}
@@ -544,14 +576,18 @@ export function PriceListTreeEditor({
                                         className="mini-label"
                                         htmlFor={`${idPrefix}-range-${rangeIndex}-product-${productIndex}-break-${breakIndex}-unit-price`}
                                       >
-                                        Unit price
+                                        {t("common.unit-price", "Unit price")}
                                       </label>
                                       <Input
                                         id={`${idPrefix}-range-${rangeIndex}-product-${productIndex}-break-${breakIndex}-unit-price`}
                                         inputMode="decimal"
                                         autoComplete="off"
                                         style={{ textAlign: "right" }}
-                                        aria-label={`Unit price for ${sku} break ${breakIndex + 1}`}
+                                        aria-label={t(
+                                          "pricing.unit-price-for-sku-break-break-index",
+                                          "Unit price for {sku} break {breakIndex}",
+                                          { sku, breakIndex: breakIndex + 1 },
+                                        )}
                                         data-testid={`price-list-product-${rangeIndex}-${productIndex}-break-${breakIndex}-unit-price`}
                                         value={breakRow.unitPrice}
                                         disabled={disabled}
@@ -579,7 +615,11 @@ export function PriceListTreeEditor({
                                       type="button"
                                       size="sm"
                                       disabled={disabled}
-                                      aria-label={`Remove break ${breakIndex + 1} for ${sku}`}
+                                      aria-label={t(
+                                        "pricing.remove-break-break-index-for-sku",
+                                        "Remove break {breakIndex} for {sku}",
+                                        { breakIndex: breakIndex + 1, sku },
+                                      )}
                                       data-testid={`price-list-product-${rangeIndex}-${productIndex}-break-${breakIndex}-remove`}
                                       onClick={() =>
                                         removeBreak(
@@ -589,7 +629,7 @@ export function PriceListTreeEditor({
                                         )
                                       }
                                     >
-                                      Remove
+                                      {t("common.action-remove", "Remove")}
                                     </Button>
                                   </div>
                                 );

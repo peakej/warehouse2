@@ -1,6 +1,7 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { Search, X } from "lucide-react";
 
+import { t } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { Dialog } from "./dialog";
 import { IconButton } from "./icon-button";
@@ -78,7 +79,7 @@ function EntityPickerBody<T>({
   columns,
   onSelect,
   onClose,
-  emptyMessage = "No matches",
+  emptyMessage = t("common.no-matches", "No matches"),
   loading = false,
   error,
   addedKeys = [],
@@ -133,7 +134,7 @@ function EntityPickerBody<T>({
         <span className="panel-meta">
           {String(filtered.length).padStart(2, "0")}
         </span>
-        <IconButton label="Close picker" size="sm" onClick={onClose}>
+        <IconButton label={t("common.close-picker", "Close picker")} size="sm" onClick={onClose}>
           <X aria-hidden="true" />
         </IconButton>
       </div>
@@ -182,7 +183,7 @@ function EntityPickerBody<T>({
             {filtered.length === 0 ? (
               <tr className="picker-empty">
                 <td colSpan={columns.length} role={error ? "alert" : undefined}>
-                  {loading ? "Loading…" : (error ?? emptyMessage)}
+                  {loading ? t("common.loading-2", "Loading…") : (error ?? emptyMessage)}
                 </td>
               </tr>
             ) : (
@@ -208,7 +209,7 @@ function EntityPickerBody<T>({
                       >
                         {column.render(record)}
                         {columnIndex === 0 && added.has(key) ? (
-                          <span className="picker-added">Added</span>
+                          <span className="picker-added">{t("common.added", "Added")}</span>
                         ) : null}
                       </td>
                     ))}
@@ -220,8 +221,10 @@ function EntityPickerBody<T>({
         </table>
       </div>
       <div className="picker-note">
-        <StatusDot tone="faint" /> Up / down moves · Enter selects · Esc closes
-        · Single select
+        <StatusDot tone="faint" /> {t(
+          "common.up-down-moves-enter-selects-esc-closes",
+          "Up / down moves · Enter selects · Esc closes · Single select",
+        )}
       </div>
     </>
   );

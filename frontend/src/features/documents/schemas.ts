@@ -7,6 +7,8 @@ import {
   SECTION_ORDER,
 } from "./constants";
 
+import { t } from "@/lib/labels";
+
 /**
  * Types mirror `backend/app/domains/documents/schemas.py` exactly. Money-free
  * decimal quantities (page sizes, spacer heights) cross the API as strings;
@@ -504,7 +506,7 @@ export function validateLayout(
 ): string[] {
   const errors: string[] = [];
   if (!catalogue) {
-    return ["Field catalogue is not loaded yet."];
+    return [t("documents.field-catalogue-is-not-loaded-yet", "Field catalogue is not loaded yet.")];
   }
   const byKeyScope = (scope: string, key: string) =>
     catalogue.fields.find((entry) => entry.scope === scope && entry.key === key);
@@ -518,24 +520,40 @@ export function validateLayout(
   const checkFormat = (where: string, entry: FieldCatalogueEntry, format: string | null) => {
     if (format !== null && !entry.formats.includes(format)) {
       errors.push(
-        `${where}: format ${format} is not valid for ${entry.kind} field ${entry.key} (allowed: ${entry.formats.join(", ")}).`,
+        t(
+          "documents.where-format-format-is-not-valid-for",
+          "{where}: format {format} is not valid for {kind} field {key} (allowed: {formats}).",
+          { where, format, kind: entry.kind, key: entry.key, formats: entry.formats.join(", ") },
+        ),
       );
     }
   };
 
   const checkBlock = (block: Block, where: string, section: LayoutSection, insideColumn: boolean) => {
     if (insideColumn && (block.type === "column" || block.type === "page_break")) {
-      errors.push(`${where}: ${block.type} blocks are not allowed inside a column.`);
+      errors.push(t(
+        "documents.where-type-blocks-are-not-allowed-inside",
+        "{where}: {type} blocks are not allowed inside a column.",
+        { where, type: block.type },
+      ));
       return;
     }
     if (
       PAGE_SECTIONS.includes(section) &&
       (block.type === "table" || block.type === "totals" || block.type === "page_break")
     ) {
-      errors.push(`${where}: ${block.type} blocks are not allowed in ${section}.`);
+      errors.push(t(
+        "documents.where-type-blocks-are-not-allowed-in",
+        "{where}: {type} blocks are not allowed in {section}.",
+        { where, type: block.type, section },
+      ));
     }
     if ("width_pct" in block && (block.width_pct < 5 || block.width_pct > 100)) {
-      errors.push(`${where}: width must be between 5 and 100.`);
+      errors.push(t(
+        "documents.where-width-must-be-between-5-and",
+        "{where}: width must be between 5 and 100.",
+        { where },
+      ));
     }
     if (block.type === "column") {
       block.blocks.forEach((inner, innerIndex) => {
@@ -546,38 +564,66 @@ export function validateLayout(
       if (block.type === "field") {
         const entry = headerCapable(block.field);
         if (!entry) {
-          errors.push(`${where}: unknown field ${block.field} for this document type.`);
+          errors.push(t(
+            "documents.where-unknown-field-field-for-this-document",
+            "{where}: unknown field {field} for this document type.",
+            { where, field: block.field },
+          ));
         } else {
           checkFormat(`${where}, format`, entry, block.format);
         }
       } else if (block.type === "barcode") {
         const entry = catalogue.fields.find((candidate) => candidate.key === block.field);
         if (!entry || entry.kind !== "text" || !entry.barcode_capable) {
-          errors.push(`${where}: field ${block.field} cannot be used as a barcode.`);
+          errors.push(t(
+            "documents.where-field-field-cannot-be-used-as",
+            "{where}: field {field} cannot be used as a barcode.",
+            { where, field: block.field },
+          ));
         }
       } else if (block.type === "table") {
         if (!catalogue.allowed_table_sources.includes(block.source)) {
-          errors.push(`${where}: table source ${block.source} is not allowed for this document type.`);
+          errors.push(t(
+            "documents.where-table-source-source-is-not-allowed",
+            "{where}: table source {source} is not allowed for this document type.",
+            { where, source: block.source },
+          ));
         }
         if (block.columns.length === 0) {
-          errors.push(`${where}: a table needs at least one column.`);
+          errors.push(t(
+            "documents.where-a-table-needs-at-least-one",
+            "{where}: a table needs at least one column.",
+            { where },
+          ));
         }
         block.columns.forEach((column, columnIndex) => {
           const colWhere = `${where}, column ${columnIndex + 1}`;
           const entry = byKeyScope(block.source, column.field);
           if (!entry) {
-            errors.push(`${colWhere}: field ${column.field} is not a ${block.source} field.`);
+            errors.push(t(
+              "documents.col-where-field-field-is-not-a-source",
+              "{colWhere}: field {field} is not a {source} field.",
+              { colWhere, field: column.field, source: block.source },
+            ));
           } else {
             checkFormat(colWhere, entry, column.format);
           }
         });
       } else if (block.type === "totals") {
         if (block.rows.length === 0) {
-          errors.push(`${where}: a totals block needs at least one row.`);
+          errors.push(t(
+            "documents.where-a-totals-block-needs-at-least",
+            "{where}: a totals block needs at least one row.",
+            { where },
+          ));
         }
         for (const key of block.rows) {
           if (!totalsKeys.has(key)) {
-            errors.push(`${where}: unknown totals key ${key}.`);
+            errors.push(t(
+              "documents.where-unknown-totals-key-key",
+              "{where}: unknown totals key {key}.",
+              { where, key },
+            ));
           }
         }
       }
@@ -600,7 +646,11 @@ export function validateLayout(
       );
     for (const section of SECTION_ORDER) {
       if (sectionHasTableOrTotals(section)) {
-        errors.push(`${section}: labels have no tables or totals.`);
+        errors.push(t(
+          "documents.section-labels-have-no-tables-or-totals",
+          "{section}: labels have no tables or totals.",
+          { section },
+        ));
         break;
       }
     }
@@ -609,9 +659,15 @@ export function validateLayout(
   if (isOrderDocumentType(documentType)) {
     const gridTables = layout.sections.grid.filter((b) => b.type === "table");
     if (gridTables.length !== 1) {
-      errors.push("Sections.grid: order documents must contain exactly one table block (lines).");
+      errors.push(t(
+        "documents.sections-grid-order-documents-must-contain-exactly",
+        "Sections.grid: order documents must contain exactly one table block (lines).",
+      ));
     } else if (gridTables[0]?.type === "table" && gridTables[0].source !== "lines") {
-      errors.push("Sections.grid: the grid table must use source lines.");
+      errors.push(t(
+        "documents.sections-grid-the-grid-table-must-use",
+        "Sections.grid: the grid table must use source lines.",
+      ));
     }
   }
 
@@ -801,6 +857,7 @@ export function defaultBlockFor(
     case "logo":
       return { type: "logo", width_pct: 25, align: "left", position: "left" };
     case "text":
+      // Saved in the template, so not a label.
       return { type: "text", text: "Text", width_pct: 100, position: "left", ...FONT_DEFAULTS };
     case "field":
       return fld(pickField("document_number", "company_name", "reference"), 50);
@@ -969,22 +1026,30 @@ export function stripDraftLayout(sections: LayoutSections): TemplateLayout {
 export function blockSummary(block: Block): string {
   switch (block.type) {
     case "logo":
-      return `Logo ${block.width_pct}%`;
+      return t("documents.logo-width-pct", "Logo {widthPct}%", { widthPct: block.width_pct });
     case "text":
-      return block.text.length > 40 ? `${block.text.slice(0, 40)}...` : block.text || "Text";
+      return block.text.length > 40 ? `${block.text.slice(0, 40)}...` : block.text || t("documents.text", "Text");
     case "field":
       return block.field;
     case "table":
-      return `${block.source} · ${block.columns.length} columns`;
+      return t(
+        "documents.source-columns-columns",
+        "{source} · {columns} columns",
+        { source: block.source, columns: block.columns.length },
+      );
     case "totals":
-      return `${block.rows.length} rows`;
+      return t("common.rows-rows", "{rows} rows", { rows: block.rows.length });
     case "barcode":
       return block.field;
     case "spacer":
-      return `${decimalString(block.height_mm)} MM`;
+      return t("documents.height-mm-mm", "{heightMm} MM", { heightMm: decimalString(block.height_mm) });
     case "page_break":
-      return "Page break";
+      return t("documents.page-break", "Page break");
     case "column":
-      return `Column ${block.width_pct}% · ${block.blocks.length} blocks`;
+      return t(
+        "documents.column-width-pct-blocks-blocks",
+        "Column {widthPct}% · {blocks} blocks",
+        { widthPct: block.width_pct, blocks: block.blocks.length },
+      );
   }
 }

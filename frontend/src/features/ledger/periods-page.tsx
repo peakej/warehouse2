@@ -26,6 +26,7 @@ import {
   accountingSettingsQueryOptions,
   fiscalYearsQueryOptions,
 } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface PeriodsPageProps {
@@ -74,12 +75,12 @@ export function PeriodsPage({
     mutationFn: () => createFiscalYear(startMonth),
     onSuccess: () => {
       invalidateCalendar();
-      showToast("Fiscal year generated.");
+      showToast(t("ledger.fiscal-year-generated", "Fiscal year generated."));
       setActionError(null);
     },
     onError: (error) => {
       setActionError(
-        apiErrorMessage(error, "The fiscal year could not be generated."),
+        apiErrorMessage(error, t("ledger.the-fiscal-year-could-not-be-generated", "The fiscal year could not be generated.")),
       );
     },
   });
@@ -88,12 +89,12 @@ export function PeriodsPage({
     mutationFn: (period: PeriodOut) => closePeriod(period.id),
     onSuccess: () => {
       invalidateCalendar();
-      showToast("Period closed.");
+      showToast(t("ledger.period-closed", "Period closed."));
       setPendingClosePeriod(null);
       setActionError(null);
     },
     onError: (error) => {
-      setActionError(apiErrorMessage(error, "The period could not be closed."));
+      setActionError(apiErrorMessage(error, t("ledger.the-period-could-not-be-closed", "The period could not be closed.")));
     },
   });
 
@@ -102,14 +103,14 @@ export function PeriodsPage({
       reopenPeriod(input.period.id, input.reason),
     onSuccess: () => {
       invalidateCalendar();
-      showToast("Period reopened.");
+      showToast(t("ledger.period-reopened", "Period reopened."));
       setPendingReopen(null);
       setReopenReason("");
       setActionError(null);
     },
     onError: (error) => {
       setActionError(
-        apiErrorMessage(error, "The period could not be reopened."),
+        apiErrorMessage(error, t("ledger.the-period-could-not-be-reopened", "The period could not be reopened.")),
       );
     },
   });
@@ -118,13 +119,13 @@ export function PeriodsPage({
     mutationFn: (year: FiscalYearOut) => closeFiscalYear(year.id),
     onSuccess: () => {
       invalidateCalendar();
-      showToast("Fiscal year closed.");
+      showToast(t("ledger.fiscal-year-closed", "Fiscal year closed."));
       setPendingCloseYear(null);
       setActionError(null);
     },
     onError: (error) => {
       setActionError(
-        apiErrorMessage(error, "The fiscal year could not be closed."),
+        apiErrorMessage(error, t("ledger.the-fiscal-year-could-not-be-closed", "The fiscal year could not be closed.")),
       );
     },
   });
@@ -134,9 +135,9 @@ export function PeriodsPage({
   return (
     <>
       <PageHeader
-        title="Periods"
-        subtitle="Fiscal calendar · Cutoffs · Period close"
-        breadcrumbs={[{ label: "Finance" }, { label: "Periods" }]}
+        title={t("common.periods", "Periods")}
+        subtitle={t("ledger.fiscal-calendar-cutoffs-period-close", "Fiscal calendar · Cutoffs · Period close")}
+        breadcrumbs={[{ label: t("common.finance", "Finance") }, { label: t("common.periods", "Periods") }]}
         actions={
           canEditSettings ? (
             <Button
@@ -148,8 +149,8 @@ export function PeriodsPage({
               }}
             >
               {generateYear.isPending
-                ? "Generating…"
-                : "Generate fiscal year"}
+                ? t("ledger.action-generating", "Generating…")
+                : t("ledger.generate-fiscal-year", "Generate fiscal year")}
             </Button>
           ) : undefined
         }
@@ -161,41 +162,47 @@ export function PeriodsPage({
         </div>
       ) : null}
 
-      <Panel aria-label="Company accounting settings">
+      <Panel aria-label={t("ledger.company-accounting-settings", "Company accounting settings")}>
         <PanelBody>
           <p className="cell-sub">
-            Company accounting settings moved to System → Settings.
+            {t(
+              "ledger.company-accounting-settings-moved-to-system-settings",
+              "Company accounting settings moved to System → Settings.",
+            )}
           </p>
         </PanelBody>
       </Panel>
 
       {yearsQuery.isPending ? (
         <div className="empty-state">
-          <strong>Loading fiscal calendar</strong>
-          Reading fiscal years and periods.
+          <strong>{t("ledger.loading-fiscal-calendar", "Loading fiscal calendar")}</strong>
+          {t("ledger.reading-fiscal-years-and-periods", "Reading fiscal years and periods.")}
         </div>
       ) : yearsQuery.isError ? (
         <Panel aria-labelledby="calendar-error">
-          <PanelHead title="Fiscal years" id="calendar-error" meta="" />
+          <PanelHead title={t("ledger.fiscal-years", "Fiscal years")} id="calendar-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
               {" "}
               {apiErrorMessage(
                 yearsQuery.error,
-                "The fiscal calendar could not be loaded.",
+                t("ledger.the-fiscal-calendar-could-not-be-loaded", "The fiscal calendar could not be loaded."),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void yearsQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
             </div>
           </PanelBody>
         </Panel>
       ) : years.length === 0 ? (
         <div className="empty-state">
-          <strong>No fiscal years</strong>
-          Generate a fiscal year to create its 12 monthly periods.
+          <strong>{t("ledger.no-fiscal-years", "No fiscal years")}</strong>
+          {t(
+            "ledger.generate-a-fiscal-year-to-create-its",
+            "Generate a fiscal year to create its 12 monthly periods.",
+          )}
         </div>
       ) : (
         years.map((year) => (
@@ -224,13 +231,17 @@ export function PeriodsPage({
 
       <ConfirmDialog
         open={pendingClosePeriod !== null}
-        title="Close period"
+        title={t("ledger.close-period", "Close period")}
         description={
           pendingClosePeriod
-            ? `Period ${pendingClosePeriod.period_number} · ${formatDate(pendingClosePeriod.start_date)} to ${formatDate(pendingClosePeriod.end_date)}. Ordinary postings to this period are then rejected.`
+            ? t(
+              "ledger.period-period-number-start-date-to-end-date-ordinary-posting",
+              "Period {periodNumber} · {startDate} to {endDate}. Ordinary postings to this period are then rejected.",
+              { periodNumber: pendingClosePeriod.period_number, startDate: formatDate(pendingClosePeriod.start_date), endDate: formatDate(pendingClosePeriod.end_date) },
+            )
             : undefined
         }
-        confirmLabel="Close period"
+        confirmLabel={t("ledger.close-period", "Close period")}
         busy={closePeriodMutation.isPending}
         error={actionError}
         onConfirm={() => {
@@ -258,18 +269,22 @@ export function PeriodsPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Confirm</span>
+            <span className="dialog-eyebrow">{t("common.confirm", "Confirm")}</span>
             <h2 id={reopenTitleId} className="dialog-title">
-              Reopen period
+              {t("ledger.reopen-period", "Reopen period")}
             </h2>
             <p className="dialog-sub">
               {pendingReopen
-                ? `Period ${pendingReopen.period_number} · ${formatDate(pendingReopen.start_date)} to ${formatDate(pendingReopen.end_date)}. The reopen is audited with your reason.`
+                ? t(
+                  "ledger.period-period-number-start-date-to-end-date-the-reopen",
+                  "Period {periodNumber} · {startDate} to {endDate}. The reopen is audited with your reason.",
+                  { periodNumber: pendingReopen.period_number, startDate: formatDate(pendingReopen.start_date), endDate: formatDate(pendingReopen.end_date) },
+                )
                 : ""}
             </p>
           </div>
           <IconButton
-            label="Close reopen confirmation"
+            label={t("ledger.close-reopen-confirmation", "Close reopen confirmation")}
             size="sm"
             onClick={() => setPendingReopen(null)}
           >
@@ -284,14 +299,14 @@ export function PeriodsPage({
           ) : null}
           <div className="field">
             <label htmlFor={reopenReasonId}>
-              Reason <span className="required" aria-hidden="true"> *</span>
+              {t("common.reason", "Reason")} <span className="required" aria-hidden="true"> *</span>
             </label>
             <Input
               id={reopenReasonId}
               value={reopenReason}
               autoComplete="off"
               disabled={reopenMutation.isPending}
-              placeholder="e.g. Late supplier invoice"
+              placeholder={t("ledger.e-g-late-supplier-invoice", "e.g. Late supplier invoice")}
               onChange={(event) => setReopenReason(event.target.value)}
             />
           </div>
@@ -301,7 +316,7 @@ export function PeriodsPage({
             onClick={() => setPendingReopen(null)}
             disabled={reopenMutation.isPending}
           >
-            Cancel
+            {t("common.action-cancel", "Cancel")}
           </Button>
           <Button
             variant="danger"
@@ -315,16 +330,20 @@ export function PeriodsPage({
               }
             }}
           >
-            {reopenMutation.isPending ? "Working…" : "Reopen"}
+            {reopenMutation.isPending ? t("common.action-working", "Working…") : t("ledger.action-reopen", "Reopen")}
           </Button>
         </div>
       </Dialog>
 
       <ConfirmDialog
         open={pendingCloseYear !== null}
-        title="Close fiscal year"
-        description={`This posts one closing journal into the final period of ${pendingCloseYear?.name ?? "the fiscal year"} through year-end clearing to retained earnings, then locks the year and opens the next. Ordinary postings to the closed year stay blocked.`}
-        confirmLabel="Close fiscal year"
+        title={t("ledger.close-fiscal-year", "Close fiscal year")}
+        description={t(
+          "ledger.this-posts-one-closing-journal-into-the",
+          "This posts one closing journal into the final period of {pendingCloseYear} through year-end clearing to retained earnings, then locks the year and opens the next. Ordinary postings to the closed year stay blocked.",
+          { pendingCloseYear: pendingCloseYear?.name ?? t("ledger.the-fiscal-year", "the fiscal year") },
+        )}
+        confirmLabel={t("ledger.close-fiscal-year", "Close fiscal year")}
         busy={closeYearMutation.isPending}
         error={actionError}
         onConfirm={() => {
@@ -371,23 +390,31 @@ function FiscalYearPanel({
   const canCloseThisYear = canCloseYear && allClosed && year.status === "OPEN";
   const yearLabel =
     year.name ??
-    `${formatDate(year.start_date)} to ${formatDate(year.end_date)}`;
+    t(
+      "ledger.start-date-to-end-date",
+      "{startDate} to {endDate}",
+      { startDate: formatDate(year.start_date), endDate: formatDate(year.end_date) },
+    );
 
   const columns: DataTableColumn<PeriodOut>[] = [
     {
       key: "number",
-      header: "Period",
+      header: t("common.period", "Period"),
       render: (period) => String(period.period_number).padStart(2, "0"),
     },
     {
       key: "dates",
-      header: "Dates",
+      header: t("ledger.dates", "Dates"),
       render: (period) =>
-        `${formatDate(period.start_date)} to ${formatDate(period.end_date)}`,
+        t(
+          "ledger.start-date-to-end-date",
+          "{startDate} to {endDate}",
+          { startDate: formatDate(period.start_date), endDate: formatDate(period.end_date) },
+        ),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (period) => (
         <StatusPill tone={period.status === "OPEN" ? "default" : "muted"}>
           {sentenceCase(period.status)}
@@ -396,17 +423,17 @@ function FiscalYearPanel({
     },
     {
       key: "arCutoff",
-      header: "AR cutoff",
+      header: t("ledger.ar-cutoff", "AR cutoff"),
       render: (period) => formatDate(period.ar_cutoff_date),
     },
     {
       key: "apCutoff",
-      header: "AP cutoff",
+      header: t("ledger.ap-cutoff", "AP cutoff"),
       render: (period) => formatDate(period.ap_cutoff_date),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (period, index) => (
         <span className="row-actions">
           {period.status === "OPEN" && canClosePeriod ? (
@@ -416,12 +443,12 @@ function FiscalYearPanel({
               disabled={index !== firstOpenIndex}
               title={
                 index !== firstOpenIndex
-                  ? "Periods close in order"
+                  ? t("ledger.periods-close-in-order", "Periods close in order")
                   : undefined
               }
               onClick={() => onClosePeriod(period)}
             >
-              Close
+              {t("common.action-close", "Close")}
             </button>
           ) : null}
           {period.status === "CLOSED" && canReopenPeriod ? (
@@ -430,7 +457,7 @@ function FiscalYearPanel({
               className="row-action"
               onClick={() => onReopenPeriod(period)}
             >
-              Reopen
+              {t("ledger.action-reopen", "Reopen")}
             </button>
           ) : null}
           {period.status === "OPEN" && !canClosePeriod ? "—" : null}
@@ -445,14 +472,18 @@ function FiscalYearPanel({
       <PanelHead
         title={yearLabel}
         id={`fy-${year.id}`}
-        meta={`${sentenceCase(year.status)} · ${periods.length} periods`}
+        meta={t(
+          "ledger.status-periods-periods",
+          "{status} · {periods} periods",
+          { status: sentenceCase(year.status), periods: periods.length },
+        )}
         actions={
           canCloseYear && year.status === "OPEN" ? (
             <Button
               disabled={!canCloseThisYear}
               onClick={() => onCloseYear(year)}
             >
-              Close fiscal year
+              {t("ledger.close-fiscal-year", "Close fiscal year")}
             </Button>
           ) : undefined
         }
@@ -461,15 +492,22 @@ function FiscalYearPanel({
         columns={columns}
         rows={periods}
         getRowKey={(period) => period.id}
-        caption={`Fiscal year ${yearLabel} with its monthly periods, statuses and AR and AP cutoff dates.`}
-        emptyTitle="No periods"
-        emptyMessage="This fiscal year has no periods."
+        caption={t(
+          "ledger.fiscal-year-year-label-with-its-monthly-periods",
+          "Fiscal year {yearLabel} with its monthly periods, statuses and AR and AP cutoff dates.",
+          { yearLabel },
+        )}
+        emptyTitle={t("ledger.no-periods", "No periods")}
+        emptyMessage={t("ledger.this-fiscal-year-has-no-periods", "This fiscal year has no periods.")}
       />
       {!allClosed && year.status === "OPEN" ? (
         <PanelBody>
           <p className="cell-sub">
-            Close all {periods.length} periods to close the fiscal year.
-            periods close in order.
+            {t(
+              "ledger.close-all-periods-periods-to-close-the",
+              "Close all {periods} periods to close the fiscal year. periods close in order.",
+              { periods: periods.length },
+            )}
           </p>
         </PanelBody>
       ) : null}

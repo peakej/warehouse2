@@ -1,5 +1,7 @@
 import type { components } from "./schema";
 
+import { t } from "@/lib/labels";
+
 export type HealthResponse = components["schemas"]["HealthResponse"];
 export type ReadyResponse = components["schemas"]["ReadyResponse"];
 export type ErrorResponse = components["schemas"]["ErrorResponse"];
@@ -90,7 +92,7 @@ async function parseError(response: Response): Promise<ApiError> {
   return new ApiError(
     response.status,
     `http_${response.status}`,
-    response.statusText || "The request failed.",
+    response.statusText || t("common.the-request-failed", "The request failed."),
   );
 }
 

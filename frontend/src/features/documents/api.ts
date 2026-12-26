@@ -5,6 +5,7 @@ import {
   ApiError,
   type ApiResult,
 } from "@/lib/api/client";
+import { t } from "@/lib/labels";
 import type {
   CompanyProfileOut,
   CompanyProfileUpdateInput,
@@ -82,7 +83,7 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(
     response.status,
     `http_${response.status}`,
-    response.statusText || "The request failed.",
+    response.statusText || t("common.the-request-failed", "The request failed."),
   );
 }
 

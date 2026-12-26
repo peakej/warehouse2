@@ -1,3 +1,4 @@
+import { t } from "@/lib/labels";
 import { ApiError } from "@/lib/api/client";
 
 export function apiErrorMessage(error: unknown, fallback: string): string {
@@ -24,7 +25,7 @@ export function importRowErrors(error: unknown): string[] {
         const message = record.message ?? record.error;
         if (typeof message === "string") {
           return line !== undefined
-            ? `Row ${String(line)}: ${message}`
+            ? t("common.row-message", "Row {line}: {message}", { line: String(line), message })
             : message;
         }
       }

@@ -16,6 +16,7 @@ import {
   accountBalanceQueryOptions,
   accountMovementsQueryOptions,
 } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface AccountBalancePanelProps {
@@ -170,22 +171,26 @@ export function AccountBalancePanel({
   return (
     <Panel className="account-balance-panel" aria-labelledby="account-balance-title">
       <PanelHead
-        title="Balance & movements"
+        title={t("ledger.balance-movements", "Balance & movements")}
         id="account-balance-title"
         meta={
           balance
-            ? `${balance.account_code} · Balance (${balance.normal_side.toLowerCase()})`
-            : "Ledger"
+            ? t(
+              "ledger.account-code-balance-normal-side",
+              "{accountCode} · Balance ({normalSide})",
+              { accountCode: balance.account_code, normalSide: balance.normal_side.toLowerCase() },
+            )
+            : t("ledger.ledger", "Ledger")
         }
       />
       <PanelBody>
         <form
           className="filter-bar"
-          aria-label="Account balance as at date"
+          aria-label={t("ledger.account-balance-as-at-date", "Account balance as at date")}
           onSubmit={(event) => event.preventDefault()}
         >
           <div className="filter-field">
-            <label htmlFor="account-balance-as-at">Balance as at</label>
+            <label htmlFor="account-balance-as-at">{t("ledger.balance-as-at", "Balance as at")}</label>
             <Input
               id="account-balance-as-at"
               type="date"
@@ -194,14 +199,16 @@ export function AccountBalancePanel({
             />
           </div>
           <span className="cell-sub">
-            Balance is on the normal side. Negative means an opposite-side
-            balance.
+            {t(
+              "ledger.balance-is-on-the-normal-side-negative",
+              "Balance is on the normal side. Negative means an opposite-side balance.",
+            )}
           </span>
         </form>
         {balanceQuery.isPending ? (
           <div className="empty-state">
-            <strong>Loading balance</strong>
-            Reading the account balance.
+            <strong>{t("ledger.loading-balance", "Loading balance")}</strong>
+            {t("ledger.reading-the-account-balance", "Reading the account balance.")}
           </div>
         ) : balanceQuery.isError ? (
           <>
@@ -209,12 +216,12 @@ export function AccountBalancePanel({
               {" "}
               {apiErrorMessage(
                 balanceQuery.error,
-                "The account balance could not be loaded.",
+                t("ledger.the-account-balance-could-not-be-loaded", "The account balance could not be loaded."),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void balanceQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
             </div>
           </>
@@ -223,38 +230,42 @@ export function AccountBalancePanel({
             <div className="kpi is-primary">
               <span className="kpi-index">01</span>
               <span className="kpi-label">
-                Balance ({balance.normal_side.toLowerCase()})
+                {t(
+                  "ledger.balance-normal-side",
+                  "Balance ({normalSide})",
+                  { normalSide: balance.normal_side.toLowerCase() },
+                )}
               </span>
               <div className="kpi-value" data-testid="account-balance-amount">
                 {formatMoneyGBP(balance.balance)}
               </div>
               <div className="kpi-meta">
-                As at {formatDate(balance.as_at)}
+                {t("common.as-at-as-at", "As at {asAt}", { asAt: formatDate(balance.as_at) })}
               </div>
             </div>
             <div className="kpi">
               <span className="kpi-index">02</span>
-              <span className="kpi-label">Total debit</span>
+              <span className="kpi-label">{t("common.total-debit", "Total debit")}</span>
               <div className="kpi-value" data-testid="account-total-debit">
                 {formatMoneyGBP(balance.total_debit)}
               </div>
-              <div className="kpi-meta">To {formatDate(balance.as_at)}</div>
+              <div className="kpi-meta">{t("ledger.to-as-at", "To {asAt}", { asAt: formatDate(balance.as_at) })}</div>
             </div>
             <div className="kpi">
               <span className="kpi-index">03</span>
-              <span className="kpi-label">Total credit</span>
+              <span className="kpi-label">{t("common.total-credit", "Total credit")}</span>
               <div className="kpi-value" data-testid="account-total-credit">
                 {formatMoneyGBP(balance.total_credit)}
               </div>
-              <div className="kpi-meta">To {formatDate(balance.as_at)}</div>
+              <div className="kpi-meta">{t("ledger.to-as-at", "To {asAt}", { asAt: formatDate(balance.as_at) })}</div>
             </div>
             <div className="kpi">
               <span className="kpi-index">04</span>
-              <span className="kpi-label">Account</span>
+              <span className="kpi-label">{t("common.account", "Account")}</span>
               <div className="kpi-value">{balance.account_code}</div>
               <div className="kpi-meta">
                 {balance.account_name} · {sentenceCase(balance.account_type)}
-                {balance.is_header ? " · Header rollup" : ""}
+                {balance.is_header ? ` · ${t("ledger.header-rollup", "Header rollup")}` : ""}
               </div>
             </div>
           </div>
@@ -263,7 +274,7 @@ export function AccountBalancePanel({
 
       <form
         className="filter-bar"
-        aria-label="Account movement filters"
+        aria-label={t("ledger.account-movement-filters", "Account movement filters")}
         onSubmit={(event) => {
           event.preventDefault();
           setPage(1);
@@ -271,7 +282,7 @@ export function AccountBalancePanel({
         }}
       >
         <div className="filter-field">
-          <label htmlFor="account-movements-from-date">From date</label>
+          <label htmlFor="account-movements-from-date">{t("ledger.from-date", "From date")}</label>
           <Input
             id="account-movements-from-date"
             type="date"
@@ -280,7 +291,7 @@ export function AccountBalancePanel({
           />
         </div>
         <div className="filter-field">
-          <label htmlFor="account-movements-to-date">To date</label>
+          <label htmlFor="account-movements-to-date">{t("ledger.to-date", "To date")}</label>
           <Input
             id="account-movements-to-date"
             type="date"
@@ -289,7 +300,7 @@ export function AccountBalancePanel({
           />
         </div>
         <div className="filter-actions">
-          <Button type="submit">Apply</Button>
+          <Button type="submit">{t("common.action-apply", "Apply")}</Button>
           <Button
             type="button"
             onClick={() => {
@@ -299,15 +310,15 @@ export function AccountBalancePanel({
               setPage(1);
             }}
           >
-            Reset
+            {t("common.action-reset", "Reset")}
           </Button>
         </div>
       </form>
 
       {movementsQuery.isPending ? (
         <div className="empty-state">
-          <strong>Loading movements</strong>
-          Reading the account history.
+          <strong>{t("ledger.loading-movements", "Loading movements")}</strong>
+          {t("ledger.reading-the-account-history", "Reading the account history.")}
         </div>
       ) : movementsQuery.isError ? (
         <PanelBody>
@@ -315,12 +326,15 @@ export function AccountBalancePanel({
             {" "}
             {apiErrorMessage(
               movementsQuery.error,
-              "The account movements could not be loaded.",
+              t(
+                "ledger.the-account-movements-could-not-be-loaded",
+                "The account movements could not be loaded.",
+              ),
             )}
           </div>
           <div className="form-actions">
             <Button onClick={() => void movementsQuery.refetch()}>
-              Retry
+              {t("common.action-retry", "Retry")}
             </Button>
           </div>
         </PanelBody>
@@ -329,7 +343,7 @@ export function AccountBalancePanel({
           <PanelBody>
             <div className="doc-meta-grid" data-testid="account-movements-strip">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Opening balance</span>
+                <span className="doc-meta-label">{t("common.opening-balance", "Opening balance")}</span>
                 <span
                   className="doc-meta-value"
                   data-testid="account-opening-balance"
@@ -338,7 +352,7 @@ export function AccountBalancePanel({
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Total debit in range</span>
+                <span className="doc-meta-label">{t("ledger.total-debit-in-range", "Total debit in range")}</span>
                 <span
                   className="doc-meta-value"
                   data-testid="account-range-total-debit"
@@ -347,7 +361,7 @@ export function AccountBalancePanel({
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Total credit in range</span>
+                <span className="doc-meta-label">{t("ledger.total-credit-in-range", "Total credit in range")}</span>
                 <span
                   className="doc-meta-value"
                   data-testid="account-range-total-credit"
@@ -356,7 +370,7 @@ export function AccountBalancePanel({
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Closing balance</span>
+                <span className="doc-meta-label">{t("ledger.closing-balance", "Closing balance")}</span>
                 <span
                   className="doc-meta-value"
                   data-testid="account-closing-balance"
@@ -369,32 +383,34 @@ export function AccountBalancePanel({
           <div className="table-scroll">
             <table className="data-table doc-table account-movements-table">
               <caption className="sr-only">
-                Account movements with accounting date, journal, description,
-                source, debit, credit, running balance and dimensions.
+                {t(
+                  "ledger.account-movements-with-accounting-date-journal-description",
+                  "Account movements with accounting date, journal, description, source, debit, credit, running balance and dimensions.",
+                )}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Journal</th>
-                  <th scope="col">Description</th>
-                  <th scope="col">Source</th>
+                  <th scope="col">{t("common.date", "Date")}</th>
+                  <th scope="col">{t("common.journal", "Journal")}</th>
+                  <th scope="col">{t("common.description", "Description")}</th>
+                  <th scope="col">{t("common.source", "Source")}</th>
                   <th scope="col" className="num">
-                    Debit
+                    {t("common.debit", "Debit")}
                   </th>
                   <th scope="col" className="num">
-                    Credit
+                    {t("common.credit", "Credit")}
                   </th>
                   <th scope="col" className="num">
-                    Running balance
+                    {t("ledger.running-balance", "Running balance")}
                   </th>
-                  <th scope="col">Dimensions</th>
+                  <th scope="col">{t("common.dimensions", "Dimensions")}</th>
                 </tr>
               </thead>
               <tbody>
                 {applied.fromDate ? (
                   <tr data-testid="account-opening-row">
                     <td colSpan={6} className="desc">
-                      <strong>Opening balance</strong>
+                      <strong>{t("common.opening-balance", "Opening balance")}</strong>
                     </td>
                     <td className="num">
                       {formatMoneyGBP(movements.opening_balance)}
@@ -405,8 +421,11 @@ export function AccountBalancePanel({
                 {movements.data.length === 0 ? (
                   <tr className="empty-row">
                     <td colSpan={8}>
-                      <EmptyState title="No movements in this range">
-                        No movements in this range for the current filters.
+                      <EmptyState title={t("ledger.no-movements-in-this-range", "No movements in this range")}>
+                        {t(
+                          "ledger.no-movements-in-this-range-for-the",
+                          "No movements in this range for the current filters.",
+                        )}
                       </EmptyState>
                     </td>
                   </tr>
@@ -436,13 +455,13 @@ export function AccountBalancePanel({
                         ) : null}
                         <span className="row-flags">
                           {row.journal_status === "REVERSED" ? (
-                            <StatusPill tone="muted">Reversed</StatusPill>
+                            <StatusPill tone="muted">{t("common.reversed", "Reversed")}</StatusPill>
                           ) : null}
                           {row.reverses_id ? (
-                            <StatusPill tone="default">Reversal</StatusPill>
+                            <StatusPill tone="default">{t("ledger.reversal", "Reversal")}</StatusPill>
                           ) : null}
                           {row.is_closing ? (
-                            <StatusPill tone="warning">Closing</StatusPill>
+                            <StatusPill tone="warning">{t("ledger.closing", "Closing")}</StatusPill>
                           ) : null}
                         </span>
                       </td>
@@ -488,7 +507,7 @@ export function AccountBalancePanel({
             pageSize={movements.pagination.page_size}
             total={movements.pagination.total}
             onPageChange={setPage}
-            unit="Movements"
+            unit={t("common.movements", "Movements")}
           />
         </PanelFoot>
       ) : null}

@@ -1,4 +1,5 @@
 import { apiMutation, apiRequest, ApiError } from "@/lib/api/client";
+import { t } from "@/lib/labels";
 
 /**
  * Hand-written client for feature 22 (query report writer). Types mirror
@@ -160,24 +161,24 @@ export interface QueryExportCreatedOut {
 }
 
 export const OPERATOR_OPTIONS: { value: BuilderOperator; label: string }[] = [
-  { value: "eq", label: "Equals" },
-  { value: "ne", label: "Not equals" },
-  { value: "lt", label: "Less than" },
-  { value: "lte", label: "Less or equal" },
-  { value: "gt", label: "Greater than" },
-  { value: "gte", label: "Greater or equal" },
-  { value: "contains", label: "Contains" },
-  { value: "in_list", label: "In list" },
-  { value: "is_null", label: "Is null" },
-  { value: "is_not_null", label: "Is not null" },
+  { value: "eq", label: t("query-writer.equals", "Equals") },
+  { value: "ne", label: t("query-writer.not-equals", "Not equals") },
+  { value: "lt", label: t("query-writer.less-than", "Less than") },
+  { value: "lte", label: t("query-writer.less-or-equal", "Less or equal") },
+  { value: "gt", label: t("query-writer.greater-than", "Greater than") },
+  { value: "gte", label: t("query-writer.greater-or-equal", "Greater or equal") },
+  { value: "contains", label: t("query-writer.contains", "Contains") },
+  { value: "in_list", label: t("query-writer.in-list", "In list") },
+  { value: "is_null", label: t("query-writer.is-null", "Is null") },
+  { value: "is_not_null", label: t("query-writer.is-not-null", "Is not null") },
 ];
 
 export const AGGREGATE_OPTIONS: { value: AggregateFunction; label: string }[] = [
-  { value: "sum", label: "Sum" },
-  { value: "count", label: "Count" },
-  { value: "avg", label: "Avg" },
-  { value: "min", label: "Min" },
-  { value: "max", label: "Max" },
+  { value: "sum", label: t("query-writer.sum", "Sum") },
+  { value: "count", label: t("query-writer.count", "Count") },
+  { value: "avg", label: t("query-writer.avg", "Avg") },
+  { value: "min", label: t("query-writer.min", "Min") },
+  { value: "max", label: t("query-writer.max", "Max") },
 ];
 
 export interface ViewCube {
@@ -193,69 +194,102 @@ export interface ViewCube {
  */
 export const VIEW_CUBES: Record<string, ViewCube> = {
   reporting_journal_lines: {
-    title: "Journal lines",
-    grain: "One row per journal line",
+    title: t("query-writer.journal-lines", "Journal lines"),
+    grain: t("query-writer.one-row-per-journal-line", "One row per journal line"),
     description:
-      "Posted journal entry, line, account and dimension maps already joined.",
+      t(
+        "query-writer.posted-journal-entry-line-account-and-dimension",
+        "Posted journal entry, line, account and dimension maps already joined.",
+      ),
   },
   reporting_account_daily_balances: {
-    title: "Account daily balances",
-    grain: "Account × accounting date",
-    description: "Posted debit and credit totals per account per day.",
+    title: t("query-writer.account-daily-balances", "Account daily balances"),
+    grain: t("query-writer.account-accounting-date", "Account × accounting date"),
+    description: t(
+      "query-writer.posted-debit-and-credit-totals-per-account",
+      "Posted debit and credit totals per account per day.",
+    ),
   },
   reporting_sales_invoice_lines: {
-    title: "Sales invoice lines",
-    grain: "Invoice line ∪ charge row",
+    title: t("query-writer.sales-invoice-lines", "Sales invoice lines"),
+    grain: t("query-writer.invoice-line-charge-row", "Invoice line ∪ charge row"),
     description:
-      "Invoice header, customer, product, VAT and accounts already joined.",
+      t(
+        "query-writer.invoice-header-customer-product-vat-and-accounts",
+        "Invoice header, customer, product, VAT and accounts already joined.",
+      ),
   },
   reporting_purchase_invoice_lines: {
-    title: "Purchase invoice lines",
-    grain: "Invoice line ∪ charge row",
+    title: t("query-writer.purchase-invoice-lines", "Purchase invoice lines"),
+    grain: t("query-writer.invoice-line-charge-row", "Invoice line ∪ charge row"),
     description:
-      "Invoice header, supplier, purchase order, warehouse, product, VAT and accounts already joined.",
+      t(
+        "query-writer.invoice-header-supplier-purchase-order-warehouse-product",
+        "Invoice header, supplier, purchase order, warehouse, product, VAT and accounts already joined.",
+      ),
   },
   reporting_sales_order_lines: {
-    title: "Sales order lines",
-    grain: "Order line ∪ charge row",
+    title: t("query-writer.sales-order-lines", "Sales order lines"),
+    grain: t("query-writer.order-line-charge-row", "Order line ∪ charge row"),
     description:
-      "Order header, customer, warehouse, product, VAT, fulfilment quantities and charges already joined.",
+      t(
+        "query-writer.order-header-customer-warehouse-product-vat-fulfilment",
+        "Order header, customer, warehouse, product, VAT, fulfilment quantities and charges already joined.",
+      ),
   },
   reporting_purchase_order_lines: {
-    title: "Purchase order lines",
-    grain: "Order line ∪ charge row",
+    title: t("query-writer.purchase-order-lines", "Purchase order lines"),
+    grain: t("query-writer.order-line-charge-row", "Order line ∪ charge row"),
     description:
-      "Order header, supplier, warehouse, product, VAT, receipt/invoice progress and charges already joined.",
+      t(
+        "query-writer.order-header-supplier-warehouse-product-vat-receipt",
+        "Order header, supplier, warehouse, product, VAT, receipt/invoice progress and charges already joined.",
+      ),
   },
   reporting_goods_receipt_lines: {
-    title: "Goods receipt lines",
-    grain: "Receipt line ∪ charge row",
+    title: t("query-writer.goods-receipt-lines", "Goods receipt lines"),
+    grain: t("query-writer.receipt-line-charge-row", "Receipt line ∪ charge row"),
     description:
-      "Receipt header, purchase order, supplier, warehouse, product, location, lot and charges already joined.",
+      t(
+        "query-writer.receipt-header-purchase-order-supplier-warehouse-product",
+        "Receipt header, purchase order, supplier, warehouse, product, location, lot and charges already joined.",
+      ),
   },
   reporting_shipment_lines: {
-    title: "Shipment lines",
-    grain: "Shipment line ∪ charge row",
+    title: t("query-writer.shipment-lines", "Shipment lines"),
+    grain: t("query-writer.shipment-line-charge-row", "Shipment line ∪ charge row"),
     description:
-      "Shipment header, sales order, customer, warehouse, product, picked/shipped quantities and COGS already joined.",
+      t(
+        "query-writer.shipment-header-sales-order-customer-warehouse-product",
+        "Shipment header, sales order, customer, warehouse, product, picked/shipped quantities and COGS already joined.",
+      ),
   },
   reporting_allocations: {
-    title: "Settlement allocations",
-    grain: "One row per settlement event",
+    title: t("query-writer.settlement-allocations", "Settlement allocations"),
+    grain: t("query-writer.one-row-per-settlement-event", "One row per settlement event"),
     description:
-      "Payment, credit note and write-off settlements joined to invoice header and party/control account.",
+      t(
+        "query-writer.payment-credit-note-and-write-off-settlements",
+        "Payment, credit note and write-off settlements joined to invoice header and party/control account.",
+      ),
   },
   reporting_stock_balances: {
-    title: "Stock balances",
-    grain: "Product × location (current)",
+    title: t("query-writer.stock-balances", "Stock balances"),
+    grain: t("query-writer.product-location-current", "Product × location (current)"),
     description:
-      "Product, category, location and warehouse labels already joined; on-hand and allocated.",
+      t(
+        "query-writer.product-category-location-and-warehouse-labels-already",
+        "Product, category, location and warehouse labels already joined; on-hand and allocated.",
+      ),
   },
   reporting_stock_movements: {
-    title: "Stock movements",
-    grain: "One row per stock-log entry",
+    title: t("query-writer.stock-movements", "Stock movements"),
+    grain: t("query-writer.one-row-per-stock-log-entry", "One row per stock-log entry"),
     description:
-      "Movement joined to stock document, product, location, warehouse and lot.",
+      t(
+        "query-writer.movement-joined-to-stock-document-product-location",
+        "Movement joined to stock document, product, location, warehouse and lot.",
+      ),
   },
 };
 
@@ -263,8 +297,11 @@ export function viewCubeFor(viewName: string): ViewCube {
   return (
     VIEW_CUBES[viewName] ?? {
       title: viewName,
-      grain: "Approved reporting cube",
-      description: "Pre-joined reporting cube approved for ad-hoc queries.",
+      grain: t("query-writer.approved-reporting-cube", "Approved reporting cube"),
+      description: t(
+        "query-writer.pre-joined-reporting-cube-approved-for-ad",
+        "Pre-joined reporting cube approved for ad-hoc queries.",
+      ),
     }
   );
 }
