@@ -101,7 +101,7 @@ Fixed; do not relitigate.
 
 **Implementation note (2026-12-20): two business themes.** COBALT and PETROL replaced MERIDIAN after the user approved both. The theme keys are `cobalt` and `petrol`, with `cobalt` as the default and cookie fallback. `app_user.theme` accepts only NULL, `cobalt` or `petrol`. Migration `20261220_0051` maps existing non-null theme preferences to `cobalt` and applies the constraint. The earlier AS/400, Classic, Nord, Gruvbox and Solarized palettes remain removed.
 
-**Implementation note (2026-12-26): custom labels.** Feature 38 stage 2 gives every on-screen text a fixed key (ADR-0051). Migration `20261226_0054` adds `label_language`, `label_text` and `app_user.language`; the new permission is `labels:manage`. Run the identity seed after upgrading.
+**Implementation note (2026-12-26): custom labels.** Feature 38 stage 2 gives every on-screen text a fixed key (ADR-0051). Migration `20261226_0054` adds `label_language`, `label_text` and `app_user.language`; the new permission is `labels:manage`. Run the identity seed after upgrading. Stage 3 adds XLIFF 1.2 export and import on the Labels screen, with no migration.
 
 **Implementation note (2026-12-26): modern look.** Feature 38 replaces COBALT and PETROL with the `standard` and `colour-blind` themes and adds `app_user.density`. Migration `20261226_0053` maps existing non-null theme preferences to `standard`.
 

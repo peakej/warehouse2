@@ -3,7 +3,7 @@
 - **Status:** Proposed (2026-12-26, awaiting the product owner's agreement)
 - **Date:** 2026-12-26
 - **Deciders:** Product owner
-- **Related:** `DESIGN.md`, feature 38 (stage 2), ADR-0050
+- **Related:** `DESIGN.md`, feature 38 (stages 2 and 3), ADR-0050
 
 ## Context
 
@@ -33,6 +33,10 @@ doubles. All on-screen text was typed straight into about 250 frontend files.
   role.
 - **Changed English:** each saved text keeps the English it was based on. When
   that English changes, the text is marked for review.
+- **Translation files are XLIFF 1.2,** the version most translation tools accept.
+  Placeholders go out as locked tags. A returned file is checked entry by entry,
+  and a check saves nothing. The import checks everything again, so it does not
+  rely on the earlier check. Files with a DOCTYPE, or over 20 MB, are refused.
 - **Status codes** such as `PARTIALLY_PAID` are shown through `sentenceCase()`,
   which looks up a `code.*` label. The codes themselves do not change.
 
@@ -45,6 +49,8 @@ doubles. All on-screen text was typed straight into about 250 frontend files.
   with `node scripts/labels.mjs --wrap`, followed by `npm run labels`.
 - If the label text cannot be loaded, screens appear in built-in English. The
   first screen waits up to four seconds for it.
+- Each imported label gets its own audit event. A full file of 6,600 labels takes
+  about 12 seconds to save.
 - Rewording a label does not change what an action does. Terms used in approvals
   and accounts need care.
 - Text that comes from the server stays in English: error messages, permission
@@ -60,6 +66,9 @@ doubles. All on-screen text was typed straight into about 250 frontend files.
   languages. The server already resolves the fallback, and the remaining work
   (fill in a value, choose singular or plural) is about 60 lines, so the
   dependency was not needed.
+- **XLIFF 2.0, spreadsheets or PO files.** Fewer tools read XLIFF 2.0.
+  Spreadsheets do not protect placeholders or carry context, and PO files have no
+  length limits.
 - **English in a separate file, with only keys in the code.** Screens become
   harder to read and review, and a missing key shows as a code.
 - **English text as the key.** Rewording the English would lose its

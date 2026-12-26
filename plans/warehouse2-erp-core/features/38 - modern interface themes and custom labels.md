@@ -1,9 +1,9 @@
 # Feature 38 — Modern Interface, Themes and Custom Labels
 
-**Status:** IN PROGRESS on branch `feature/modern-ui-and-labels`. Drafted
-2026-12-26. Stage 1 is built there. Stage 2 is built on branch
-`feature/38-custom-labels`, on top of it. Both await product owner approval.
-Stage 3 is not started.
+**Status:** IN PROGRESS. Accepted in principle by the maintainer on 2026-12-26.
+All three stages are built on the contributor's fork, each branch on top of the
+last: `feature/modern-ui-and-labels`, `feature/38-custom-labels` and
+`feature/38-translation-files`. Nothing is on `main` yet.
 
 **Depends on:** 02 (frontend shell), 03 (identity, permissions and audit).
 Touches the wording and styling of nearly every built screen.
@@ -12,7 +12,16 @@ Touches the wording and styling of nearly every built screen.
 user can set up for themselves, and let a company reword or translate every
 on-screen label without a code change.
 
-**Decision records:** ADR-0050 and ADR-0051 (both Proposed).
+**Decision records:** ADR-0050 (Accepted) and ADR-0051 (Proposed).
+
+**Maintainer decisions (2026-12-26, pull request 6):**
+
+1. The modern interface replaces the terminal look. COBALT and PETROL retire
+   once the new themes land.
+2. New users start on light and comfy. Existing users keep their setting.
+3. One user menu is acceptable in v1.
+4. Stage 1 arrives in reviewable slices, not as one pull request.
+5. This work keeps feature number 38.
 
 **Why:** The interface looks dated beside current business software: capitals,
 square brackets and one monospaced font throughout. Light, dark and
@@ -33,11 +42,12 @@ COBALT chart colours stay.
 |---|---|---|
 | 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Built on the branch |
 | 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Built on its branch |
-| 3. Translation files | XLIFF export and checked import | Not started |
+| 3. Translation files | XLIFF export and checked import | Built on its branch |
 
 **Candidate rules (provisional IDs — confirm against canonical model):**
 - **UI-01:** Theme and spacing belong to the user, are saved to their account
-  and never affect anyone else. New users start on light and comfy.
+  and never affect anyone else. New users start on light and comfy; existing
+  users keep what they have, so anyone who never chose a theme stays on dark.
 - **UI-02:** Status is never shown by colour alone. Text contrast is at least
   4.5:1 in every theme.
 - **UI-03:** A layout change saves, then reloads the page. It asks first if the
@@ -94,7 +104,8 @@ COBALT chart colours stay.
 - **Import:** the returned file is checked and previewed before anything is
   saved. Entries that are blank, too long, for an unknown label, missing a
   placeholder or based on old English are skipped, with the reason. Text written
-  in-house is replaced only if the user chooses to.
+  in-house is replaced only if the user chooses to, unless its English has changed
+  since: that text was sent out for translation, so the new version replaces it.
 
 ## Technical Implementation Steps
 
@@ -124,11 +135,13 @@ COBALT chart colours stay.
    also writes the catalogue and fails `npm run lint` on text typed straight into
    a screen.
 
-**Stage 3 (proposed)**
+**Stage 3 (done on its branch)**
 
-10. Add the XLIFF writer, reader and checks in the backend, and the export,
-    preview and import steps on the Labels screen.
-11. Try an exported file in a real translation tool before sign-off.
+10. Add the XLIFF writer and reader (`app/domains/labels/xliff.py`) and the
+    export, check and import rules (`translations.py`), with a **Translation
+    files** panel on the Labels screen. No migration is needed.
+11. Try an exported file in real translation tools. Done with Okapi Tikal 1.41
+    and Translate Toolkit 3.21; an agency has not tried one yet.
 
 ## Acceptance Criteria
 
@@ -142,7 +155,8 @@ COBALT chart colours stay.
 - [x] A layout change reloads the page and asks first on a page with edits.
 - [x] No screen shows labels in brackets or capitals
   (`plain-wording.mjs --check`).
-- [x] The migration upgrades and downgrades cleanly.
+- [x] The migration upgrades and downgrades cleanly, and existing users keep
+  light or dark as they had it.
 - [ ] Someone who is colour blind has tried the colour-blind themes.
 - [ ] The product owner approves the look, the new-user default and ADR-0050.
 
@@ -159,10 +173,10 @@ COBALT chart colours stay.
 
 **Stage 3**
 
-- [ ] The export holds exactly the untranslated and out-of-date labels, and is
+- [x] The export holds exactly the untranslated and out-of-date labels, and is
   valid XLIFF 1.2.
-- [ ] An import never saves an entry that fails a check, and shows why.
-- [ ] A file goes out and comes back through a real translation tool unchanged.
+- [x] An import never saves an entry that fails a check, and shows why.
+- [x] A file goes out and comes back through a real translation tool unchanged.
 
 **Every stage**
 
@@ -173,11 +187,17 @@ COBALT chart colours stay.
 
 Stage 1 changes about 300 files, because labels were typed in capitals and
 brackets in nearly every screen. It cannot meet the 500-line guide as one pull
-request, so it is offered in slices, in this order: saved preferences and
-migration; design rules, tokens and styles; user menu and User profile page; then
-wording, one area of the application at a time. Between slices some screens show
-the old wording in the new style. One large pull request avoids that, if the
-maintainer prefers it.
+request, so it arrives in slices. Each one works on its own:
+
+1. **Saved preferences:** the spacing setting and the new theme names in the
+   database and API, beside COBALT and PETROL. Nothing changes on screen.
+2. **Look:** design rules, tokens, styles and the four themes. Saved COBALT and
+   PETROL choices move to `standard`, and the old themes retire.
+3. **Personal settings:** the user menu and the User profile page.
+4. **Wording:** one area of the application at a time, with its browser tests.
+
+Between slices some screens show the old wording in the new style. The style
+sheet and the larger areas will still exceed 500 lines.
 
 ## Out of scope
 

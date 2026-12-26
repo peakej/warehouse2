@@ -5931,6 +5931,47 @@ export interface paths {
         patch: operations["update_language_api_v1_labels_languages__language__patch"];
         trace?: never;
     };
+    "/api/v1/labels/translations/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a translation file (XLIFF 1.2)
+         * @description ``missing`` holds labels with no translation or whose English has changed since.
+         */
+        get: operations["export_translations_api_v1_labels_translations__language__get"];
+        put?: never;
+        /**
+         * Save the translations in a file
+         * @description Every entry is checked again here, so nothing relies on an earlier check.
+         */
+        post: operations["import_translations_api_v1_labels_translations__language__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/translations/{language}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a translation file without saving it */
+        post: operations["check_translations_api_v1_labels_translations__language__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/labels": {
         parameters: {
             query?: never;
@@ -20171,6 +20212,42 @@ export interface components {
             /** Data */
             data: components["schemas"]["LabelOut"][];
             pagination: components["schemas"]["PageMeta"];
+        };
+        /**
+         * TranslationEntryOut
+         * @description What the import does with one entry of a translation file.
+         */
+        TranslationEntryOut: {
+            /** Key */
+            key: string;
+            /** English */
+            english: string;
+            /** Text */
+            text: string;
+            /** Current Text */
+            current_text: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "added" | "updated" | "replaced" | "kept" | "unchanged" | "blank" | "unknown" | "outdated" | "invalid" | "duplicate";
+            /** Reason */
+            reason: string | null;
+        };
+        /** TranslationImportOut */
+        TranslationImportOut: {
+            /** Language */
+            language: string;
+            /** Is Saved */
+            is_saved: boolean;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Entries */
+            entries: components["schemas"]["TranslationEntryOut"][];
+            /** Entries Total */
+            entries_total: number;
         };
     };
     responses: never;
@@ -36237,6 +36314,116 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    export_translations_api_v1_labels_translations__language__get: {
+        parameters: {
+            query?: {
+                scope?: "missing" | "all";
+            };
+            header?: never;
+            path: {
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-xliff+xml": unknown;
+                };
+            };
+            /** @description Language not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_translations_api_v1_labels_translations__language__post: {
+        parameters: {
+            query?: {
+                replace_existing?: boolean;
+            };
+            header?: never;
+            path: {
+                language: string;
+            };
+            cookie?: never;
+        };
+        /** @description An XLIFF 1.2 file. */
+        requestBody: {
+            content: {
+                "application/x-xliff+xml": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationImportOut"];
+                };
+            };
+            /** @description The file cannot be read or is for another language. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    check_translations_api_v1_labels_translations__language__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                language: string;
+            };
+            cookie?: never;
+        };
+        /** @description An XLIFF 1.2 file. */
+        requestBody: {
+            content: {
+                "application/x-xliff+xml": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationImportOut"];
+                };
+            };
+            /** @description The file cannot be read or is for another language. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
