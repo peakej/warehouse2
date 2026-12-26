@@ -681,7 +681,14 @@ if (fs.existsSync("openapi.json")) collectCodes();
 // Sentences the server prints on documents are labels too.
 if (fs.existsSync(PRINTED_TEXT)) {
   const printed = JSON.parse(fs.readFileSync(PRINTED_TEXT, "utf8"));
-  for (const [key, english] of Object.entries(printed)) register(key, english, "sales-order-acknowledgement", "printed text");
+  for (const [key, english] of Object.entries(printed)) {
+    const documents = key.startsWith("printed.next-steps")
+      ? ["sales-order-acknowledgement"]
+      : key === "printed.purchase-order-note"
+        ? ["purchase-order"]
+        : ["sales-order-acknowledgement", "purchase-order"];
+    for (const name of documents) register(key, english, name, "printed text");
+  }
 }
 
 const targets = named.length ? sources.filter((file) => named.includes(shortName(file))) : sources;

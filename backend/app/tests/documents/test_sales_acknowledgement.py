@@ -1,6 +1,6 @@
 """Sales order acknowledgement documents (feature 28: DOC-03, DOC-04, DOC-06).
 
-Tests DOC-25..DOC-35: real order data, stored PDF snapshots, the
+Tests DOC-26..DOC-38: real order data, stored PDF snapshots, the
 acknowledged-only rule, customer templates, permissions and the default layout.
 """
 
@@ -28,12 +28,14 @@ from app.tests.documents.test_documents import (
 )
 from app.tests.identity.conftest import create_user, sign_in
 from app.tests.masterdata_helpers import idempotency_headers
+from app.tests.purchasing import test_purchase_orders as purchasing
 from app.tests.sales.test_sales_orders import (
     command,
     get_so,
     line_payload,
     make_charge_definition,
     make_customer,
+    make_vat,
     patch_ok,
     standard_so,
     world,
@@ -64,7 +66,7 @@ def attachment_count(session: Session) -> int:
     return session.execute(select(func.count()).select_from(Attachment)).scalar_one()
 
 
-def test_DOC_25_acknowledgement_resolves_real_order_data(admin_client: TestClient) -> None:
+def test_DOC_36_acknowledgement_resolves_real_order_data(admin_client: TestClient) -> None:
     w = world(admin_client)
     definition = make_charge_definition(admin_client, code="ACK-DEL", vat_code_id=w["vat"]["id"])
     order = acknowledged_so(
@@ -448,3 +450,55 @@ def test_DOC_35_company_wording_replaces_the_next_steps_text(admin_client: TestC
     )
     assert reset.status_code == 200, reset.text
     assert printed()["next_steps_heading"] == "What happens next"
+
+
+def test_DOC_37_mixed_vat_rates_print_a_summary_that_agrees_with_the_totals(
+    admin_client: TestClient,
+) -> None:
+    w = world(admin_client)
+    zero = make_vat(admin_client, code="SAL0", rate="0.0000")
+    definition = make_charge_definition(admin_client, code="ACK-ZERO", vat_code_id=zero["id"])
+    template = default_template(admin_client, DOCUMENT_TYPE)
+
+    def summary(**overrides: Any) -> list[list[str]]:
+        order = acknowledged_so(admin_client, w, **overrides)
+        resolved = preview(admin_client, template["id"], order["id"]).json()
+        table = next(
+            block
+            for block in find_blocks(resolved, "post_grid", "table")
+            if block["source"] == "vat_summary"
+        )
+        rows: list[list[str]] = table["rows"]
+        return rows
+
+    # One rate needs no summary, so nothing prints.
+    lines = [line_payload(w["product"]["id"], quantity="5")]
+    assert summary(lines=lines) == []
+    charges = [{"charge_definition_id": definition["id"]}]
+    assert summary(lines=lines, charges=charges) == [
+        ["20%", "£50.00", "£10.00"],
+        ["0%", "£5.00", "£0.00"],
+    ]
+
+
+def test_DOC_38_purchase_order_shares_the_acknowledgement_design(
+    admin_client: TestClient,
+) -> None:
+    w = purchasing.world(admin_client)
+    order = purchasing.standard_po(admin_client, w)
+    set_profile(admin_client, company_name="Example Trading Ltd", phone="01632 960000")
+    purchase = default_template(admin_client, "purchase_order")
+    resolved = preview(admin_client, purchase["id"], order["id"]).json()
+
+    fields = printed_fields(resolved)
+    assert fields["supplier_name"] == order["supplier_name"]
+    assert fields["currency_code"] == "GBP"
+    assert fields["contact_line"].endswith("quoting the order number above.")
+    assert fields["closing_note"].startswith("Please quote the purchase order number")
+
+    sales = seeded_layout(admin_client, DOCUMENT_TYPE)["sections"]
+    layout = seeded_layout(admin_client, "purchase_order")["sections"]
+    assert layout["page_header"] == sales["page_header"]
+    assert layout["page_footer"] == sales["page_footer"]
+    labels = [row["label"] for row in find_blocks(resolved, "post_grid", "totals")[0]["rows"]]
+    assert labels == ["Net total", "VAT", "Grand total (GBP)"]

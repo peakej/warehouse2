@@ -146,7 +146,10 @@ sales-order data with the acknowledgement PDF follow-up.
 
 - Emailing documents → feature 25 (statements/remittances plug their own
   templates in at features 24/25).
-- QR codes → deferred (barcodes are Code128 only in v1).
+- QR codes → deferred (barcodes are Code128 only in v1). **Superseded for
+  the designer canvas 2026-12-26:** the WYSIWYG build order schedules a `qr`
+  block in designer slice 4 (one QR matrix computed at resolve time, drawn by
+  both renderers); flagged for Wizbit's confirmation of the supersession.
 - Template version history UI → deferred (the version counter and audit
   trail exist; there is no history screen).
 - Multiple images per template → deferred (one company logo only).
@@ -210,7 +213,7 @@ sales-order data with the acknowledgement PDF follow-up.
       charges, totals and delivery address, is stored and audited like a
       purchase-order PDF, uses the customer's template when there is one, is
       refused before acknowledgement and after cancellation, and needs
-      `sales:order:view` (tests DOC-25…DOC-29).
+      `sales:order:view` (tests DOC-26…DOC-29 and DOC-36).
 - [x] The default acknowledgement prints the delivery address as one block
       without labels or empty lines, and the customer's reference (DOC-30).
       Printed documents leave out a charges table that has no rows; the
@@ -223,6 +226,11 @@ sales-order data with the acknowledgement PDF follow-up.
       wording is held in `printed_text.json`, not in a template, and a company
       can reword it on the Labels screen (DOC-35). Migration
       `20261226_0056` adds the profile fields and updates an unedited default.
+- [x] The default order documents share one design (`_family_layout` in
+      `fields.py`): header, tables, totals and footer are defined once, and the
+      purchase order uses them (DOC-38). A document with mixed VAT rates prints
+      a net and VAT summary by rate that agrees with its totals (DOC-37).
+      Migration `20261226_0057` updates unedited defaults.
 - [x] Tables print with a shaded header and light row lines, and the grand
       total on a shaded bar, in the PDF and on the print page.
 - [x] Design actions require `documents:design:edit`; a purchase-order
@@ -248,6 +256,18 @@ sales-order data with the acknowledgement PDF follow-up.
       can add/move blocks in and out of columns (drag or →COL/←OUT), and
       migration 0030 reseeds PO/SO templates with columns reversibly
       (tests DOC-22…DOC-24).
+- [x] Designer slice 4 (palette + colour + conditional visibility): the
+      DOCUMENT-canvas palette adds elements (field, text, image = the single
+      company-logo block, table, totals, barcode, QR, rule) into a chosen
+      section; the two new block types `qr` and `rule` validate, resolve and
+      render in both renderers from one resolve-time QR matrix; element
+      `colour` (default black, emitted only when non-default) is honoured by
+      browser print and ReportLab with PDF content-stream golden tests; and
+      conditional-visibility pick-list rules (DOC-25 — four fixed operators,
+      no expressions) evaluate server-side in `resolve()`, so a failing rule
+      removes the block from both renderers' flow while the canvas keeps a
+      click-to-select hidden chip and STRUCTURE keeps editing it (tests
+      DOC-25, colour, QR/rule).
 - [x] Beside drops in the designer canvas fit the dragged block's
       `width_pct` to the destination row's remaining space (100 minus the
       row's widths after removal; only when at least 5 remains, integer

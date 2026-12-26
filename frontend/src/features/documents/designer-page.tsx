@@ -35,6 +35,8 @@ import {
   isOrderDocumentType,
   MARGIN_PRESETS,
   PAGE_PRESETS,
+  PALETTE_LABELS,
+  PALETTE_TYPES,
   POSITIONS,
   SECTION_LABELS,
   SECTION_ORDER,
@@ -73,6 +75,7 @@ import {
   type ResolvedDocument,
   type TableBlock,
   type TableColumn,
+  type VisibleWhen,
 } from "./schemas";
 import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
@@ -670,6 +673,18 @@ function FontControls({ value, onPatch, idPrefix }: FontControlsProps) {
           ))}
         </Select>
       </Field>
+      <Field label={t("documents.colour", "Colour")} htmlFor={`${idPrefix}-colour`} hint={t("documents.text-colour-default-black", "Text colour; default black.")}>
+        <span style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+          <input
+            id={`${idPrefix}-colour`}
+            aria-label={t("documents.colour", "Colour")}
+            type="color"
+            value={value.colour ?? "#000000"}
+            onChange={(event) => onPatch({ colour: event.target.value })}
+          />
+          <span className="cell-sub">{(value.colour ?? "#000000").toUpperCase()}</span>
+        </span>
+      </Field>
       <div className="form-actions">
         <Button
           aria-pressed={value.bold}
@@ -819,6 +834,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   const [savedJson, setSavedJson] = useState<string | null>(null);
   const [selectedLocator, setSelectedLocator] = useState<BlockLocator | null>(null);
   const [pickerSection, setPickerSection] = useState<LayoutSection | null>(null);
+  const [palettePick, setPalettePick] = useState<{
+    type: BlockType;
+    section: LayoutSection;
+  } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<"sample" | "real">("sample");
   const [recordId, setRecordId] = useState("");
@@ -2065,21 +2084,43 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   const realPreviewUnsupported =
     documentType === "sales_order_acknowledgement" || documentType === "package_label";
 
-  const addBlock = (type: BlockType) => {
-    if (!pickerSection) return;
+  /** Append a new block of ``type`` to the end of ``section`` (one history
+   * entry, one debounced resolve, selection moves to the new block). */
+  const addBlockTo = (section: LayoutSection, type: BlockType) => {
     const current = sectionsRef.current;
     if (!current) return;
-    const block = defaultBlockFor(type, catalogue, documentType, pickerSection);
+    const block = defaultBlockFor(type, catalogue, documentType, section);
     const withId = { ...block, _bid: nextBid() } as DraftBlock;
     const next = {
       ...current,
-      [pickerSection]: [...current[pickerSection], withId],
+      [section]: [...current[section], withId],
     };
     commitSections(next, uniqueHistorySource("add-block"));
     if (withId._bid) {
-      setSelectedLocator({ section: pickerSection, bid: withId._bid });
+      setSelectedLocator({ section, bid: withId._bid });
     }
+  };
+
+  const addBlock = (type: BlockType) => {
+    if (!pickerSection) return;
+    addBlockTo(pickerSection, type);
     setPickerSection(null);
+  };
+
+  /** Sections the palette may target for one element type (backend rules). */
+  const allowedSectionsFor = (type: BlockType): LayoutSection[] =>
+    documentType
+      ? SECTION_ORDER.filter((section) =>
+          allowedBlockTypesFor(section, documentType).includes(type),
+        )
+      : [];
+
+  const openPalette = (type: BlockType) => {
+    const allowed = allowedSectionsFor(type);
+    if (allowed.length === 0) return;
+    const preferred =
+      selected && allowed.includes(selected.section) ? selected.section : allowed[0];
+    setPalettePick({ type, section: preferred });
   };
 
   const gridHasLinesTable = sections.grid.some(
@@ -2201,6 +2242,98 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       </div>
     );
 
+    // DOC-25 pick-list rule editor (every block except page_break — the only
+    // type without the key in the model). Stored layouts predate the key, so
+    // this must key off the block type, never off key presence.
+    const visibilitySupportsRule = block.type !== "page_break";
+    const visibilityRule = visibilitySupportsRule ? (block.visible_when ?? null) : null;
+    const visibilityControls = visibilitySupportsRule ? (
+      <div data-testid="designer-visibility">
+        <p className="cell-sub">{t("documents.visibility-show-this-block-only-when", "Visibility — show this block only when")}</p>
+        <Field label={t("documents.field", "Field")} htmlFor="block-visible-when-field">
+          <Select
+            id="block-visible-when-field"
+            aria-label={t("documents.visibility-field", "Visibility field")}
+            value={visibilityRule?.field ?? ""}
+            onChange={(event) => {
+              const field = event.target.value;
+              if (field === "") {
+                patch({ visible_when: null } as Partial<DraftBlock>);
+              } else {
+                patch({
+                  visible_when: {
+                    field,
+                    op: visibilityRule?.op ?? "is_set",
+                    value: visibilityRule?.value ?? null,
+                  },
+                } as Partial<DraftBlock>);
+              }
+            }}
+          >
+            <option value="">{t("documents.always-show", "Always show")}</option>
+            {groupedHeaderFields.map(([group, entries]) => (
+              <optgroup key={group} label={group.toUpperCase()}>
+                {entries.map((entry) => (
+                  <option key={entry.key} value={entry.key}>
+                    {entry.label} ({entry.key})
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </Select>
+        </Field>
+        {visibilityRule ? (
+          <>
+            <Field label={t("documents.condition", "Condition")} htmlFor="block-visible-when-op">
+              <Select
+                id="block-visible-when-op"
+                aria-label={t("documents.visibility-condition", "Visibility condition")}
+                value={visibilityRule.op}
+                onChange={(event) =>
+                  patch({
+                    visible_when: {
+                      ...visibilityRule,
+                      op: event.target.value as VisibleWhen["op"],
+                    },
+                  } as Partial<DraftBlock>)
+                }
+              >
+                <option value="is_set">{t("documents.is-set", "Is set")}</option>
+                <option value="is_not_set">{t("documents.is-not-set", "Is not set")}</option>
+                <option value="equals">{t("documents.equals", "Equals")}</option>
+                <option value="not_equals">{t("documents.not-equals", "Not equals")}</option>
+              </Select>
+            </Field>
+            {visibilityRule.op === "equals" || visibilityRule.op === "not_equals" ? (
+              <Field label={t("documents.value", "Value")} htmlFor="block-visible-when-value">
+                <Input
+                  id="block-visible-when-value"
+                  aria-label={t("documents.visibility-value", "Visibility value")}
+                  autoComplete="off"
+                  maxLength={200}
+                  value={visibilityRule.value ?? ""}
+                  onChange={(event) =>
+                    patch({
+                      visible_when: { ...visibilityRule, value: event.target.value },
+                    } as Partial<DraftBlock>)
+                  }
+                />
+              </Field>
+            ) : null}
+            <div className="form-actions">
+              <Button
+                size="sm"
+                data-testid="designer-visibility-clear"
+                onClick={() => patch({ visible_when: null } as Partial<DraftBlock>)}
+              >
+                {t("documents.always-show", "Always show")}
+              </Button>
+            </div>
+          </>
+        ) : null}
+      </div>
+    ) : null;
+
     if (block.type === "column") {
       const columnBlock = block as ColumnBlock;
       return (
@@ -2210,6 +2343,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           </p>
           <p className="cell-sub">{t("documents.columns-stack-their-blocks-vertically", "Columns stack their blocks vertically.")}</p>
           {moveControls}
+          {visibilityControls}
           <Field
             label={t("common.position", "Position")}
             htmlFor="block-position"
@@ -2371,6 +2505,38 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           </>
         ) : null}
 
+        {block.type === "qr" ? (
+          <Field label={t("documents.field", "Field")} htmlFor="block-qr-field" hint={t("documents.text-barcode-capable", "Text, barcode-capable.")}>
+            <Select
+              id="block-qr-field"
+              aria-label={t("documents.qr-field-2", "QR field")}
+              value={block.field}
+              onChange={(event) => patch({ field: event.target.value } as Partial<DraftBlock>)}
+            >
+              {barcodeFields.map((entry) => (
+                <option key={entry.key} value={entry.key}>
+                  {entry.label} ({entry.key})
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : null}
+
+        {block.type === "rule" ? (
+          <Field label={t("documents.colour", "Colour")} htmlFor="block-rule-colour" hint={t("documents.line-colour-default-black", "Line colour; default black.")}>
+            <span style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+              <input
+                id="block-rule-colour"
+                aria-label={t("documents.rule-colour", "Rule colour")}
+                type="color"
+                value={block.colour ?? "#000000"}
+                onChange={(event) => patch({ colour: event.target.value } as Partial<DraftBlock>)}
+              />
+              <span className="cell-sub">{(block.colour ?? "#000000").toUpperCase()}</span>
+            </span>
+          </Field>
+        ) : null}
+
         {block.type === "table" ? (
           <TableEditor
             block={block}
@@ -2430,7 +2596,13 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           )}</p>
         ) : null}
 
-        {block.type !== "page_break" && block.type !== "spacer" && block.type !== "logo" ? (
+        {block.type !== "page_break" &&
+        block.type !== "spacer" &&
+        block.type !== "logo" &&
+        // qr/rule carry no font fields in the model (extra=forbid): their only
+        // style inputs are the QR field select and the rule colour above.
+        block.type !== "qr" &&
+        block.type !== "rule" ? (
           <FontControls value={fontValue} onPatch={(p) => patchBlockFont(locator, p)} idPrefix="block" />
         ) : null}
 
@@ -2487,6 +2659,8 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             onChange={(next) => patch({ width_pct: next } as Partial<DraftBlock>)}
           />
         ) : null}
+
+        {visibilityControls}
 
         <div className="form-actions">
           <Button
@@ -2872,6 +3046,43 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
               </div>
               {viewMode === "document" ? (
                 lastResolved ? (
+                  <>
+                  <div
+                    className="designer-palette"
+                    data-testid="designer-palette"
+                    role="toolbar"
+                    aria-label={t("documents.add-element", "Add element")}
+                  >
+                    <span className="designer-canvas-meta">{t("documents.add-element", "Add element")}</span>
+                    {PALETTE_TYPES.map((type) => {
+                      const allowed = allowedSectionsFor(type);
+                      const disabled =
+                        allowed.length === 0 ||
+                        (type === "table" &&
+                          documentType !== undefined &&
+                          isOrderDocumentType(documentType) &&
+                          gridHasLinesTable);
+                      return (
+                        <Button
+                          key={type}
+                          size="sm"
+                          data-testid={`designer-palette-${type}`}
+                          disabled={disabled}
+                          title={
+                            disabled
+                              ? t(
+                                "documents.not-available-here-section-or-grid-rules",
+                                "Not available here (section or grid rules)",
+                              )
+                              : undefined
+                          }
+                          onClick={() => openPalette(type)}
+                        >
+                          + {PALETTE_LABELS[type] ?? BLOCK_TYPE_LABELS[type]}
+                        </Button>
+                      );
+                    })}
+                  </div>
                   <DesignerCanvas
                     data={lastResolved}
                     showingLastValid={canvasStale}
@@ -2886,6 +3097,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                     onBlockMove={handleCanvasBlockMove}
                     onBlockResize={handleCanvasBlockResize}
                   />
+                  </>
                 ) : canvasStale ? (
                   <div className="designer-canvas">
                     <span className="designer-canvas-badge is-stale" role="status">
@@ -3324,6 +3536,67 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           <Button onClick={() => setPickerSection(null)}>{t("common.action-cancel", "Cancel")}</Button>
         </div>
       </Dialog>
+
+      <Dialog
+        open={palettePick !== null}
+        onClose={() => setPalettePick(null)}
+        aria-label={t("documents.add-element", "Add element")}
+      >
+        <div className="dialog-head">
+          <div className="dialog-head-main">
+            <span className="dialog-eyebrow">{t("documents.add-element", "Add element")}</span>
+            <h2 className="dialog-title">
+              {palettePick
+                ? PALETTE_LABELS[palettePick.type] ?? BLOCK_TYPE_LABELS[palettePick.type]
+                : t("documents.element", "Element")}
+            </h2>
+            <p className="dialog-sub">
+              {t(
+                "documents.choose-the-section-the-element-is-added",
+                "Choose the section — the element is added at the end of it.",
+              )}
+            </p>
+          </div>
+        </div>
+        <div className="dialog-body">
+          {palettePick ? (
+            <Field label={t("documents.section", "Section")} htmlFor="add-element-section">
+              <Select
+                id="add-element-section"
+                aria-label={t("documents.target-section", "Target section")}
+                data-testid="add-element-section"
+                value={palettePick.section}
+                onChange={(event) =>
+                  setPalettePick({
+                    ...palettePick,
+                    section: event.target.value as LayoutSection,
+                  })
+                }
+              >
+                {allowedSectionsFor(palettePick.type).map((section) => (
+                  <option key={section} value={section}>
+                    {SECTION_LABELS[section]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
+        </div>
+        <div className="dialog-foot">
+          <Button
+            data-testid="add-element-confirm"
+            onClick={() => {
+              if (palettePick) {
+                addBlockTo(palettePick.section, palettePick.type);
+              }
+              setPalettePick(null);
+            }}
+          >
+            {t("documents.add-element", "Add element")}
+          </Button>
+          <Button onClick={() => setPalettePick(null)}>{t("documents.action-cancel", "Cancel")}</Button>
+        </div>
+      </Dialog>
     </>
   );
 }
@@ -3397,10 +3670,10 @@ function TableEditor({
             onPatch({ source: event.target.value } as Partial<DraftBlock>)
           }
         >
-          {(allowedSources.length > 0 ? allowedSources : ["lines", "charges"]).map(
+          {(allowedSources.length > 0 ? allowedSources : ["lines", "charges", "vat_summary"]).map(
             (source) => (
               <option key={source} value={source}>
-                {sentenceCase(source.toUpperCase())}
+                {sentenceCase(source.replace("_", " ").toUpperCase())}
               </option>
             ),
           )}
@@ -3469,6 +3742,15 @@ function TableEditor({
                       label: event.target.value === "" ? null : event.target.value,
                     })
                   }
+                />
+              </Field>
+              <Field label={t("documents.colour", "Colour")} htmlFor={`column-${columnIndex}-colour`}>
+                <input
+                  id={`column-${columnIndex}-colour`}
+                  aria-label={t("documents.colour-for-column-field", "Colour for column {field}", { field: column.field })}
+                  type="color"
+                  value={column.colour ?? "#000000"}
+                  onChange={(event) => patchColumn(columnIndex, { colour: event.target.value })}
                 />
               </Field>
               <span style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>

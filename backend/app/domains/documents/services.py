@@ -16,6 +16,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, BinaryIO
 
+from reportlab.graphics.barcode.qr import qrencoder
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -29,7 +30,7 @@ from app.domains.documents.models import (
 )
 from app.domains.documents.printed_text import built_in_text
 from app.domains.documents.render_pdf import render_pdf
-from app.domains.documents.schemas import TemplateLayout
+from app.domains.documents.schemas import DEFAULT_COLOUR, TemplateLayout
 from app.domains.identity.context import ActorContext
 from app.domains.labels.service import LabelService
 from app.domains.partners.models import Customer, PaymentTerm, Supplier
@@ -82,7 +83,7 @@ def _mm(value: Decimal) -> str:
 
 
 def _font_dict(block: Any) -> dict[str, Any]:
-    return {
+    resolved = {
         "font_family": block.font_family,
         "size_pt": block.size_pt,
         "bold": block.bold,
@@ -90,6 +91,81 @@ def _font_dict(block: Any) -> dict[str, Any]:
         "align": block.align,
         "width_pct": block.width_pct,
     }
+    colour = str(getattr(block, "colour", DEFAULT_COLOUR))
+    if colour.lower() != DEFAULT_COLOUR:
+        # Slice 4 (colour amendment): emitted only when non-default so an
+        # unchanged template resolves byte-for-byte as before.
+        resolved["colour"] = colour
+    return resolved
+
+
+def _qr_matrix(value: str) -> list[str]:
+    """Encode ``value`` as a QR module matrix ("0"/"1" rows, EC level L).
+
+    Computed once at resolve time so the browser and ReportLab draw the
+    identical matrix — there is no second encoder anywhere. Empty or
+    unencodable payloads yield an empty matrix (renderers show/draw nothing).
+    """
+    if not value:
+        return []
+    try:
+        qr_code = qrencoder.QRCode(None, qrencoder.QRErrorCorrectLevel.L)
+        qr_code.addData(value)
+        qr_code.make()
+        return ["".join("1" if cell else "0" for cell in row) for row in qr_code.modules]
+    except Exception:
+        return []
+
+
+def _block_visible(block: Any, flat: dict[str, Any]) -> bool:
+    """DOC-25: evaluate a block's pick-list visibility rule against flat data."""
+    rule = getattr(block, "visible_when", None)
+    if rule is None:
+        return True
+    raw = flat.get(rule.field)
+    if rule.op == "is_set":
+        return raw is not None and raw != ""
+    if rule.op == "is_not_set":
+        return raw is None or raw == ""
+    text = "" if raw is None else str(raw)
+    value = "" if rule.value is None else rule.value
+    if rule.op == "equals":
+        return text == value
+    return text != value
+
+
+def _vat_summary(
+    lines: list[dict[str, Any]], charges: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Net and VAT per rate, highest rate first, only when the rates are mixed.
+
+    It adds up the rounded line and charge amounts, so it agrees with the totals.
+    """
+    by_rate: dict[Decimal | None, list[Decimal]] = {}
+    amounts = [(row["vat_rate_pct"], row["net_amount"], row["vat_amount"]) for row in lines]
+    amounts += [
+        (row["vat_rate_pct"], row["effective_amount"], row["vat_amount"]) for row in charges
+    ]
+    for rate, net, vat in amounts:
+        entry = by_rate.setdefault(rate, [ZERO, ZERO])
+        entry[0] += net
+        entry[1] += vat
+    if len(by_rate) < 2:
+        return []
+    return [
+        {
+            "vat_rate_label": "No VAT code"
+            if rate is None
+            else fields_mod.format_value("percent", "pct_trimmed", rate),
+            "net_amount": net,
+            "vat_amount": vat,
+        }
+        for rate, (net, vat) in sorted(
+            by_rate.items(),
+            key=lambda item: item[0] if item[0] is not None else Decimal(-1),
+            reverse=True,
+        )
+    ]
 
 
 def _address_text(*parts: str | None) -> str:
@@ -317,6 +393,7 @@ class DocumentDesignService:
         return {
             "next_steps_heading": texts["printed.next-steps-heading"],
             "next_steps": texts["printed.next-steps"],
+            "closing_note": texts["printed.purchase-order-note"],
             "contact_line": texts["printed.contact"].replace("{contact}", contact)
             if contact
             else "",
@@ -895,6 +972,25 @@ class DocumentDesignService:
         flat: dict[str, Any],
         header_map: dict[str, Any],
     ) -> dict[str, Any]:
+        """Resolve one block, then attach DOC-25 visibility (only when hidden).
+
+        The array position is never changed (resolve keeps the 1:1 path ->
+        index identity the canvas selection mapping relies on); a failing rule
+        only adds ``visible: false`` for the renderers to act on.
+        """
+        resolved = self._resolve_block_inner(document_type, block, data, flat, header_map)
+        if not _block_visible(block, flat):
+            resolved["visible"] = False
+        return resolved
+
+    def _resolve_block_inner(
+        self,
+        document_type: str,
+        block: Any,
+        data: dict[str, Any],
+        flat: dict[str, Any],
+        header_map: dict[str, Any],
+    ) -> dict[str, Any]:
         kind = block.type
         if kind == "column":
             return {
@@ -1022,6 +1118,7 @@ class DocumentDesignService:
                 "bold": block.bold,
                 "italic": block.italic,
                 "align": block.align,
+                **({"colour": block.colour} if str(block.colour).lower() != DEFAULT_COLOUR else {}),
                 "rows": rows_out_totals,
             }
         if kind == "barcode":
@@ -1034,6 +1131,26 @@ class DocumentDesignService:
                 "position": _position_of(block),
                 **_font_dict(block),
             }
+        if kind == "qr":
+            raw = flat.get(block.field)
+            value = "" if raw is None else str(raw)
+            return {
+                "kind": "qr",
+                "field": block.field,
+                "value": value,
+                "matrix": _qr_matrix(value),
+                "position": _position_of(block),
+                "width_pct": block.width_pct,
+            }
+        if kind == "rule":
+            resolved_rule: dict[str, Any] = {
+                "kind": "rule",
+                "width_pct": block.width_pct,
+                "position": _position_of(block),
+            }
+            if str(block.colour).lower() != DEFAULT_COLOUR:
+                resolved_rule["colour"] = block.colour
+            return resolved_rule
         if kind == "spacer":
             return {
                 "kind": "spacer",
@@ -1055,8 +1172,17 @@ class DocumentDesignService:
         if order.payment_term_id is not None:
             term = self._session.get(PaymentTerm, order.payment_term_id)
             term_code = term.code if term is not None else None
+        warehouse = (
+            self._session.get(Warehouse, order.warehouse_id)
+            if order.warehouse_id is not None
+            else None
+        )
+        # A domestic address does not print its own country code; until the
+        # company profile names a country, domestic means GB.
+        domestic = profile.country_code or "GB"
         flat: dict[str, Any] = {
             **self._company_fields(profile),
+            **self._printed_text(profile),
             "document_number": order.document_number,
             "order_date": order.order_date,
             "reference": order.reference,
@@ -1067,6 +1193,14 @@ class DocumentDesignService:
             "status_label": STATUS_LABELS.get(order.status, str(order.status)),
             "supplier_code": order.supplier_code,
             "supplier_name": order.supplier_name,
+            "supplier_address": _address_text(
+                order.supplier_address_line1,
+                order.supplier_address_line2,
+                order.supplier_city,
+                order.supplier_county,
+                order.supplier_postcode,
+                order.supplier_country_code if order.supplier_country_code != domestic else None,
+            ),
             "supplier_address_line1": order.supplier_address_line1,
             "supplier_address_line2": order.supplier_address_line2,
             "supplier_city": order.supplier_city,
@@ -1075,6 +1209,7 @@ class DocumentDesignService:
             "supplier_country_code": order.supplier_country_code,
             "warehouse_code": order.warehouse_code,
             "warehouse_name": order.warehouse_name,
+            "warehouse_address": warehouse.address if warehouse is not None else None,
         }
         lines = [
             {
@@ -1101,7 +1236,13 @@ class DocumentDesignService:
             "charge_vat_total": order.charge_vat_total,
             "grand_total": order.grand_total,
         }
-        return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}, order
+        return {
+            "fields": flat,
+            "lines": lines,
+            "charges": charges,
+            "vat_summary": _vat_summary(lines, charges),
+            "totals": totals,
+        }, order
 
     def sales_order_data(self, order_id: uuid.UUID) -> tuple[dict[str, Any], SalesOrder]:
         """Real acknowledgement data from one sales order's own snapshots.
@@ -1189,10 +1330,12 @@ class DocumentDesignService:
             "charge_vat_total": order.charge_vat_total,
             "grand_total": order.grand_total,
         }
+        charges = self._charge_rows(order.charges)
         data = {
             "fields": flat,
             "lines": lines,
-            "charges": self._charge_rows(order.charges),
+            "charges": charges,
+            "vat_summary": _vat_summary(lines, charges),
             "totals": totals,
         }
         return data, order
@@ -1301,6 +1444,8 @@ class DocumentDesignService:
         if document_type == "purchase_order":
             flat = {
                 **company,
+                **self._printed_text(profile),
+                "warehouse_address": "Example Distribution Park\nExampleton\nEX1 3AA",
                 "document_number": "PO-20261211-042",
                 "order_date": sample_date,
                 "reference": "REF-EXAMPLE-LONG-REFERENCE-001",
@@ -1311,6 +1456,8 @@ class DocumentDesignService:
                 "status_label": "Confirmed",
                 "supplier_code": "SUP-EXAMPLE-001",
                 "supplier_name": "Example Supplier With A Particularly Long Trading Name Limited",
+                "supplier_address": "Unit 12 Example Industrial Estate\nExample Road\n"
+                "Exampleton\nExampleshire\nEX1 2AM",
                 "supplier_address_line1": "Unit 12 Example Industrial Estate",
                 "supplier_address_line2": "Example Road",
                 "supplier_city": "Exampleton",
@@ -1357,7 +1504,13 @@ class DocumentDesignService:
                 "charge_vat_total": Decimal("617.25"),
                 "grand_total": Decimal("1485184.72"),
             }
-            return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}
+            return {
+                "fields": flat,
+                "lines": lines,
+                "charges": charges,
+                "vat_summary": _vat_summary(lines, charges),
+                "totals": totals,
+            }
         if document_type == "sales_order_acknowledgement":
             flat = {
                 **company,
@@ -1416,19 +1569,25 @@ class DocumentDesignService:
                     "rate": Decimal("1.5000"),
                     "amount": Decimal("1480.88"),
                     "effective_amount": Decimal("1480.88"),
-                    "vat_rate_pct": Decimal("20"),
-                    "vat_amount": Decimal("296.18"),
-                    "gross_amount": Decimal("1777.06"),
+                    "vat_rate_pct": Decimal("5"),
+                    "vat_amount": Decimal("74.04"),
+                    "gross_amount": Decimal("1554.92"),
                 }
             ]
             totals = {
                 "net_total": Decimal("987654.32"),
                 "vat_total": Decimal("197530.86"),
                 "charge_net_total": Decimal("1480.88"),
-                "charge_vat_total": Decimal("296.18"),
-                "grand_total": Decimal("1186962.24"),
+                "charge_vat_total": Decimal("74.04"),
+                "grand_total": Decimal("1186740.10"),
             }
-            return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}
+            return {
+                "fields": flat,
+                "lines": lines,
+                "charges": charges,
+                "vat_summary": _vat_summary(lines, charges),
+                "totals": totals,
+            }
         if document_type == "putaway_label":
             flat = {
                 **company,

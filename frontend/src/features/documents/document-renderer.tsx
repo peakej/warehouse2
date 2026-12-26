@@ -16,6 +16,7 @@ import type {
   ResolvedBlock,
   ResolvedDocument,
   ResolvedFontBlock,
+  ResolvedQrBlock,
 } from "./schemas";
 import { SECTION_ORDER } from "./constants";
 
@@ -45,6 +46,10 @@ function fontStyle(block: ResolvedFontBlock): CSSProperties {
     fontWeight: block.bold ? 700 : 400,
     fontStyle: block.italic ? "italic" : "normal",
     textAlign: block.align,
+    // Slice 4 colour: only present when non-default, so default-black blocks
+    // keep byte-identical styles. Barcode bars stay black; the human-readable
+    // text follows currentColor (see globals.css).
+    ...(block.colour ? { color: block.colour } : {}),
   };
 }
 
@@ -78,11 +83,11 @@ function soloMarginLeft(block: ResolvedBlock): string | undefined {
   return undefined;
 }
 
-/** Printed documents leave out a charges table with no rows, like the PDF. */
-function isEmptyChargesTable(block: ResolvedBlock): boolean {
+/** Printed documents leave out these tables when they have no rows, like the PDF. */
+function isEmptyOptionalTable(block: ResolvedBlock): boolean {
   return (
     block.kind === "table" &&
-    block.source === "charges" &&
+    (block.source === "charges" || block.source === "vat_summary") &&
     block.rows.length === 0
   );
 }
@@ -109,7 +114,14 @@ function groupBlocks(
   let used = 0;
   for (let index = 0; index < blocks.length; index += 1) {
     const block = blocks[index];
-    if (!block || (mode === "print" && isEmptyChargesTable(block))) {
+    // DOC-25: a block whose rule failed never enters the flow — canvas,
+    // preview and print reflow identically. The original index is kept so
+    // path -> bid mapping stays stable.
+    if (
+      !block ||
+      ("visible" in block && block.visible === false) ||
+      (mode === "print" && isEmptyOptionalTable(block))
+    ) {
       continue;
     }
     const entry = { block, index };
@@ -212,6 +224,51 @@ function BarcodeBlockView({ block }: { block: Extract<ResolvedBlock, { kind: "ba
         <span>No barcode value</span>
       )}
     </div>
+  );
+}
+
+function QrBlockView({ block }: { block: ResolvedQrBlock }) {
+  const rows = block.matrix;
+  const count = rows.length;
+  if (!block.value || count === 0) {
+    return (
+      <div
+        style={{
+          width: "100%",
+          textAlign: "center",
+          fontFamily: FONT_STACKS.sans,
+          fontSize: "10px",
+        }}
+      >
+        No QR value
+      </div>
+    );
+  }
+  // Same matrix and quiet zone (4 modules) as the ReportLab renderer: the
+  // backend encoded it once in resolve(), so both renderers draw identically.
+  const border = 4;
+  const total = count + border * 2;
+  const modules: Array<{ x: number; y: number }> = [];
+  for (let row = 0; row < count; row += 1) {
+    const line = rows[row] ?? "";
+    for (let col = 0; col < line.length; col += 1) {
+      if (line[col] === "1") {
+        modules.push({ x: col + border, y: row + border });
+      }
+    }
+  }
+  return (
+    <svg
+      aria-label={`QR ${block.value}`}
+      viewBox={`0 0 ${total} ${total}`}
+      shapeRendering="crispEdges"
+      style={{ width: "100%", height: "auto", aspectRatio: "1 / 1", display: "block" }}
+    >
+      <rect x={0} y={0} width={total} height={total} fill="#ffffff" />
+      {modules.map((module, index) => (
+        <rect key={index} x={module.x} y={module.y} width={1} height={1} fill="#000000" />
+      ))}
+    </svg>
   );
 }
 
@@ -414,6 +471,23 @@ function BlockView({
       );
     case "barcode":
       return <BarcodeBlockView block={block} />;
+    case "qr":
+      return (
+        <div style={{ width: "100%" }}>
+          <QrBlockView block={block} />
+        </div>
+      );
+    case "rule":
+      // Fixed 0.5 mm line (matches the ReportLab _RuleFlowable height).
+      return (
+        <div
+          aria-hidden="true"
+          style={{
+            width: "100%",
+            borderTop: `0.5mm solid ${block.colour ?? "#000000"}`,
+          }}
+        />
+      );
     case "spacer":
       return (
         <div
@@ -460,8 +534,42 @@ function SectionFlow({
   if (blocks.length === 0) {
     return null;
   }
+  // Canvas-only chips for DOC-25 hidden blocks: they never enter the flow
+  // (groupBlocks skipped them), so this affordance must not affect layout.
+  // Absent the interaction prop nothing here renders -> print DOM unchanged.
+  const hiddenEntries = interaction
+    ? blocks
+        .map((block, index) => ({ block, index }))
+        .filter(({ block }) => "visible" in block && block.visible === false)
+    : [];
   return (
-    <div data-doc-section={section}>
+    <div
+      data-doc-section={section}
+      style={hiddenEntries.length > 0 ? { position: "relative" } : undefined}
+    >
+      {hiddenEntries.length > 0 ? (
+        <div className="designer-hidden-chips">
+          {hiddenEntries.map(({ block, index }) => {
+            const path = `${section}:${index}`;
+            const isHiddenSelected = interaction?.selectedPath === path;
+            return (
+              <button
+                key={index}
+                type="button"
+                className={`designer-hidden-chip${isHiddenSelected ? " is-selected" : ""}`}
+                data-block-path={path}
+                data-testid="designer-hidden-chip"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  interaction?.onBlockClick(path);
+                }}
+              >
+                Hidden: {block.kind.replace("_", " ")}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
       {groupBlocks(blocks, mode).map((row, rowIndex) => (
         <div
           key={rowIndex}
