@@ -42,6 +42,7 @@ def truncate_documents(engine: Engine) -> None:
         connection.execute(
             text(f"TRUNCATE TABLE {', '.join(DOCUMENT_TABLES)} RESTART IDENTITY CASCADE")
         )
+        connection.execute(text("DELETE FROM label_text"))
         connection.execute(text("ALTER TABLE audit_event ENABLE TRIGGER audit_event_no_truncate"))
 
 

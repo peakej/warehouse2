@@ -54,7 +54,9 @@ doubles. All on-screen text was typed straight into about 250 frontend files.
 - Rewording a label does not change what an action does. Terms used in approvals
   and accounts need care.
 - Text that comes from the server stays in English: error messages, permission
-  descriptions, report notes and report section names. So do printed documents.
+  descriptions, report notes and report section names. So do printed documents,
+  except the next-steps wording on the sales order acknowledgement, whose English
+  a company can change on the Labels screen (product owner, 2026-12-26).
 - Counts have two forms, one and many. Languages with more forms, such as
   Polish, show the "many" form until that is extended.
 - Right-to-left languages are not offered, because the screens have not been

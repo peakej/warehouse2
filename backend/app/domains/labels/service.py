@@ -283,7 +283,9 @@ class LabelService:
                 f"This label can have at most {label.max_length} characters.",
                 details={"field": "text", "max_length": label.max_length},
             )
-        if any(ord(character) < 32 for character in text):
+        # Only text printed on documents can run to more than one line.
+        line_break = "\n" if label.area == "printed" else ""
+        if any(ord(character) < 32 and character != line_break for character in text):
             raise UnprocessableError(
                 "Labels are a single line of plain text.", details={"field": "text"}
             )

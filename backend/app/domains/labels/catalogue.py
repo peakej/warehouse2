@@ -16,6 +16,8 @@ from pathlib import Path
 _FOLDER = Path(__file__).parent
 _PLACEHOLDER = re.compile(r"\{(\w+)\}")
 _MINIMUM_LIMIT = 200
+# Text printed on documents can be a paragraph, up to what a save accepts.
+_PRINTED_LIMIT = 2000
 
 
 def placeholders_in(text: str) -> frozenset[str]:
@@ -41,6 +43,8 @@ class Label:
     def max_length(self) -> int:
         """Room for a longer language without letting a label break its screen."""
 
+        if self.area == "printed":
+            return _PRINTED_LIMIT
         return max(_MINIMUM_LIMIT, 2 * len(self.english))
 
 

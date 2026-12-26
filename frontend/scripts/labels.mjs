@@ -21,13 +21,14 @@ import ts from "typescript";
 import { isCapitals, plainCase } from "../src/lib/plain-case.ts";
 
 const CATALOGUE = "../backend/app/domains/labels/catalogue.json";
+const PRINTED_TEXT = "../backend/app/domains/documents/printed_text.json";
 const args = process.argv.slice(2);
 const wrap = args.includes("--wrap");
 const check = args.includes("--check");
 const unsure = args.includes("--unsure");
 const named = args.filter((arg) => !arg.startsWith("--"));
 
-/** Generated files, sample data, and printed documents, which keep their own wording. */
+/** Generated files, sample data, and the document renderer, which shows text from the server. */
 const SKIP = /routeTree\.gen|schema\.d|lib\/(wording|plain-case|labels)\.ts|document-renderer|lib\/sample-data|vite-env|src\/main\.tsx/;
 
 const config = ts.getParsedCommandLineOfConfigFile("tsconfig.json", {}, {
@@ -677,6 +678,11 @@ function collectCodes() {
 
 for (const file of sources) collect(file);
 if (fs.existsSync("openapi.json")) collectCodes();
+// Sentences the server prints on documents are labels too.
+if (fs.existsSync(PRINTED_TEXT)) {
+  const printed = JSON.parse(fs.readFileSync(PRINTED_TEXT, "utf8"));
+  for (const [key, english] of Object.entries(printed)) register(key, english, "sales-order-acknowledgement", "printed text");
+}
 
 const targets = named.length ? sources.filter((file) => named.includes(shortName(file))) : sources;
 if (wrap || check || unsure) {
