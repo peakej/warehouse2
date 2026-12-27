@@ -33,6 +33,9 @@ import {
   todayISODate,
 } from "@/features/ledger/format";
 import { apiErrorMessage } from "@/features/ledger/errors";
+import type { IncotermValues } from "@/features/partners/api";
+import { NO_INCOTERM, cleanIncoterm, incotermOf } from "@/features/partners/incoterm";
+import { IncotermFields } from "@/features/partners/incoterm-fields";
 import {
   resolveDimension as resolveDimensionValue,
   type DimensionOwnerType,
@@ -258,7 +261,7 @@ interface DetailDraft {
   orderDate: string;
   paymentTermId: string;
   reference: string;
-  deliveryTerms: string;
+  incoterm: IncotermValues;
   headerExpectedDate: string;
   lines: DraftLine[];
   charges: DocumentChargeSnapshot[];
@@ -271,7 +274,7 @@ function draftFromDetail(detail: PurchaseOrderOut): DetailDraft {
     orderDate: detail.order_date,
     paymentTermId: detail.payment_term_id ?? "",
     reference: detail.reference ?? "",
-    deliveryTerms: detail.delivery_terms ?? "",
+    incoterm: incotermOf(detail),
     headerExpectedDate: detail.earliest_expected_date ?? "",
     lines: detail.lines.map(draftLineFromServer),
     charges: chargesFromDetail(detail),
@@ -328,7 +331,7 @@ export function PurchaseOrderFormPage({
   );
   const [paymentTermId, setPaymentTermId] = useState("");
   const [reference, setReference] = useState("");
-  const [deliveryTerms, setDeliveryTerms] = useState("");
+  const [incoterm, setIncoterm] = useState(NO_INCOTERM);
   const [intendedStatus, setIntendedStatus] = useState<10 | 20>(20);
   const [lines, setLines] = useState<DraftLine[]>(() => [
     blankLine(addDaysToISODate(todayISODate(), 7)),
@@ -355,7 +358,7 @@ export function PurchaseOrderFormPage({
 
   const initializedRef = useRef<string | null>(null);
   const termsTouchedRef = useRef(false);
-  const deliveryTermsTouchedRef = useRef(false);
+  const incotermTouchedRef = useRef(false);
   const documentTemplateTouchedRef = useRef(false);
 
   const applyResult = useCallback(
@@ -376,7 +379,7 @@ export function PurchaseOrderFormPage({
       setOrderDate(draft.orderDate);
       setPaymentTermId(draft.paymentTermId);
       setReference(draft.reference);
-      setDeliveryTerms(draft.deliveryTerms);
+      setIncoterm(draft.incoterm);
       setHeaderExpectedDate(draft.headerExpectedDate);
       setLines(
         EDITABLE_STATUSES.includes(data.status) && draft.lines.length === 0
@@ -759,7 +762,7 @@ export function PurchaseOrderFormPage({
     order_date: orderDate || null,
     payment_term_id: paymentTermId || null,
     reference: reference.trim() || null,
-    delivery_terms: deliveryTerms.trim() || null,
+    ...cleanIncoterm(incoterm),
     lines: buildLinePayloads(mode),
     charges: buildChargePayloads(),
   });
@@ -1118,8 +1121,8 @@ export function PurchaseOrderFormPage({
     if (supplier && !termsTouchedRef.current) {
       setPaymentTermId(supplier.payment_term_id ?? "");
     }
-    if (supplier && !deliveryTermsTouchedRef.current) {
-      setDeliveryTerms(supplier.delivery_terms ?? "");
+    if (supplier && !incotermTouchedRef.current) {
+      setIncoterm(incotermOf(supplier));
     }
     for (const line of lines) {
       if (line.productId && !line.id) {
@@ -1614,22 +1617,16 @@ export function PurchaseOrderFormPage({
                   }}
                 />
               </Field>
-              <Field label={t("purchasing.delivery-terms", "Delivery terms")} htmlFor="po-delivery-terms">
-                <Input
-                  id="po-delivery-terms"
-                  aria-label={t("purchasing.delivery-terms", "Delivery terms")}
-                  autoComplete="off"
-                  maxLength={100}
-                  disabled={!editable}
-                  value={deliveryTerms}
-                  placeholder={t("purchasing.e-g-dap-crewe-incoterms-2020", "e.g. DAP Crewe, Incoterms 2020")}
-                  onChange={(event) => {
-                    deliveryTermsTouchedRef.current = true;
-                    setDeliveryTerms(event.target.value);
-                    setIsDirty(true);
-                  }}
-                />
-              </Field>
+              <IncotermFields
+                idPrefix="po"
+                value={incoterm}
+                onChange={(next) => {
+                  incotermTouchedRef.current = true;
+                  setIncoterm(next);
+                  setIsDirty(true);
+                }}
+                disabled={!editable}
+              />
               {toggleVisible ? (
                 <Field label={t("common.status", "Status")} htmlFor="po-status-toggle">
                   <SegmentedControl

@@ -35,6 +35,7 @@ from app.api.deps import (
     require_permission,
 )
 from app.core.db import get_db
+from app.domains.partners.incoterms import INCOTERM_FIELDS, IncotermChoice
 from app.domains.partners.models import PaymentTerm
 from app.domains.platform.money import ZERO, line_vat, round_line_money
 from app.domains.purchasing.orders.models import PurchaseOrder, PurchaseOrderCharge
@@ -59,6 +60,7 @@ from app.domains.purchasing.orders.services import (
     ChargeInput,
     LineInput,
     PurchaseOrderService,
+    _Unset,
     earliest_expected_date,
     received_pct,
 )
@@ -108,6 +110,16 @@ def _charge_out(row: PurchaseOrderCharge) -> PurchaseOrderChargeOut:
     )
 
 
+def _incoterm(
+    payload: PurchaseOrderCreateRequest | PurchaseOrderUpdateRequest,
+) -> IncotermChoice | _Unset:
+    if not INCOTERM_FIELDS & payload.model_fields_set:
+        return UNSET
+    return IncotermChoice(
+        payload.incoterm_code, payload.incoterm_version, payload.incoterm_location
+    )
+
+
 def _detail_out(order: PurchaseOrder, session: Session) -> PurchaseOrderOut:
     lines = list(order.lines)
     term_code: str | None = None
@@ -138,7 +150,9 @@ def _detail_out(order: PurchaseOrder, session: Session) -> PurchaseOrderOut:
         payment_term_id=order.payment_term_id,
         payment_term_code=term_code,
         reference=order.reference,
-        delivery_terms=order.delivery_terms,
+        incoterm_code=order.incoterm_code,
+        incoterm_version=order.incoterm_version,
+        incoterm_location=order.incoterm_location,
         line_net_total=order.line_net_total,
         line_vat_total=order.line_vat_total,
         charge_net_total=order.charge_net_total,
@@ -387,9 +401,7 @@ def create_purchase_order(
         order_date=payload.order_date,
         payment_term_id=payment_term_id,
         reference=payload.reference,
-        delivery_terms=(
-            payload.delivery_terms if "delivery_terms" in payload.model_fields_set else UNSET
-        ),
+        incoterm=_incoterm(payload),
         initial_status=payload.initial_status,
         lines=_line_inputs(payload.lines),
         charges=_charge_inputs(payload.charges),
@@ -445,7 +457,7 @@ def update_purchase_order(
         order_date=payload.order_date if "order_date" in fields else UNSET,
         payment_term_id=payload.payment_term_id if "payment_term_id" in fields else UNSET,
         reference=payload.reference if "reference" in fields else UNSET,
-        delivery_terms=payload.delivery_terms if "delivery_terms" in fields else UNSET,
+        incoterm=_incoterm(payload),
         lines=_line_inputs(payload.lines or []) if "lines" in fields else UNSET,
         charges=_charge_inputs(payload.charges or []) if "charges" in fields else UNSET,
         request_id=request_id(request),

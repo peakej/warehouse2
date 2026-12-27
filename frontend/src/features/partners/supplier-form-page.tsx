@@ -35,6 +35,8 @@ import {
   type SupplierOut,
 } from "./api";
 import { apiErrorMessage, conflictField, isConflict } from "./errors";
+import { NO_INCOTERM, cleanIncoterm, incotermOf } from "./incoterm";
+import { IncotermFields } from "./incoterm-fields";
 import { paymentTermsQueryOptions, supplierQueryOptions } from "./queries";
 import { supplierSchema, type SupplierFormValues } from "./schemas";
 
@@ -67,7 +69,7 @@ const EMPTY_VALUES: SupplierFormValues = {
   email: "",
   phone: "",
   leadTimeDays: "",
-  deliveryTerms: "",
+  incoterm: NO_INCOTERM,
   addressLine1: "",
   addressLine2: "",
   city: "",
@@ -89,7 +91,7 @@ function toFormValues(supplier: SupplierOut): SupplierFormValues {
     currency: supplier.currency,
     email: supplier.email ?? "",
     phone: supplier.phone ?? "",
-    deliveryTerms: supplier.delivery_terms ?? "",
+    incoterm: incotermOf(supplier),
     leadTimeDays:
       supplier.lead_time_days === null ? "" : String(supplier.lead_time_days),
     addressLine1: supplier.address_line1 ?? "",
@@ -188,6 +190,7 @@ export function SupplierFormPage({
   const isActive = useWatch({ control, name: "isActive" });
   const selectedPaymentTermId = useWatch({ control, name: "paymentTermId" });
   const selectedVatCodeId = useWatch({ control, name: "vatCodeId" });
+  const incoterm = useWatch({ control, name: "incoterm" });
   const supplier = supplierQuery.data?.data;
 
   const selectedPaymentTerm = (paymentTermsQuery.data?.data ?? []).find(
@@ -221,8 +224,7 @@ export function SupplierFormPage({
         currency: values.currency,
         email: values.email.trim() || null,
         phone: values.phone.trim() || null,
-        // An empty string clears the terms; null would leave them unchanged.
-        delivery_terms: values.deliveryTerms,
+        ...cleanIncoterm(values.incoterm),
         lead_time_days: values.leadTimeDays.trim()
           ? Number(values.leadTimeDays)
           : null,
@@ -688,21 +690,13 @@ export function SupplierFormPage({
                     {...register("leadTimeDays")}
                   />
                 </Field>
-                <Field
-                  label={t("partners.delivery-terms", "Delivery terms")}
-                  htmlFor="supplier-delivery-terms"
+                <IncotermFields
+                  idPrefix="supplier"
+                  value={incoterm}
+                  onChange={(next) => setValue("incoterm", next, { shouldDirty: true })}
+                  disabled={!canEdit}
                   hint={t("partners.copied-to-new-purchase-orders", "Copied to new purchase orders")}
-                  error={errors.deliveryTerms?.message}
-                >
-                  <Input
-                    id="supplier-delivery-terms"
-                    autoComplete="off"
-                    maxLength={100}
-                    placeholder={t("partners.e-g-dap-crewe-incoterms-2020", "e.g. DAP Crewe, Incoterms 2020")}
-                    disabled={!canEdit}
-                    {...register("deliveryTerms")}
-                  />
-                </Field>
+                />
               </div>
             </section>
 

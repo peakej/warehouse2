@@ -29,6 +29,7 @@ from app.api.deps import (
     etag_headers,
     pagination,
     request_id,
+    require_any_permission,
     require_authenticated,
     require_idempotency,
     require_if_match,
@@ -39,6 +40,7 @@ from app.core.db import get_db
 from app.core.field_crypto import FieldCipher
 from app.domains.finance.ledger.determination import UNSET
 from app.domains.identity.sensitive import mask_value
+from app.domains.partners.incoterms import INCOTERM_FIELDS, IncotermChoice, IncotermService
 from app.domains.partners.models import Customer, Supplier
 from app.domains.partners.schemas import (
     BankDetailsOut,
@@ -50,6 +52,7 @@ from app.domains.partners.schemas import (
     CustomerGroupUpdateRequest,
     CustomerOut,
     CustomerUpdateRequest,
+    IncotermOut,
     PaymentMethodCreateRequest,
     PaymentMethodOut,
     PaymentMethodUpdateRequest,
@@ -77,6 +80,7 @@ customers_router = APIRouter(prefix="/customers", tags=["partners"])
 customer_groups_router = APIRouter(prefix="/customer-groups", tags=["partners"])
 payment_terms_router = APIRouter(prefix="/payment-terms", tags=["partners"])
 payment_methods_router = APIRouter(prefix="/payment-methods", tags=["partners"])
+incoterms_router = APIRouter(prefix="/incoterms", tags=["partners"])
 
 
 def _settings(request: Request) -> Settings:
@@ -177,7 +181,9 @@ def create_supplier(
         email=payload.email,
         phone=payload.phone,
         lead_time_days=payload.lead_time_days,
-        delivery_terms=payload.delivery_terms,
+        incoterm=IncotermChoice(
+            payload.incoterm_code, payload.incoterm_version, payload.incoterm_location
+        ),
         address_line1=payload.address_line1,
         address_line2=payload.address_line2,
         city=payload.city,
@@ -247,7 +253,13 @@ def update_supplier(
         email=payload.email,
         phone=payload.phone,
         lead_time_days=payload.lead_time_days,
-        delivery_terms=payload.delivery_terms,
+        incoterm=(
+            IncotermChoice(
+                payload.incoterm_code, payload.incoterm_version, payload.incoterm_location
+            )
+            if INCOTERM_FIELDS & payload.model_fields_set
+            else UNSET
+        ),
         address_line1=payload.address_line1,
         address_line2=payload.address_line2,
         city=payload.city,
@@ -1106,3 +1118,24 @@ def deactivate_payment_method(
     session.commit()
     response.headers.update(headers)
     return result
+
+
+# --------------------------------------------------------------------------
+# Delivery terms (SIT-06)
+# --------------------------------------------------------------------------
+
+
+@incoterms_router.get(
+    "",
+    response_model=list[IncotermOut],
+    summary="List delivery terms",
+    description="A short fixed list of published rules, so it is not paged.",
+)
+def list_incoterms(
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[
+        PermissionScope,
+        Depends(require_any_permission("partners:supplier:view", "purchasing:order:view")),
+    ],
+) -> list[IncotermOut]:
+    return [IncotermOut.model_validate(rule) for rule in IncotermService(session).list()]

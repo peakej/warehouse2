@@ -63,6 +63,7 @@ from app.domains.labels.routes import router as labels_router
 from app.domains.partners.routes import (
     customer_groups_router,
     customers_router,
+    incoterms_router,
     payment_methods_router,
     payment_terms_router,
     suppliers_router,
@@ -135,6 +136,7 @@ router.include_router(customers_router)
 router.include_router(customer_groups_router)
 router.include_router(payment_terms_router)
 router.include_router(payment_methods_router)
+router.include_router(incoterms_router)
 router.include_router(accounts_router)
 router.include_router(journals_router)
 router.include_router(fiscal_years_router)

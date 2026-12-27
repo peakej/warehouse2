@@ -12,6 +12,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -66,6 +67,20 @@ class PaymentTermUpdateRequest(BaseModel):
     valid_from: date | None = None
     valid_to: date | None = None
     is_active: bool | None = None
+
+
+class IncotermOut(BaseModel):
+    """One delivery rule that can be chosen on a supplier or purchase order."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    code: str
+    version: str
+    name: str
+    transport_mode: Literal["ANY", "SEA"]
+    seller_unloads: bool
+    requires_named_place: bool
+    is_active: bool
 
 
 class PaymentMethodOut(BaseModel):
@@ -160,7 +175,9 @@ class SupplierOut(BaseModel):
     email: str | None
     phone: str | None
     lead_time_days: int | None
-    delivery_terms: str | None
+    incoterm_code: str | None
+    incoterm_version: str | None
+    incoterm_location: str | None
     address_line1: str | None
     address_line2: str | None
     city: str | None
@@ -194,7 +211,10 @@ class SupplierCreateRequest(BaseModel):
     email: str | None = Field(default=None, max_length=255)
     phone: str | None = Field(default=None, max_length=50)
     lead_time_days: int | None = Field(default=None, ge=0)
-    delivery_terms: str | None = Field(default=None, max_length=100)
+    # The three delivery term values change together: sending any one replaces all three.
+    incoterm_code: str | None = Field(default=None, max_length=3)
+    incoterm_version: str | None = Field(default=None, max_length=4)
+    incoterm_location: str | None = Field(default=None, max_length=100)
     address_line1: str | None = _ADDRESS_LINE1
     address_line2: str | None = _ADDRESS_LINE2
     city: str | None = _CITY
@@ -220,7 +240,10 @@ class SupplierUpdateRequest(BaseModel):
     email: str | None = Field(default=None, max_length=255)
     phone: str | None = Field(default=None, max_length=50)
     lead_time_days: int | None = Field(default=None, ge=0)
-    delivery_terms: str | None = Field(default=None, max_length=100)
+    # The three delivery term values change together: sending any one replaces all three.
+    incoterm_code: str | None = Field(default=None, max_length=3)
+    incoterm_version: str | None = Field(default=None, max_length=4)
+    incoterm_location: str | None = Field(default=None, max_length=100)
     address_line1: str | None = _ADDRESS_LINE1
     address_line2: str | None = _ADDRESS_LINE2
     city: str | None = _CITY

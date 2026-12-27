@@ -26,7 +26,14 @@ export interface PostalAddressFields {
   country_code: string | null;
 }
 
-export interface SupplierOut extends PostalAddressFields {
+/** The three stored delivery term values; the code and version come from the master list. */
+export interface IncotermValues {
+  incoterm_code: string | null;
+  incoterm_version: string | null;
+  incoterm_location: string | null;
+}
+
+export interface SupplierOut extends PostalAddressFields, IncotermValues {
   id: string;
   code: string;
   name: string;
@@ -41,7 +48,6 @@ export interface SupplierOut extends PostalAddressFields {
   email: string | null;
   phone: string | null;
   lead_time_days: number | null;
-  delivery_terms: string | null;
   has_bank_details: boolean;
   account_number_masked: string | null;
   created_at: string;
@@ -57,7 +63,7 @@ export function maskedBankLabel(
   return holder.account_number_masked ?? t("partners.no-bank-details-on-file", "No bank details on file");
 }
 
-export interface SupplierCreateInput {
+export interface SupplierCreateInput extends Partial<IncotermValues> {
   code: string;
   name: string;
   is_active?: boolean;
@@ -71,7 +77,6 @@ export interface SupplierCreateInput {
   email?: string | null;
   phone?: string | null;
   lead_time_days?: number | null;
-  delivery_terms?: string | null;
   address_line1?: string | null;
   address_line2?: string | null;
   city?: string | null;
@@ -80,7 +85,7 @@ export interface SupplierCreateInput {
   country_code?: string | null;
 }
 
-export interface SupplierUpdateInput {
+export interface SupplierUpdateInput extends Partial<IncotermValues> {
   name?: string;
   is_active?: boolean;
   /** Feature 13: explicit null clears; omitted leaves unchanged (backend UNSET). */
@@ -93,7 +98,6 @@ export interface SupplierUpdateInput {
   email?: string | null;
   phone?: string | null;
   lead_time_days?: number | null;
-  delivery_terms?: string | null;
   address_line1?: string | null;
   address_line2?: string | null;
   city?: string | null;
@@ -520,6 +524,24 @@ export function deactivateCustomerGroup(
     `${BASE}/customer-groups/${groupId}/deactivate`,
     { body: {} },
   );
+}
+
+// ---------------------------------------------------------------------------
+// Delivery terms
+// ---------------------------------------------------------------------------
+
+export interface IncotermOut {
+  code: string;
+  version: string;
+  name: string;
+  transport_mode: "ANY" | "SEA";
+  seller_unloads: boolean;
+  requires_named_place: boolean;
+  is_active: boolean;
+}
+
+export function listIncoterms(signal?: AbortSignal): Promise<IncotermOut[]> {
+  return apiRequest<IncotermOut[]>(`${BASE}/incoterms`, { signal });
 }
 
 // ---------------------------------------------------------------------------

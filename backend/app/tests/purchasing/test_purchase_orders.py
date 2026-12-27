@@ -782,35 +782,101 @@ def test_P2P_07_snapshots_survive_master_edits(admin_client: TestClient) -> None
     assert dec(fetched["lines"][0]["vat_rate_pct"]) == Decimal("20")
 
 
+def _terms(record: dict[str, Any]) -> tuple[str | None, str | None, str | None]:
+    return record["incoterm_code"], record["incoterm_version"], record["incoterm_location"]
+
+
+def _incoterm(code: str | None, location: str | None, version: str | None = "2020") -> Any:
+    return {"incoterm_code": code, "incoterm_version": version, "incoterm_location": location}
+
+
+_NO_TERMS = {"incoterm_code": None}
+
+
 def test_P2P_07_delivery_terms_come_from_the_supplier_and_can_be_changed(
     admin_client: TestClient,
 ) -> None:
     w = world(admin_client)
     supplier = make_supplier(
-        admin_client, code="SUP-TERMS", vat_code_id=w["vat"]["id"], delivery_terms=" DAP Crewe "
+        admin_client, code="SUP-TERMS", vat_code_id=w["vat"]["id"], **_incoterm("dap", " Crewe ")
     )
     order = standard_po(admin_client, w, supplier_id=supplier["id"])
-    assert order["delivery_terms"] == "DAP Crewe"
-    left_off = standard_po(admin_client, w, supplier_id=supplier["id"], delivery_terms=None)
-    assert left_off["delivery_terms"] is None
-    own = standard_po(admin_client, w, supplier_id=supplier["id"], delivery_terms="EXW Leeds")
-    assert own["delivery_terms"] == "EXW Leeds"
+    assert _terms(order) == ("DAP", "2020", "Crewe")
+    left_off = standard_po(admin_client, w, supplier_id=supplier["id"], **_NO_TERMS)
+    assert _terms(left_off) == (None, None, None)
+    own = standard_po(admin_client, w, supplier_id=supplier["id"], **_incoterm("EXW", "Leeds"))
+    assert _terms(own) == ("EXW", "2020", "Leeds")
 
-    # Later supplier changes do not rewrite the order; an empty string clears the supplier's.
+    # Later supplier changes do not rewrite the order.
     response = admin_client.patch(
         f"/api/v1/suppliers/{supplier['id']}",
-        json={"delivery_terms": ""},
+        json=_NO_TERMS,
         headers={**idempotency_headers(), "If-Match": f'"{supplier["version"]}"'},
     )
     assert response.status_code == 200, response.text
-    assert response.json()["delivery_terms"] is None
-    assert get_po(admin_client, order["id"])["delivery_terms"] == "DAP Crewe"
+    assert _terms(response.json()) == (None, None, None)
+    assert _terms(get_po(admin_client, order["id"])) == ("DAP", "2020", "Crewe")
 
     # An unrelated change keeps the terms; changing or clearing them is explicit.
-    assert patch_ok(admin_client, order["id"], {"reference": "R1"})["delivery_terms"] == "DAP Crewe"
-    changed = patch_ok(admin_client, order["id"], {"delivery_terms": "DDP Crewe"})
-    assert changed["delivery_terms"] == "DDP Crewe"
-    assert patch_ok(admin_client, order["id"], {"delivery_terms": None})["delivery_terms"] is None
+    kept = patch_ok(admin_client, order["id"], {"reference": "R1"})
+    assert _terms(kept) == ("DAP", "2020", "Crewe")
+    changed = patch_ok(admin_client, order["id"], _incoterm("DDP", "Crewe"))
+    assert _terms(changed) == ("DDP", "2020", "Crewe")
+    assert _terms(patch_ok(admin_client, order["id"], _NO_TERMS)) == (None, None, None)
+
+
+def test_SIT_06_only_listed_active_incoterms_can_be_chosen(
+    admin_client: TestClient, platform_engine: Engine
+) -> None:
+    rules = admin_client.get("/api/v1/incoterms").json()
+    assert [rule["code"] for rule in rules] == (
+        ["EXW", "FCA", "CPT", "CIP", "DAP", "DPU", "DDP", "FAS", "FOB", "CFR", "CIF"]
+    )
+    assert {rule["version"] for rule in rules} == {"2020"}
+    assert [rule["code"] for rule in rules if rule["seller_unloads"]] == ["DPU"]
+    assert [rule["code"] for rule in rules if rule["transport_mode"] == "SEA"] == (
+        ["FAS", "FOB", "CFR", "CIF"]
+    )
+
+    w = world(admin_client)
+    order = standard_po(admin_client, w, **_incoterm("FOB", "Port of Felixstowe"))
+
+    def refused_field(terms: dict[str, Any]) -> str:
+        current = get_po(admin_client, order["id"])
+        response = admin_client.patch(
+            f"/api/v1/purchase-orders/{order['id']}",
+            json=terms,
+            headers={**idempotency_headers(), "If-Match": f'"{current["version"]}"'},
+        )
+        assert response.status_code == 422, response.text
+        field: str = response.json()["error"]["details"]["field"]
+        return field
+
+    assert refused_field(_incoterm("XYZ", "Crewe")) == "incoterm_code"
+    assert refused_field(_incoterm("DAP", "Crewe", version="2010")) == "incoterm_code"
+    assert refused_field(_incoterm("DAP", "Crewe", version=None)) == "incoterm_code"
+    assert refused_field({"incoterm_location": "Crewe"}) == "incoterm_code"
+
+    # A deactivated rule cannot be picked, but an order that has it can still change.
+    with platform_engine.begin() as connection:
+        connection.execute(
+            text("UPDATE incoterm SET is_active = false WHERE code IN ('FOB', 'CIF')")
+        )
+    assert refused_field(_incoterm("CIF", "Port of Felixstowe")) == "incoterm_code"
+    moved = patch_ok(admin_client, order["id"], _incoterm("FOB", "Southampton"))
+    assert _terms(moved) == ("FOB", "2020", "Southampton")
+
+
+def test_SIT_06_named_place_is_required_when_the_rule_needs_one(admin_client: TestClient) -> None:
+    w = world(admin_client)
+    supplier = admin_client.post(
+        "/api/v1/suppliers",
+        json={"code": "SUP-PLACE", "name": "Supplier", **_incoterm("DAP", " ")},
+        headers=idempotency_headers(),
+    )
+    assert supplier.status_code == 422, supplier.text
+    assert supplier.json()["error"]["details"]["field"] == "incoterm_location"
+    assert _terms(standard_po(admin_client, w)) == (None, None, None)
 
 
 # ---------------------------------------------------------------------------

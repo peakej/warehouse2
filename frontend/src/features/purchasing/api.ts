@@ -5,6 +5,7 @@ import {
   ApiError,
   type ApiResult,
 } from "@/lib/api/client";
+import type { IncotermValues } from "@/features/partners/api";
 import { t } from "@/lib/labels";
 
 /**
@@ -36,25 +37,23 @@ export interface PurchaseOrderChargeRequest {
   is_overridden?: boolean | null;
 }
 
-export interface PurchaseOrderCreateInput {
+export interface PurchaseOrderCreateInput extends Partial<IncotermValues> {
   initial_status: 10 | 20;
   supplier_id?: string | null;
   warehouse_id?: string | null;
   order_date?: string | null;
   payment_term_id?: string | null;
   reference?: string | null;
-  delivery_terms?: string | null;
   lines?: PurchaseOrderLineRequest[];
   charges?: PurchaseOrderChargeRequest[];
 }
 
-export interface PurchaseOrderUpdateInput {
+export interface PurchaseOrderUpdateInput extends Partial<IncotermValues> {
   supplier_id?: string | null;
   warehouse_id?: string | null;
   order_date?: string | null;
   payment_term_id?: string | null;
   reference?: string | null;
-  delivery_terms?: string | null;
   lines?: PurchaseOrderLineRequest[] | null;
   charges?: PurchaseOrderChargeRequest[] | null;
 }
@@ -130,7 +129,7 @@ export interface PurchaseOrderChargeOut {
   gross_amount: string;
 }
 
-export interface PurchaseOrderOut {
+export interface PurchaseOrderOut extends IncotermValues {
   id: string;
   document_type: string;
   document_number: string;
@@ -154,7 +153,6 @@ export interface PurchaseOrderOut {
   payment_term_id: string | null;
   payment_term_code: string | null;
   reference: string | null;
-  delivery_terms: string | null;
   line_net_total: string;
   line_vat_total: string;
   charge_net_total: string;

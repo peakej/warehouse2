@@ -6061,6 +6061,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/incoterms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List delivery terms
+         * @description A short fixed list of published rules, so it is not paged.
+         */
+        get: operations["list_incoterms_api_v1_incoterms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -14034,8 +14054,12 @@ export interface components {
             payment_term_id?: string | null;
             /** Reference */
             reference?: string | null;
-            /** Delivery Terms */
-            delivery_terms?: string | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /** Lines */
             lines?: components["schemas"]["PurchaseOrderLineRequest"][];
             /** Charges */
@@ -14302,8 +14326,12 @@ export interface components {
             payment_term_code?: string | null;
             /** Reference */
             reference: string | null;
-            /** Delivery Terms */
-            delivery_terms: string | null;
+            /** Incoterm Code */
+            incoterm_code: string | null;
+            /** Incoterm Version */
+            incoterm_version: string | null;
+            /** Incoterm Location */
+            incoterm_location: string | null;
             /** Line Net Total */
             line_net_total: string;
             /** Line Vat Total */
@@ -14466,8 +14494,12 @@ export interface components {
             payment_term_id?: string | null;
             /** Reference */
             reference?: string | null;
-            /** Delivery Terms */
-            delivery_terms?: string | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /** Lines */
             lines?: components["schemas"]["PurchaseOrderLineRequest"][] | null;
             /** Charges */
@@ -18912,8 +18944,12 @@ export interface components {
             phone?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
-            /** Delivery Terms */
-            delivery_terms?: string | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /** Address Line1 */
             address_line1?: string | null;
             /** Address Line2 */
@@ -18969,8 +19005,12 @@ export interface components {
             phone: string | null;
             /** Lead Time Days */
             lead_time_days: number | null;
-            /** Delivery Terms */
-            delivery_terms: string | null;
+            /** Incoterm Code */
+            incoterm_code: string | null;
+            /** Incoterm Version */
+            incoterm_version: string | null;
+            /** Incoterm Location */
+            incoterm_location: string | null;
             /** Address Line1 */
             address_line1: string | null;
             /** Address Line2 */
@@ -19082,8 +19122,12 @@ export interface components {
             phone?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
-            /** Delivery Terms */
-            delivery_terms?: string | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /** Address Line1 */
             address_line1?: string | null;
             /** Address Line2 */
@@ -20489,6 +20533,29 @@ export interface components {
             entries: components["schemas"]["TranslationEntryOut"][];
             /** Entries Total */
             entries_total: number;
+        };
+        /**
+         * IncotermOut
+         * @description One delivery rule that can be chosen on a supplier or purchase order.
+         */
+        IncotermOut: {
+            /** Code */
+            code: string;
+            /** Version */
+            version: string;
+            /** Name */
+            name: string;
+            /**
+             * Transport Mode
+             * @enum {string}
+             */
+            transport_mode: "ANY" | "SEA";
+            /** Seller Unloads */
+            seller_unloads: boolean;
+            /** Requires Named Place */
+            requires_named_place: boolean;
+            /** Is Active */
+            is_active: boolean;
         };
     };
     responses: never;
@@ -36896,6 +36963,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_incoterms_api_v1_incoterms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncotermOut"][];
                 };
             };
         };

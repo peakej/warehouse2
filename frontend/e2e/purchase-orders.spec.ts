@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { mockIncoterms } from "./incoterms";
 
 import type { AuthUser } from "../src/features/auth/auth-adapter";
 
@@ -146,7 +147,9 @@ const SUPPLIERS = [
     email: "orders@northwind.example",
     phone: "0113 496 0000",
     lead_time_days: 7,
-    delivery_terms: "DAP Crewe",
+    incoterm_code: "DAP",
+    incoterm_version: "2020",
+    incoterm_location: "Crewe",
     has_bank_details: false,
     account_number_masked: null,
     address_line1: "Unit 4, Canal Works",
@@ -382,6 +385,7 @@ async function mockShared(page: Page) {
     }
     return route.fallback();
   });
+  await mockIncoterms(page);
   await page.route("**/api/v1/payment-terms**", async (route) => {
     const url = new URL(route.request().url());
     if (route.request().method() === "GET" && url.pathname === "/api/v1/payment-terms") {
@@ -1037,7 +1041,9 @@ async function mockPurchaseOrders(page: Page, state: PoMockState) {
               ? "NET14"
               : null,
         reference: (body.reference as string | null) ?? null,
-        delivery_terms: (body.delivery_terms as string | null) ?? null,
+        incoterm_code: (body.incoterm_code as string | null) ?? null,
+        incoterm_version: (body.incoterm_version as string | null) ?? null,
+        incoterm_location: (body.incoterm_location as string | null) ?? null,
         ...totalsOf(lines, charges),
         received_pct: "0.00",
         earliest_expected_date: lines[0]?.expected_date ?? null,
@@ -1494,25 +1500,33 @@ test("confirm saves dirty edits first, then confirms and stays editable with PRI
   await expect(quantity).toHaveValue("3");
 });
 
-test("delivery terms come from the supplier until the buyer types their own", async ({
+test("delivery terms come from the supplier until the buyer picks their own", async ({
   page,
 }) => {
   const state = await setup(page);
-  const terms = page.locator("#po-delivery-terms");
+  const terms = page.locator("#po-incoterm");
+  const place = page.locator("#po-incoterm-location");
   await page.goto("/purchasing/purchase-orders/new");
   await pickSupplier(page, "Northwind Components");
-  await expect(terms).toHaveValue("DAP Crewe");
+  await expect(terms).toHaveValue("DAP-2020");
+  await expect(place).toHaveValue("Crewe");
   await pickSupplier(page, "HydraFlow Ltd");
   await expect(terms).toHaveValue("");
 
-  await terms.fill("EXW Leeds");
+  await terms.selectOption({ label: "FOB 2020 · Free On Board" });
+  await expect(page.getByText("The delivery terms need a place")).toBeVisible();
+  await place.fill("Port of Felixstowe");
   await pickSupplier(page, "Northwind Components");
-  await expect(terms).toHaveValue("EXW Leeds");
+  await expect(terms).toHaveValue("FOB-2020");
 
   await page.getByRole("button", { name: "Planned", exact: true }).click();
   await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.createBodies.length).toBe(1);
-  expect(state.createBodies[0]?.delivery_terms).toBe("EXW Leeds");
+  expect(state.createBodies[0]).toMatchObject({
+    incoterm_code: "FOB",
+    incoterm_version: "2020",
+    incoterm_location: "Port of Felixstowe",
+  });
 });
 
 test("editing a confirmed order sends If-Match and stays CONFIRMED", async ({

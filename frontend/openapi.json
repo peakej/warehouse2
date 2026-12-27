@@ -29689,6 +29689,32 @@
           }
         }
       }
+    },
+    "/api/v1/incoterms": {
+      "get": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "List delivery terms",
+        "description": "A short fixed list of published rules, so it is not paged.",
+        "operationId": "list_incoterms_api_v1_incoterms_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IncotermOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Incoterms Api V1 Incoterms Get"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -52591,7 +52617,31 @@
             ],
             "title": "Reference"
           },
-          "delivery_terms": {
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
             "anyOf": [
               {
                 "type": "string",
@@ -52601,7 +52651,7 @@
                 "type": "null"
               }
             ],
-            "title": "Delivery Terms"
+            "title": "Incoterm Location"
           },
           "lines": {
             "items": {
@@ -53509,7 +53559,7 @@
             ],
             "title": "Reference"
           },
-          "delivery_terms": {
+          "incoterm_code": {
             "anyOf": [
               {
                 "type": "string"
@@ -53518,7 +53568,29 @@
                 "type": "null"
               }
             ],
-            "title": "Delivery Terms"
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
           },
           "line_net_total": {
             "type": "string",
@@ -53690,7 +53762,9 @@
           "order_date",
           "payment_term_id",
           "reference",
-          "delivery_terms",
+          "incoterm_code",
+          "incoterm_version",
+          "incoterm_location",
           "line_net_total",
           "line_vat_total",
           "charge_net_total",
@@ -54056,7 +54130,31 @@
             ],
             "title": "Reference"
           },
-          "delivery_terms": {
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
             "anyOf": [
               {
                 "type": "string",
@@ -54066,7 +54164,7 @@
                 "type": "null"
               }
             ],
-            "title": "Delivery Terms"
+            "title": "Incoterm Location"
           },
           "lines": {
             "anyOf": [
@@ -66903,7 +67001,31 @@
             ],
             "title": "Lead Time Days"
           },
-          "delivery_terms": {
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
             "anyOf": [
               {
                 "type": "string",
@@ -66913,7 +67035,7 @@
                 "type": "null"
               }
             ],
-            "title": "Delivery Terms"
+            "title": "Incoterm Location"
           },
           "address_line1": {
             "anyOf": [
@@ -67117,7 +67239,7 @@
             ],
             "title": "Lead Time Days"
           },
-          "delivery_terms": {
+          "incoterm_code": {
             "anyOf": [
               {
                 "type": "string"
@@ -67126,7 +67248,29 @@
                 "type": "null"
               }
             ],
-            "title": "Delivery Terms"
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
           },
           "address_line1": {
             "anyOf": [
@@ -67271,7 +67415,9 @@
           "email",
           "phone",
           "lead_time_days",
-          "delivery_terms",
+          "incoterm_code",
+          "incoterm_version",
+          "incoterm_location",
           "address_line1",
           "address_line2",
           "city",
@@ -67559,7 +67705,31 @@
             ],
             "title": "Lead Time Days"
           },
-          "delivery_terms": {
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
             "anyOf": [
               {
                 "type": "string",
@@ -67569,7 +67739,7 @@
                 "type": "null"
               }
             ],
-            "title": "Delivery Terms"
+            "title": "Incoterm Location"
           },
           "address_line1": {
             "anyOf": [
@@ -71470,6 +71640,54 @@
           "entries_total"
         ],
         "title": "TranslationImportOut"
+      },
+      "IncotermOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "transport_mode": {
+            "type": "string",
+            "enum": [
+              "ANY",
+              "SEA"
+            ],
+            "title": "Transport Mode"
+          },
+          "seller_unloads": {
+            "type": "boolean",
+            "title": "Seller Unloads"
+          },
+          "requires_named_place": {
+            "type": "boolean",
+            "title": "Requires Named Place"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "version",
+          "name",
+          "transport_mode",
+          "seller_unloads",
+          "requires_named_place",
+          "is_active"
+        ],
+        "title": "IncotermOut",
+        "description": "One delivery rule that can be chosen on a supplier or purchase order."
       }
     }
   }

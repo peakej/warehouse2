@@ -22,6 +22,7 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
@@ -34,6 +35,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domains.platform.money import Money
 from app.models.base import Base, MasterDataMixin, TimestampMixin, master_data_table_args
+
+INCOTERM_LOCATION_MAX_LENGTH = 100
 
 _BANK_TEXT_COLUMNS = ("account_name", "account_number", "sort_code", "iban", "swift_bic")
 
@@ -96,6 +99,54 @@ class PaymentMethod(Base, MasterDataMixin):
     )
 
 
+class Incoterm(Base):
+    """One ICC delivery rule in one edition (SIT-06).
+
+    Reference data seeded by migration: the codes are the ICC's, so there is no
+    create or rename. The version is part of the key, so an order placed under
+    the 2020 rules stays unambiguous when a later edition is added.
+    """
+
+    __tablename__ = "incoterm"
+
+    code: Mapped[str] = mapped_column(String(3), primary_key=True)
+    version: Mapped[str] = mapped_column(String(4), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    # SEA covers sea and inland waterway.
+    transport_mode: Mapped[str] = mapped_column(String(3), nullable=False)
+    seller_unloads: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    requires_named_place: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("code ~ '^[A-Z]{3}$'", name="code_format"),
+        CheckConstraint("version ~ '^[0-9]{4}$'", name="version_format"),
+        CheckConstraint("transport_mode IN ('ANY', 'SEA')", name="transport_mode_allowed"),
+    )
+
+
+def incoterm_table_args(table: str) -> tuple[ForeignKeyConstraint | CheckConstraint, ...]:
+    """Constraints for a table that holds the three delivery term columns."""
+
+    return (
+        ForeignKeyConstraint(
+            ["incoterm_code", "incoterm_version"],
+            ["incoterm.code", "incoterm.version"],
+            name=f"fk_{table}_incoterm",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "(incoterm_code IS NULL) = (incoterm_version IS NULL)", name="incoterm_complete"
+        ),
+        CheckConstraint(
+            "incoterm_location IS NULL OR (incoterm_code IS NOT NULL "
+            "AND length(btrim(incoterm_location)) BETWEEN 1 AND 100)",
+            name="incoterm_location_present",
+        ),
+    )
+
+
 class CustomerGroup(Base, MasterDataMixin):
     """A customer group with one default price list in v1 (ADR-0026)."""
 
@@ -145,7 +196,11 @@ class Supplier(Base, MasterDataMixin):
     phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
     lead_time_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Copied onto new purchase orders, where it can be changed (P2P-07).
-    delivery_terms: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    incoterm_code: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    incoterm_version: Mapped[str | None] = mapped_column(String(4), nullable=True)
+    incoterm_location: Mapped[str | None] = mapped_column(
+        String(INCOTERM_LOCATION_MAX_LENGTH), nullable=True
+    )
     address_line1: Mapped[str | None] = mapped_column(String(200), nullable=True)
     address_line2: Mapped[str | None] = mapped_column(String(200), nullable=True)
     city: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -195,10 +250,7 @@ class Supplier(Base, MasterDataMixin):
         CheckConstraint(
             "lead_time_days IS NULL OR lead_time_days >= 0", name="lead_time_non_negative"
         ),
-        CheckConstraint(
-            "delivery_terms IS NULL OR length(btrim(delivery_terms)) BETWEEN 1 AND 100",
-            name="delivery_terms_present",
-        ),
+        *incoterm_table_args("supplier"),
         CheckConstraint(
             "address_line1 IS NULL OR length(btrim(address_line1)) BETWEEN 1 AND 200",
             name="address_line1_present",

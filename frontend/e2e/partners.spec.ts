@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { mockIncoterms } from "./incoterms";
 
 import type { AuthUser } from "../src/features/auth/auth-adapter";
 
@@ -90,7 +91,9 @@ const SUPPLIER = {
   email: "ap@acme.example",
   phone: "01234 567890",
   lead_time_days: 7,
-  delivery_terms: "DAP Crewe",
+  incoterm_code: "DAP",
+  incoterm_version: "2020",
+  incoterm_location: "Crewe",
   has_bank_details: true,
   account_number_masked: "****5678",
   created_at: "2026-01-01T00:00:00Z",
@@ -197,6 +200,7 @@ function json(route: Route, body: unknown, status = 200, etag?: string) {
 }
 
 async function mockPaymentTerms(page: Page) {
+  await mockIncoterms(page);
   await page.route("**/api/v1/payment-terms**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -486,15 +490,23 @@ test("a supplier's delivery terms can be cleared", async ({ page }) => {
   await mockPaymentTerms(page);
 
   await page.goto(`/master-data/suppliers/${SUPPLIER_ID}`);
-  const terms = page.getByLabel("DELIVERY TERMS");
-  await expect(terms).toHaveValue("DAP Crewe");
-  await terms.fill("");
+  const terms = page.locator("#supplier-incoterm");
+  await expect(terms).toHaveValue("DAP-2020");
+  await expect(page.locator("#supplier-incoterm-location")).toHaveValue("Crewe");
+  // The 11 rules and the blank; nothing can be typed.
+  await expect(terms.locator("option")).toHaveCount(12);
+  await terms.selectOption("");
+  await expect(page.locator("#supplier-incoterm-location")).toBeDisabled();
   const saved = page.waitForRequest(
     (request) =>
       request.method() === "PATCH" && request.url().endsWith(SUPPLIER_ID),
   );
   await page.getByRole("button", { name: "Save" }).click();
-  expect((await saved).postDataJSON()).toMatchObject({ delivery_terms: "" });
+  expect((await saved).postDataJSON()).toMatchObject({
+    incoterm_code: null,
+    incoterm_version: null,
+    incoterm_location: null,
+  });
 });
 
 test("customer form shows credit limit and hold commands", async ({ page }) => {

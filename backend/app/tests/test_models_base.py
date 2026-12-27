@@ -76,6 +76,7 @@ def test_metadata_contains_the_platform_tables() -> None:
         "party_credit",
         "payment",
         "payment_allocation",
+        "incoterm",
         "payment_method",
         "payment_run",
         "payment_run_exception",

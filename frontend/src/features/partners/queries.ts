@@ -9,6 +9,7 @@ import {
   listCustomerGroups,
   listCustomers,
   listPaymentMethods,
+  listIncoterms,
   listPaymentTerms,
   listSuppliers,
   type CustomerGroupListParams,
@@ -31,6 +32,7 @@ export const partnersKeys = {
     ["partners", "customer-groups", params] as const,
   customerGroup: (groupId: string) =>
     ["partners", "customer-group", groupId] as const,
+  incoterms: ["partners", "incoterms"] as const,
   paymentTerms: (params: PaymentTermListParams) =>
     ["partners", "payment-terms", params] as const,
   paymentTerm: (paymentTermId: string) =>
@@ -85,6 +87,15 @@ export function customerGroupQueryOptions(groupId: string) {
     queryKey: partnersKeys.customerGroup(groupId),
     queryFn: ({ signal }) => getCustomerGroupRecord(groupId, signal),
     enabled: Boolean(groupId),
+  });
+}
+
+/** The list only changes with a new release, so one read lasts the session. */
+export function incotermsQueryOptions() {
+  return queryOptions({
+    queryKey: partnersKeys.incoterms,
+    queryFn: ({ signal }) => listIncoterms(signal),
+    staleTime: Infinity,
   });
 }
 

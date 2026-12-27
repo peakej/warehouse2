@@ -36,6 +36,12 @@ from app.domains.identity.sensitive import (
     SensitiveFieldGate,
     mask_value,
 )
+from app.domains.partners.incoterms import (
+    NO_INCOTERM,
+    IncotermChoice,
+    IncotermService,
+    incoterm_choice,
+)
 from app.domains.partners.models import (
     Customer,
     CustomerBankDetails,
@@ -879,7 +885,7 @@ class SupplierService:
         email: str | None = None,
         phone: str | None = None,
         lead_time_days: int | None = None,
-        delivery_terms: str | None = None,
+        incoterm: IncotermChoice = NO_INCOTERM,
         address_line1: str | None = None,
         address_line2: str | None = None,
         city: str | None = None,
@@ -897,6 +903,7 @@ class SupplierService:
         _require_vat_code(self._session, vat_code_id)
         _require_default_bank_account(self._session, default_bank_account_id)
         clean_lead = self._validate_lead_time(lead_time_days)
+        terms = IncotermService(self._session).validate(incoterm)
         if self.get_by_code(normalised) is not None:
             raise ConflictError(
                 f"Supplier code {normalised!r} already exists.", details={"field": "code"}
@@ -913,7 +920,9 @@ class SupplierService:
             email=_optional_text(email, field="email", max_length=255),
             phone=_optional_text(phone, field="phone", max_length=50),
             lead_time_days=clean_lead,
-            delivery_terms=_optional_text(delivery_terms, field="delivery_terms", max_length=100),
+            incoterm_code=terms.code,
+            incoterm_version=terms.version,
+            incoterm_location=terms.location,
             address_line1=_optional_text(address_line1, field="address_line1", max_length=200),
             address_line2=_optional_text(address_line2, field="address_line2", max_length=200),
             city=_optional_text(city, field="city", max_length=100),
@@ -953,7 +962,7 @@ class SupplierService:
         email: str | None = None,
         phone: str | None = None,
         lead_time_days: int | None = None,
-        delivery_terms: str | None = None,
+        incoterm: IncotermChoice | _Unset = UNSET,
         address_line1: str | None = None,
         address_line2: str | None = None,
         city: str | None = None,
@@ -985,10 +994,13 @@ class SupplierService:
             supplier.email = _optional_text(email, field="email", max_length=255)
         if phone is not None:
             supplier.phone = _optional_text(phone, field="phone", max_length=50)
-        if delivery_terms is not None:
-            supplier.delivery_terms = _optional_text(
-                delivery_terms, field="delivery_terms", max_length=100
+        if not isinstance(incoterm, _Unset):
+            terms = IncotermService(self._session).validate(
+                incoterm, current=incoterm_choice(supplier)
             )
+            supplier.incoterm_code = terms.code
+            supplier.incoterm_version = terms.version
+            supplier.incoterm_location = terms.location
         if lead_time_days is not None:
             supplier.lead_time_days = self._validate_lead_time(lead_time_days)
         if address_line1 is not None:
@@ -1075,7 +1087,9 @@ class SupplierService:
             "email": supplier.email,
             "phone": supplier.phone,
             "lead_time_days": supplier.lead_time_days,
-            "delivery_terms": supplier.delivery_terms,
+            "incoterm_code": supplier.incoterm_code,
+            "incoterm_version": supplier.incoterm_version,
+            "incoterm_location": supplier.incoterm_location,
             "address_line1": supplier.address_line1,
             "address_line2": supplier.address_line2,
             "city": supplier.city,

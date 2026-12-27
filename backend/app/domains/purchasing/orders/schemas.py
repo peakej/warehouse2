@@ -59,7 +59,10 @@ class PurchaseOrderCreateRequest(_StrictModel):
     order_date: date | None = None
     payment_term_id: uuid.UUID | None = None
     reference: str | None = Field(default=None, max_length=100)
-    delivery_terms: str | None = Field(default=None, max_length=100)
+    # The three delivery term values change together: sending any one replaces all three.
+    incoterm_code: str | None = Field(default=None, max_length=3)
+    incoterm_version: str | None = Field(default=None, max_length=4)
+    incoterm_location: str | None = Field(default=None, max_length=100)
     lines: list[PurchaseOrderLineRequest] = Field(default_factory=list)
     charges: list[PurchaseOrderChargeRequest] = Field(default_factory=list)
 
@@ -72,7 +75,10 @@ class PurchaseOrderUpdateRequest(_StrictModel):
     order_date: date | None = None
     payment_term_id: uuid.UUID | None = None
     reference: str | None = Field(default=None, max_length=100)
-    delivery_terms: str | None = Field(default=None, max_length=100)
+    # The three delivery term values change together: sending any one replaces all three.
+    incoterm_code: str | None = Field(default=None, max_length=3)
+    incoterm_version: str | None = Field(default=None, max_length=4)
+    incoterm_location: str | None = Field(default=None, max_length=100)
     lines: list[PurchaseOrderLineRequest] | None = None
     charges: list[PurchaseOrderChargeRequest] | None = None
 
@@ -195,7 +201,9 @@ class PurchaseOrderOut(BaseModel):
     payment_term_id: uuid.UUID | None
     payment_term_code: str | None = None
     reference: str | None
-    delivery_terms: str | None
+    incoterm_code: str | None
+    incoterm_version: str | None
+    incoterm_location: str | None
     line_net_total: Decimal
     line_vat_total: Decimal
     charge_net_total: Decimal

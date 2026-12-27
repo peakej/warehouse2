@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { mockIncoterms } from "./incoterms";
 
 /**
  * Feature 28 e2e: self-contained mocks with the real backend shapes from
@@ -1463,6 +1464,7 @@ async function mockApi(page: Page, permissions: string[]): Promise<MockState> {
     }
     return fulfillJson({});
   });
+  await mockIncoterms(page);
   return state;
 }
 

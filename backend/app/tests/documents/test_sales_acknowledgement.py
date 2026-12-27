@@ -617,5 +617,11 @@ def test_DOC_48_purchase_order_prints_its_delivery_terms(admin_client: TestClien
         return block["value"], block.get("visible", True)
 
     assert terms(purchasing.standard_po(admin_client, w)) == ("", False)
-    order = purchasing.standard_po(admin_client, w, delivery_terms="DAP Crewe")
-    assert terms(order) == ("DAP Crewe", True)
+    order = purchasing.standard_po(
+        admin_client,
+        w,
+        incoterm_code="DAP",
+        incoterm_version="2020",
+        incoterm_location="Crewe",
+    )
+    assert terms(order) == ("DAP Crewe (Incoterms 2020)", True)

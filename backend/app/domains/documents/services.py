@@ -38,6 +38,7 @@ from app.domains.finance.banking.services import REVEAL_SCOPE, BankAccountServic
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import AppUser
 from app.domains.labels.service import LabelService
+from app.domains.partners.incoterms import incoterm_choice
 from app.domains.partners.models import Customer, PaymentTerm, Supplier
 from app.domains.platform.attachments.service import AttachmentService
 from app.domains.platform.attachments.storage import (
@@ -1321,7 +1322,7 @@ class DocumentDesignService:
             "reference": order.reference,
             "currency_code": order.currency_code,
             "payment_term_code": term_code,
-            "delivery_terms": order.delivery_terms,
+            "delivery_terms": incoterm_choice(order).printed,
             "confirmed_by": order.confirmed_by,
             "confirmed_at": order.confirmed_at,
             "status_label": STATUS_LABELS.get(order.status, str(order.status)),
@@ -1694,7 +1695,7 @@ class DocumentDesignService:
                 "reference": "REF-EXAMPLE-LONG-REFERENCE-001",
                 "currency_code": "GBP",
                 "payment_term_code": "30 DAYS FROM INVOICE",
-                "delivery_terms": "EXAMPLE DELIVERY TERMS",
+                "delivery_terms": "DAP Example Distribution Park (Incoterms 2020)",
                 "confirmed_by": "example.buyer-with-a-long-login-name",
                 "confirmed_at": sample_date,
                 "status_label": "Confirmed",

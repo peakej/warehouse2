@@ -46,6 +46,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domains.charges.models import DocumentChargeMixin, document_charge_table_args
 from app.domains.finance.dimensions.models import DimensionedLineMixin
+from app.domains.partners.models import INCOTERM_LOCATION_MAX_LENGTH, incoterm_table_args
 from app.domains.platform.models import DocumentMixin, document_table_args
 from app.domains.platform.money import ZERO, Money
 from app.domains.platform.quantity import Measurement, Quantity
@@ -94,7 +95,11 @@ class PurchaseOrder(Base, DocumentMixin, TimestampMixin):
     )
     reference: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # The supplier's delivery terms unless this order says otherwise.
-    delivery_terms: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    incoterm_code: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    incoterm_version: Mapped[str | None] = mapped_column(String(4), nullable=True)
+    incoterm_location: Mapped[str | None] = mapped_column(
+        String(INCOTERM_LOCATION_MAX_LENGTH), nullable=True
+    )
     # Supplier snapshot, refreshed only when the supplier changes (P2P-07).
     supplier_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
     supplier_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
@@ -166,10 +171,7 @@ class PurchaseOrder(Base, DocumentMixin, TimestampMixin):
             "reference IS NULL OR length(btrim(reference)) BETWEEN 1 AND 100",
             name="reference_present",
         ),
-        CheckConstraint(
-            "delivery_terms IS NULL OR length(btrim(delivery_terms)) BETWEEN 1 AND 100",
-            name="delivery_terms_present",
-        ),
+        *incoterm_table_args("purchase_order"),
         CheckConstraint(
             "supplier_code IS NULL OR length(btrim(supplier_code)) BETWEEN 1 AND 30",
             name="supplier_code_present",
