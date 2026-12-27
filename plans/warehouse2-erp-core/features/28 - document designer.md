@@ -258,6 +258,10 @@ sales-order data with the acknowledgement PDF follow-up.
       `20261226_0062` updates an unedited default.
 - [x] The default purchase order prints the order's delivery terms when there are
       any, such as "DAP Crewe (Incoterms 2020)" (DOC-48). Migration `20261226_0063` updates an unedited default.
+- [x] The default purchase order prints the supplier, delivery and invoice
+      addresses side by side, each with one part per line, and the order details
+      in a row below (DOC-49). Migration `20261226_0065` updates an unedited
+      default.
 - [x] Tables print with a shaded header and light row lines, and the grand
       total on a shaded bar, in the PDF and on the print page.
 - [x] Design actions require `documents:design:edit`; a purchase-order

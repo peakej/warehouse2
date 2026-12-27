@@ -212,6 +212,16 @@ def _address_text(*parts: str | None) -> str:
     return _POSTCODE_SPACE.sub("\\1\u00a0\\2", address)
 
 
+def _address_parts(address: str | None) -> list[str]:
+    """The parts of an address typed as one text, so it prints like the others.
+
+    An address typed on one line is split at its commas. One typed over several
+    lines keeps them, without the comma at the end of each.
+    """
+    text = (address or "").strip()
+    return [part.strip(" ,") for part in (text.splitlines() if "\n" in text else text.split(","))]
+
+
 def _registration_line(profile: CompanyDocumentProfile) -> str:
     """Name, registration and VAT number as one line, from what is filled in."""
     registered = []
@@ -1347,7 +1357,7 @@ class DocumentDesignService:
             "supplier_country_code": order.supplier_country_code,
             "warehouse_code": order.warehouse_code,
             "warehouse_name": order.warehouse_name,
-            "warehouse_address": _address_text(warehouse.address)
+            "warehouse_address": _address_text(*_address_parts(warehouse.address))
             if warehouse is not None
             else None,
             "goods_in_instructions": warehouse.goods_in_instructions

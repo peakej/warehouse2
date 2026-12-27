@@ -754,25 +754,27 @@ def _po_layout() -> dict[str, Any]:
         pre_grid=[
             _address_column("Supplier", "supplier_name", "supplier_address"),
             _address_column("Deliver to", "warehouse_name", "warehouse_address"),
+            _address_column(
+                "Send invoices to",
+                "company_name",
+                "company_address",
+                _when_set("accounts_payable_email", show_label=False),
+            ),
+            _space(4),
             _column(
                 [
                     _when_set("reference", label="Our reference"),
                     _when_set("buyer_name"),
                     _when_set("buyer_email", show_label=False),
+                    _fld("status_label"),
+                ],
+                32,
+            ),
+            _column(
+                [
                     _when_set("payment_term_code"),
                     _when_set("delivery_terms"),
                     _fld("currency_code"),
-                    _fld("status_label"),
-                ],
-                36,
-            ),
-            _space(4),
-            _column(
-                [
-                    _txt("Send invoices to", bold=True),
-                    _fld("company_name", show_label=False),
-                    _fld("company_address", show_label=False),
-                    _when_set("accounts_payable_email", show_label=False),
                 ],
                 32,
             ),
@@ -782,7 +784,7 @@ def _po_layout() -> dict[str, Any]:
                         _txt("Delivery instructions", bold=True),
                         _fld("goods_in_instructions", show_label=False),
                     ],
-                    68,
+                    36,
                 ),
                 "visible_when": {"field": "goods_in_instructions", "op": "is_set"},
             },

@@ -479,6 +479,9 @@ def _row_flowables(
             width = frame_width * int(block.get("width_pct", 100)) / 100.0
             inner = _block_flowable(block, width, logo_bytes)
             offset_pct = _solo_offset_pct(block)
+            if block.get("kind") == "column":
+                # ReportLab centres a table narrower than the page by default.
+                inner.hAlign = "LEFT"
             if offset_pct <= 0:
                 flowables.append(inner)
                 continue
@@ -507,10 +510,13 @@ def _row_flowables(
             continue
         col_widths = [frame_width * int(b.get("width_pct", 100)) / 100.0 for b in row]
         cells: list[Any] = [
-            _block_flowable(block, width, logo_bytes)
+            # A column wraps inside the padding, so its text never meets the next one.
+            _block_flowable(
+                block, width - 4 if block.get("kind") == "column" else width, logo_bytes
+            )
             for block, width in zip(row, col_widths, strict=True)
         ]
-        table = Table([cells], colWidths=col_widths)
+        table = Table([cells], colWidths=col_widths, hAlign="LEFT")
         table.setStyle(
             TableStyle(
                 [

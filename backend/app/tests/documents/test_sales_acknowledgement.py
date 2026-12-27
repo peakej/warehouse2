@@ -10,6 +10,7 @@ import hashlib
 import uuid
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select, text
 from sqlalchemy.orm import Session
@@ -625,3 +626,33 @@ def test_DOC_48_purchase_order_prints_its_delivery_terms(admin_client: TestClien
         incoterm_location="Crewe",
     )
     assert terms(order) == ("DAP Crewe (Incoterms 2020)", True)
+
+
+@pytest.mark.parametrize(
+    "typed",
+    [
+        "1 Demo Park, Crewe, Cheshire, ZZ99 1AA",
+        "1 Demo Park,\nCrewe,\n\nCheshire,\nZZ99 1AA",
+    ],
+)
+def test_DOC_49_warehouse_address_prints_one_part_per_line(
+    admin_client: TestClient, platform_engine: Engine, typed: str
+) -> None:
+    order = purchasing.standard_po(admin_client, purchasing.world(admin_client))
+    template = default_template(admin_client, "purchase_order")
+    with platform_engine.begin() as connection:
+        connection.execute(text("UPDATE warehouse SET address = :typed"), {"typed": typed})
+    addresses = preview(admin_client, template["id"], order["id"]).json()["sections"]["pre_grid"]
+    assert [column["blocks"][0]["text"] for column in addresses[:3]] == [
+        "Supplier",
+        "Deliver to",
+        "Send invoices to",
+    ]
+    assert addresses[1]["blocks"][2]["value"] == "1 Demo Park\nCrewe\nCheshire\nZZ99\u00a01AA"
+
+
+def test_DOC_49_columns_narrower_than_the_page_start_at_the_left() -> None:
+    block = {"kind": "text", "text": "Supplier", "width_pct": 100}
+    column = {"kind": "column", "width_pct": 32, "blocks": [block]}
+    for row in ([column], [column, column]):
+        assert _row_flowables(row, 300, None)[0].hAlign == "LEFT"
