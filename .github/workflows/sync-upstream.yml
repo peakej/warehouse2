@@ -18,38 +18,57 @@ jobs:
       - name: Sync with upstream
         id: sync
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git remote add upstream https://github.com/msbuk1/warehouse2.git
-          git fetch upstream main
-          git checkout main
-
-          BEFORE=$(git rev-parse HEAD)
-          git merge --no-edit upstream/main
-          AFTER=$(git rev-parse HEAD)
-
-          if [ "$BEFORE" != "$AFTER" ]; then
-            git push origin main
-            echo "updated=true" >> "$GITHUB_OUTPUT"
-            echo "before=$BEFORE" >> "$GITHUB_OUTPUT"
-            echo "after=$AFTER" >> "$GITHUB_OUTPUT"
-          else
-            echo "updated=false" >> "$GITHUB_OUTPUT"
-          fi
+             git config user.name "github-actions[bot]"
+             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      
+             git remote add upstream https://github.com/msbuk1/warehouse2.git
+             git fetch upstream main
+             git checkout main
+      
+             BEFORE=$(git rev-parse HEAD)
+             git merge --no-edit upstream/main
+             AFTER=$(git rev-parse HEAD)
+      
+             if [ "$BEFORE" != "$AFTER" ]; then
+               git push origin main
+      
+               # Collect commits (short SHA, subject/reason, and any PR # referenced)
+               COMMITS=$(git log --no-merges --pretty=format:"- Commit %h: %s" "$BEFORE..$AFTER")
+               if [ -z "$COMMITS" ]; then
+                 COMMITS=$(git log -n 5 --pretty=format:"- Commit %h: %s" "$BEFORE..$AFTER")
+               fi
+      
+               echo "updated=true" >> "$GITHUB_OUTPUT"
+               echo "before=$BEFORE" >> "$GITHUB_OUTPUT"
+               echo "after=$AFTER" >> "$GITHUB_OUTPUT"
+               {
+                 echo "summary<<EOF"
+                 echo "$COMMITS"
+                 echo "EOF"
+               } >> "$GITHUB_OUTPUT"
+             else
+               echo "updated=false" >> "$GITHUB_OUTPUT"
+             fi
 
       - name: Trigger Claude Code Routine
         if: steps.sync.outputs.updated == 'true'
         env:
-          ROUTINE_URL: ${{ secrets.CLAUDE_ROUTINE_URL }}
-          ROUTINE_TOKEN: ${{ secrets.CLAUDE_ROUTINE_TOKEN }}
+             ROUTINE_URL: ${{ secrets.CLAUDE_ROUTINE_URL }}
+             ROUTINE_TOKEN: ${{ secrets.CLAUDE_ROUTINE_TOKEN }}
+             BEFORE: ${{ steps.sync.outputs.before }}
+             AFTER: ${{ steps.sync.outputs.after }}
+             SUMMARY: ${{ steps.sync.outputs.summary }}
         run: |
+             PAYLOAD=$(jq -n \
+               --arg text "Upstream synced on fork from commit $BEFORE to $AFTER. New commits (with PR numbers if referenced in commit messages):\n$SUMMARY" \
+               '{text: $text}')
+      
              HTTP_STATUS=$(curl -sS -o /tmp/claude_resp.txt -w "%{http_code}" -X POST "$ROUTINE_URL" \
                -H "Authorization: Bearer $ROUTINE_TOKEN" \
                -H "anthropic-version: 2023-06-01" \
                -H "anthropic-beta: experimental-cc-routine-2026-04-01" \
                -H "Content-Type: application/json" \
-               -d "{\"text\": \"Upstream synced on fork from commit ${{ steps.sync.outputs.before }} to ${{ steps.sync.outputs.after }}.\"}")
+               -d "$PAYLOAD")
              echo "HTTP Status: $HTTP_STATUS"
              cat /tmp/claude_resp.txt
              echo ""
