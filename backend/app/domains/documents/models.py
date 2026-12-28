@@ -113,6 +113,15 @@ class CompanyDocumentProfile(Base, TimestampMixin):
     country_code: Mapped[str] = mapped_column(
         String(2), nullable=False, default="", server_default=text("''")
     )
+    company_registration_number: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="", server_default=text("''")
+    )
+    registered_in: Mapped[str] = mapped_column(
+        String(50), nullable=False, default="", server_default=text("''")
+    )
+    registered_office: Mapped[str] = mapped_column(
+        String(300), nullable=False, default="", server_default=text("''")
+    )
     vat_registration_number: Mapped[str] = mapped_column(
         String(20), nullable=False, default="", server_default=text("''")
     )
@@ -121,6 +130,13 @@ class CompanyDocumentProfile(Base, TimestampMixin):
     )
     email: Mapped[str] = mapped_column(
         String(255), nullable=False, default="", server_default=text("''")
+    )
+    # Printed on purchase orders: where invoices go and where the terms are.
+    accounts_payable_email: Mapped[str] = mapped_column(
+        String(255), nullable=False, default="", server_default=text("''")
+    )
+    purchase_terms_location: Mapped[str] = mapped_column(
+        String(300), nullable=False, default="", server_default=text("''")
     )
     logo_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),

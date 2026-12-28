@@ -822,9 +822,14 @@ function newState(): MockState {
     county: "Exampleshire",
     postcode: "EX1 2AM",
     country_code: "GB",
+    company_registration_number: "",
+    registered_in: "",
+    registered_office: "",
     vat_registration_number: "GB999888777",
     phone: "0113 496 0100",
     email: "docs@example.co.uk",
+    accounts_payable_email: "",
+    purchase_terms_location: "",
     invoice_bank_account_id: null,
     logo_id: "00000000-0000-0000-0000-000000007001",
     has_logo: true,
@@ -1809,10 +1814,14 @@ test("company profile saves and shows the logo preview", async ({ page }) => {
     page.getByRole("heading", { name: "COMPANY DOCUMENT PROFILE" }),
   ).toBeVisible();
   await page.locator("#company-profile-name").fill("Acme Widgets Ltd");
+  await page.getByLabel("COMPANY REGISTRATION NUMBER").fill("01234567");
+  await page.getByLabel("EMAIL FOR SUPPLIER INVOICES").fill("accounts@example.co.uk");
   await page.getByRole("button", { name: "[ SAVE ]", exact: true }).click();
   await expect.poll(() => state.profilePatchBodies.length).toBeGreaterThan(0);
   expect(state.profilePatchBodies[0]).toMatchObject({
     company_name: "Acme Widgets Ltd",
+    company_registration_number: "01234567",
+    accounts_payable_email: "accounts@example.co.uk",
     country_code: "GB",
   });
   const logo = page.getByTestId("company-logo-preview");
@@ -1920,7 +1929,7 @@ test("PO print navigation carries the selected template_id", async ({ page }) =>
   await page
     .locator("#po-document-template")
     .selectOption(T_PO_GLOBAL_ALT);
-  await page.getByRole("button", { name: "[ PRINT ]" }).click();
+  await page.getByRole("button", { name: "Print" }).click();
   await expect(page).toHaveURL(
     new RegExp(
       `/purchasing/purchase-orders/${PO_ONE_ID}/print\\?template_id=${T_PO_GLOBAL_ALT}`,
@@ -1945,7 +1954,7 @@ test("PO PDF posts the selected template and downloads the file", async ({
     .locator("#po-document-template")
     .selectOption(T_PO_GLOBAL_ALT);
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "[ PDF ]" }).click();
+  await page.getByRole("button", { name: "PDF" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("PO-20261205-001.pdf");
   await expect.poll(() => state.pdfRequests.length).toBe(1);

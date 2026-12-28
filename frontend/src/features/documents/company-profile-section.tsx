@@ -18,9 +18,14 @@ const TEXT_FIELDS = [
   { key: "city", label: "CITY", id: "company-profile-city" },
   { key: "county", label: "COUNTY", id: "company-profile-county" },
   { key: "postcode", label: "POSTCODE", id: "company-profile-postcode" },
+  { key: "company_registration_number", label: "COMPANY REGISTRATION NUMBER", id: "company-profile-number" },
+  { key: "registered_in", label: "REGISTERED IN (E.G. ENGLAND AND WALES)", id: "company-profile-registered-in" },
+  { key: "registered_office", label: "REGISTERED OFFICE ADDRESS", id: "company-profile-registered-office" },
   { key: "vat_registration_number", label: "VAT REGISTRATION NUMBER", id: "company-profile-vat" },
   { key: "phone", label: "PHONE", id: "company-profile-phone" },
   { key: "email", label: "EMAIL", id: "company-profile-email" },
+  { key: "accounts_payable_email", label: "EMAIL FOR SUPPLIER INVOICES", id: "company-profile-accounts-email" },
+  { key: "purchase_terms_location", label: "WHERE TO FIND YOUR PURCHASE TERMS (E.G. WEB ADDRESS)", id: "company-profile-purchase-terms" },
 ] as const;
 
 type ProfileFieldKey = (typeof TEXT_FIELDS)[number]["key"] | "country_code";
@@ -34,9 +39,14 @@ const EMPTY_VALUES: ProfileValues = {
   county: "",
   postcode: "",
   country_code: "",
+  company_registration_number: "",
+  registered_in: "",
+  registered_office: "",
   vat_registration_number: "",
   phone: "",
   email: "",
+  accounts_payable_email: "",
+  purchase_terms_location: "",
 };
 
 /**
@@ -115,9 +125,14 @@ export function CompanyProfileSection({
       county: valueFor("county"),
       postcode: valueFor("postcode"),
       country_code: valueFor("country_code").trim().toUpperCase(),
+      company_registration_number: valueFor("company_registration_number"),
+      registered_in: valueFor("registered_in"),
+      registered_office: valueFor("registered_office"),
       vat_registration_number: valueFor("vat_registration_number"),
       phone: valueFor("phone"),
       email: valueFor("email"),
+      accounts_payable_email: valueFor("accounts_payable_email"),
+      purchase_terms_location: valueFor("purchase_terms_location"),
       ...(bankAccountOverride === null
         ? {}
         : { invoice_bank_account_id: bankAccountOverride || null }),

@@ -101,6 +101,10 @@ def _company_fields() -> tuple[FieldDef, ...]:
         _f("company_phone", "Company phone", group="company"),
         _f("company_email", "Company email", group="company"),
         _f("company_address", "Company address", group="company"),
+        _f("company_registration_number", "Company registration number", group="company"),
+        _f("company_registered_office", "Registered office", group="company"),
+        _f("company_registration_line", "Company registration details", group="company"),
+        _f("company_office_line", "Company office line", group="company"),
     )
 
 
@@ -192,12 +196,16 @@ _PO_FIELDS: tuple[FieldDef, ...] = (
     _f("order_date", "Order date", "date"),
     _f("reference", "Reference"),
     _f("currency_code", "Currency"),
-    _f("payment_term_code", "Payment term"),
+    _f("payment_term_code", "Payment terms"),
     _f("confirmed_by", "Confirmed by"),
     _f("confirmed_at", "Confirmed at", "date"),
     _f("status_label", "Status"),
+    _f("buyer_name", "Buyer"),
+    _f("buyer_email", "Buyer email"),
+    _f("accounts_payable_email", "Invoice email", group="company"),
     _f("supplier_code", "Supplier code", group="supplier"),
     _f("supplier_name", "Supplier name", group="supplier"),
+    _f("supplier_address", "Supplier address", group="supplier"),
     _f("supplier_address_line1", "Supplier address line 1", group="supplier"),
     _f("supplier_address_line2", "Supplier address line 2", group="supplier"),
     _f("supplier_city", "Supplier city", group="supplier"),
@@ -205,13 +213,15 @@ _PO_FIELDS: tuple[FieldDef, ...] = (
     _f("supplier_postcode", "Supplier postcode", group="supplier"),
     _f("supplier_country_code", "Supplier country", group="supplier"),
     *_warehouse_fields(),
+    _f("warehouse_address", "Warehouse address", group="warehouse"),
+    _f("authorised_line", "Authorisation", group="wording"),
+    _f("closing_note", "Closing note", group="wording"),
+    _f("terms_line", "Terms and conditions", group="wording"),
+    _f("contact_line", "Contact for questions", group="wording"),
     *_PO_LINES,
     *_charge_fields(),
-    _f("line_net_total", "Line net total", "money", group="totals", scope="totals"),
-    _f("line_vat_total", "Line VAT total", "money", group="totals", scope="totals"),
-    _f("charge_net_total", "Charges net total", "money", group="totals", scope="totals"),
-    _f("charge_vat_total", "Charges VAT total", "money", group="totals", scope="totals"),
-    _f("grand_total", "Grand total", "money", group="totals", scope="totals"),
+    *_vat_summary_fields(),
+    *_total_fields("line_net_total", "line_vat_total"),
     PAGE_NUMBER_FIELD,
 )
 
@@ -237,7 +247,7 @@ _SO_FIELDS: tuple[FieldDef, ...] = (
     _f("reference", "Reference"),
     _f("currency_code", "Currency"),
     _f("status_label", "Status"),
-    _f("payment_term_code", "Payment term"),
+    _f("payment_term_code", "Payment terms"),
     _f("acknowledged_by", "Acknowledged by"),
     _f("acknowledged_at", "Acknowledged at", "date"),
     *_customer_and_delivery_fields(),
@@ -316,6 +326,7 @@ _PACKAGE_FIELDS: tuple[FieldDef, ...] = (
     _f("tracking_number", "Tracking number", group="shipment", barcode=True),
     _f("package_number", "Package number", group="package"),
     _f("delivery_customer_name", "Deliver to", group="delivery"),
+    _f("delivery_address", "Delivery address", group="delivery"),
     _f("delivery_address_line1", "Delivery address line 1", group="delivery"),
     _f("delivery_address_line2", "Delivery address line 2", group="delivery"),
     _f("delivery_city", "Delivery city", group="delivery"),
@@ -339,7 +350,7 @@ CATALOGUES: dict[str, tuple[FieldDef, ...]] = {
 }
 
 ALLOWED_TABLE_SOURCES: dict[str, tuple[str, ...]] = {
-    "purchase_order": ("lines", "charges"),
+    "purchase_order": ("lines", "charges", "vat_summary"),
     "sales_order_acknowledgement": ("lines", "charges", "vat_summary"),
     "sales_invoice": ("lines", "charges"),
     "putaway_label": (),
@@ -616,6 +627,10 @@ def _col(field: str, width: int, **extra: Any) -> dict[str, Any]:
     return {"field": field, "width_pct": width, **extra}
 
 
+def _space(height_mm: int) -> dict[str, Any]:
+    return {"type": "spacer", "height_mm": height_mm, "width_pct": 100}
+
+
 def _column(blocks: list[dict[str, Any]], width: int = 50) -> dict[str, Any]:
     return {"type": "column", "width_pct": width, "blocks": blocks}
 
@@ -624,94 +639,120 @@ def _normalise(raw: dict[str, Any]) -> dict[str, Any]:
     return TemplateLayout.model_validate(raw).model_dump(mode="json")
 
 
-def _po_layout() -> dict[str, Any]:
+# The order documents are one family: these parts are shared by every default, so
+# a change to the header, tables, totals or footer reaches all of them.
+
+
+def _line_col(field: str, width: int, **extra: Any) -> dict[str, Any]:
+    return _col(field, width, size_pt=9, **extra)
+
+
+def _amount_col(field: str, width: int, **extra: Any) -> dict[str, Any]:
+    return _line_col(field, width, align="right", **extra)
+
+
+def _when_set(field: str, **extra: Any) -> dict[str, Any]:
+    """A field that leaves no empty label behind when it has no value."""
+    return _fld(field, visible_when={"field": field, "op": "is_set"}, **extra)
+
+
+def _address_column(
+    heading: str, name: str, address: str, *extra: dict[str, Any]
+) -> dict[str, Any]:
+    return _column(
+        [
+            _txt(heading, bold=True),
+            _fld(name, show_label=False),
+            _fld(address, show_label=False),
+            *extra,
+        ],
+        32,
+    )
+
+
+def _table(source: str, columns: list[dict[str, Any]], width: int = 100) -> dict[str, Any]:
+    return {"type": "table", "source": source, "width_pct": width, "columns": columns}
+
+
+def _family_layout(
+    *,
+    title: str,
+    date_field: str,
+    pre_grid: list[dict[str, Any]],
+    line_columns: list[dict[str, Any]],
+    net_total: str,
+    footer: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """The shared design: only the title, parties, columns and closing text vary."""
     return _normalise(
         {
             "sections": {
                 "page_header": [
                     {"type": "logo", "width_pct": 25, "align": "left"},
                     _fld("company_name", 75, show_label=False, bold=True, size_pt=14),
+                    _space(6),
                 ],
                 "document_header": [
-                    _txt("Purchase Order", bold=True, size_pt=16, font_family="serif"),
+                    _txt(title, bold=True, size_pt=16),
+                    _space(2),
                     _fld("document_number", 50, show_label=False, bold=True, size_pt=12),
-                    _fld("order_date", 50, format="uk_long"),
+                    _fld(date_field, 50, format="uk_long"),
+                    _space(5),
                 ],
-                "pre_grid": [
-                    _column(
-                        [
-                            _fld("supplier_name", 100, bold=True),
-                            _fld("supplier_address_line1", 100),
-                            _fld("supplier_city", 100),
-                            _fld("supplier_postcode", 100),
-                        ]
-                    ),
-                    _column(
-                        [
-                            _fld("warehouse_name", 100),
-                            _fld("reference", 100),
-                            _fld("payment_term_code", 100),
-                            _fld("status_label", 100),
-                        ]
-                    ),
-                ],
-                "grid": [
-                    {
-                        "type": "table",
-                        "source": "lines",
-                        "width_pct": 100,
-                        "columns": [
-                            _col("product_sku", 12),
-                            _col("product_description", 28),
-                            _col("quantity", 8, align="right"),
-                            _col("uom_code", 7),
-                            _col("unit_cost", 10, align="right"),
-                            _col("net_amount", 10, align="right"),
-                            _col("vat_amount", 8, align="right"),
-                            _col("gross_amount", 10, align="right"),
-                            _col("expected_date", 7, format="uk_long"),
-                        ],
-                    }
-                ],
+                "pre_grid": [*pre_grid, _space(6)],
+                "grid": [_table("lines", line_columns)],
                 "post_grid": [
-                    {
-                        "type": "table",
-                        "source": "charges",
-                        "width_pct": 100,
-                        "columns": [
-                            _col("definition_name", 35),
-                            _col("basis_quantity", 15, align="right"),
-                            _col("rate", 15, align="right"),
-                            _col("effective_amount", 15, align="right"),
-                            _col("vat_rate_pct", 10, align="right"),
-                            _col("vat_amount", 10, align="right"),
+                    _space(5),
+                    _table(
+                        "charges",
+                        [
+                            _line_col("definition_name", 38, label="Carriage and charges"),
+                            _amount_col("basis_quantity", 9, label="Qty"),
+                            _amount_col("rate", 11),
+                            _amount_col("effective_amount", 12, label="Net"),
+                            _amount_col("vat_rate_pct", 8, format="pct_trimmed"),
+                            _amount_col("vat_amount", 10),
+                            _amount_col("gross_amount", 12),
                         ],
-                    },
-                    {"type": "spacer", "height_mm": 4, "width_pct": 100},
+                    ),
+                    _space(4),
                     {
                         "type": "totals",
                         "rows": [
-                            "line_net_total",
+                            net_total,
                             "charge_net_total",
-                            "line_vat_total",
-                            "charge_vat_total",
+                            "total_net",
+                            "total_vat",
                             "grand_total",
                         ],
                         "width_pct": 50,
-                        "bold": True,
                         # Position (row placement) is right; align (content
                         # inside the block) stays at its "right" default.
                         "position": "right",
                     },
+                    _space(4),
+                    {
+                        **_table(
+                            "vat_summary",
+                            [
+                                _line_col("vat_rate_label", 30),
+                                _amount_col("net_amount", 35),
+                                _amount_col("vat_amount", 35),
+                            ],
+                            50,
+                        ),
+                        "position": "right",
+                    },
                 ],
-                "document_footer": [
-                    _txt(
-                        "Please quote the purchase order number on all correspondence.",
-                        italic=True,
-                        size_pt=8,
-                    )
-                ],
+                "document_footer": [_space(8), *footer],
                 "page_footer": [
+                    _fld(
+                        "company_registration_line",
+                        show_label=False,
+                        align="center",
+                        size_pt=7,
+                    ),
+                    _fld("company_office_line", show_label=False, align="center", size_pt=7),
                     _fld("document_number", 50, show_label=False, size_pt=8),
                     _fld("page_number", 50, show_label=False, align="right", size_pt=8),
                 ],
@@ -720,100 +761,102 @@ def _po_layout() -> dict[str, Any]:
     )
 
 
+def _po_layout() -> dict[str, Any]:
+    return _family_layout(
+        title="Purchase Order",
+        date_field="order_date",
+        pre_grid=[
+            _address_column("Supplier", "supplier_name", "supplier_address"),
+            _address_column("Deliver to", "warehouse_name", "warehouse_address"),
+            _address_column(
+                "Send invoices to",
+                "company_name",
+                "company_address",
+                _when_set("accounts_payable_email", show_label=False),
+            ),
+            _space(4),
+            _column(
+                [
+                    _when_set("reference", label="Our reference"),
+                    _when_set("buyer_name"),
+                    _when_set("buyer_email", show_label=False),
+                    _fld("status_label"),
+                ],
+                32,
+            ),
+            _column(
+                [
+                    _when_set("payment_term_code"),
+                    _fld("currency_code"),
+                ],
+                32,
+            ),
+        ],
+        line_columns=[
+            _line_col("product_sku", 12),
+            _line_col("product_description", 23),
+            _amount_col("quantity", 7),
+            _line_col("uom_code", 7),
+            _amount_col("unit_cost", 11),
+            _amount_col("net_amount", 11),
+            _amount_col("vat_rate_pct", 8, format="pct_trimmed"),
+            _amount_col("vat_amount", 10),
+            _amount_col("gross_amount", 12),
+            _amount_col("expected_date", 14, format="uk_long"),
+        ],
+        net_total="line_net_total",
+        footer=[
+            _when_set("authorised_line", show_label=False),
+            _fld("closing_note", show_label=False),
+            _when_set("terms_line", show_label=False),
+            _space(2),
+            _fld("contact_line", show_label=False),
+        ],
+    )
+
+
+def _sales_line_columns() -> list[dict[str, Any]]:
+    return [
+        _line_col("product_sku", 12),
+        _line_col("product_description", 24),
+        _amount_col("quantity", 7),
+        _line_col("uom_code", 7),
+        _amount_col("unit_price", 11),
+        _amount_col("discount_percent", 9, label="Disc %", format="pct_trimmed"),
+        _amount_col("net_amount", 11),
+        _amount_col("vat_rate_pct", 8, format="pct_trimmed"),
+        _amount_col("vat_amount", 10),
+        _amount_col("gross_amount", 12),
+    ]
+
+
 def _so_layout() -> dict[str, Any]:
-    return _normalise(
-        {
-            "sections": {
-                "page_header": [
-                    {"type": "logo", "width_pct": 25, "align": "left"},
-                    _fld("company_name", 75, show_label=False, bold=True, size_pt=14),
+    return _family_layout(
+        title="Sales Order Acknowledgement",
+        date_field="order_date",
+        pre_grid=[
+            _address_column("Bill to", "customer_name", "customer_address"),
+            _address_column("Deliver to", "customer_name", "delivery_address"),
+            _column(
+                [
+                    _fld("reference", label="Your reference"),
+                    _fld("required_date", format="uk_long"),
+                    _fld("payment_term_code"),
+                    _fld("currency_code"),
+                    _fld("status_label"),
+                    _fld("warehouse_name", label="Warehouse"),
                 ],
-                "document_header": [
-                    _txt("Sales Order Acknowledgement", bold=True, size_pt=16, font_family="serif"),
-                    _fld("document_number", 50, show_label=False, bold=True, size_pt=12),
-                    _fld("order_date", 50, format="uk_long"),
-                ],
-                "pre_grid": [
-                    _column(
-                        [
-                            _fld("customer_name", 100, bold=True),
-                            _fld("delivery_address_line1", 100),
-                            _fld("delivery_city", 100),
-                            _fld("delivery_postcode", 100),
-                        ]
-                    ),
-                    _column(
-                        [
-                            _fld("warehouse_name", 100),
-                            _fld("required_date", 100, format="uk_long"),
-                            _fld("payment_term_code", 100),
-                            _fld("status_label", 100),
-                        ]
-                    ),
-                ],
-                "grid": [
-                    {
-                        "type": "table",
-                        "source": "lines",
-                        "width_pct": 100,
-                        "columns": [
-                            _col("product_sku", 12),
-                            _col("product_description", 30),
-                            _col("quantity", 8, align="right"),
-                            _col("uom_code", 7),
-                            _col("unit_price", 11, align="right"),
-                            _col("discount_percent", 9, align="right"),
-                            _col("net_amount", 10, align="right"),
-                            _col("vat_amount", 8, align="right"),
-                            _col("gross_amount", 10, align="right"),
-                        ],
-                    }
-                ],
-                "post_grid": [
-                    {
-                        "type": "table",
-                        "source": "charges",
-                        "width_pct": 100,
-                        "columns": [
-                            _col("definition_name", 35),
-                            _col("basis_quantity", 15, align="right"),
-                            _col("rate", 15, align="right"),
-                            _col("effective_amount", 15, align="right"),
-                            _col("vat_rate_pct", 10, align="right"),
-                            _col("vat_amount", 10, align="right"),
-                        ],
-                    },
-                    {"type": "spacer", "height_mm": 4, "width_pct": 100},
-                    {
-                        "type": "totals",
-                        "rows": [
-                            "net_total",
-                            "charge_net_total",
-                            "vat_total",
-                            "charge_vat_total",
-                            "grand_total",
-                        ],
-                        "width_pct": 50,
-                        "bold": True,
-                        # Position (row placement) is right; align (content
-                        # inside the block) stays at its "right" default.
-                        "position": "right",
-                    },
-                ],
-                "document_footer": [
-                    _txt(
-                        "Thank you for your order. Please quote the sales order number "
-                        "on all correspondence.",
-                        italic=True,
-                        size_pt=8,
-                    )
-                ],
-                "page_footer": [
-                    _fld("document_number", 50, show_label=False, size_pt=8),
-                    _fld("page_number", 50, show_label=False, align="right", size_pt=8),
-                ],
-            }
-        }
+                36,
+            ),
+        ],
+        line_columns=_sales_line_columns(),
+        net_total="net_total",
+        footer=[
+            _fld("next_steps_heading", show_label=False, bold=True),
+            _fld("next_steps", show_label=False),
+            _space(2),
+            _fld("contact_line", show_label=False),
+        ],
     )
 
 
@@ -985,10 +1028,7 @@ def _package_layout() -> dict[str, Any]:
                 "grid": [],
                 "post_grid": [
                     _fld("delivery_customer_name", show_label=False, bold=True, size_pt=12),
-                    _fld("delivery_address_line1", show_label=False),
-                    _fld("delivery_address_line2", show_label=False),
-                    _fld("delivery_city", show_label=False),
-                    _fld("delivery_postcode", show_label=False),
+                    _fld("delivery_address", show_label=False),
                     _fld("dimensions_text", 50),
                     _fld("warehouse_name", 50),
                 ],

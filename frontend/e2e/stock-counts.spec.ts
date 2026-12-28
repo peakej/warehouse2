@@ -1087,10 +1087,10 @@ async function decideWithReauth(
   await dialog.getByRole("button", { name: `[ ${kind} ]` }).click();
   // First attempt is refused until the user re-authenticates.
   await expect(
-    page.getByRole("heading", { name: "RE-AUTHENTICATE" }),
+    page.getByRole("heading", { name: "Re-authenticate" }),
   ).toBeVisible();
   await page.locator("#reauth-password").fill("secret");
-  await page.getByRole("button", { name: "[ CONFIRM ]" }).click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(page.getByText(/RE-AUTHENTICATED/)).toBeVisible();
   // The decision dialog is still open: record the decision again.
   await dialog.getByRole("button", { name: `[ ${kind} ]` }).click();

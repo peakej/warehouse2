@@ -228,9 +228,14 @@ class CompanyProfileUpdateRequest(_StrictModel):
     county: str | None = Field(default=None, max_length=100)
     postcode: str | None = Field(default=None, max_length=20)
     country_code: str | None = Field(default=None, max_length=2)
+    company_registration_number: str | None = Field(default=None, max_length=20)
+    registered_in: str | None = Field(default=None, max_length=50)
+    registered_office: str | None = Field(default=None, max_length=300)
     vat_registration_number: str | None = Field(default=None, max_length=20)
     phone: str | None = Field(default=None, max_length=30)
     email: str | None = Field(default=None, max_length=255)
+    accounts_payable_email: str | None = Field(default=None, max_length=255)
+    purchase_terms_location: str | None = Field(default=None, max_length=300)
     # Changing it needs accounting:bank:reveal: it publishes the full number.
     invoice_bank_account_id: uuid.UUID | None = None
 
@@ -246,14 +251,14 @@ class CompanyProfileUpdateRequest(_StrictModel):
             raise ValueError("country_code must be an ISO alpha-2 code (or empty).")
         return text_value
 
-    @field_validator("email", mode="before")
+    @field_validator("email", "accounts_payable_email", mode="before")
     @classmethod
     def _email_shape(cls, value: object) -> object:
         if value is None:
             return None
         text_value = str(value).strip()
         if text_value and "@" not in text_value:
-            raise ValueError("email must contain '@' (or be empty).")
+            raise ValueError("An email address must contain '@' (or be empty).")
         return text_value
 
 
@@ -275,9 +280,14 @@ class CompanyProfileOut(BaseModel):
     county: str
     postcode: str
     country_code: str
+    company_registration_number: str
+    registered_in: str
+    registered_office: str
     vat_registration_number: str
     phone: str
     email: str
+    accounts_payable_email: str
+    purchase_terms_location: str
     invoice_bank_account_id: uuid.UUID | None
     logo_id: uuid.UUID | None
     has_logo: bool
