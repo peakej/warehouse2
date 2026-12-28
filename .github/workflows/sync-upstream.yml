@@ -39,7 +39,7 @@ jobs:
           fi
 
       - name: Trigger Claude Code Routine
-        if: steps.sync.outputs.updated == 'true' || github.event_name == 'workflow_dispatch'
+        if: steps.sync.outputs.updated == 'true'
         env:
           ROUTINE_URL: ${{ secrets.CLAUDE_ROUTINE_URL }}
           ROUTINE_TOKEN: ${{ secrets.CLAUDE_ROUTINE_TOKEN }}
