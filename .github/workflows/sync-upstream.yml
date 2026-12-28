@@ -46,7 +46,7 @@ jobs:
         run: |
              HTTP_STATUS=$(curl -sS -o /tmp/claude_resp.txt -w "%{http_code}" -X POST "$ROUTINE_URL" \
                -H "Authorization: Bearer $ROUTINE_TOKEN" \
-               -H "anthropic-version: 2023-06-01"
+               -H "anthropic-version: 2023-06-01" \
                -H "anthropic-beta: experimental-cc-routine-2026-04-01" \
                -H "Content-Type: application/json" \
                -d "{\"text\": \"Upstream synced on fork from commit ${{ steps.sync.outputs.before }} to ${{ steps.sync.outputs.after }}.\"}")
