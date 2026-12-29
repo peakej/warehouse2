@@ -5,6 +5,7 @@ from __future__ import annotations
 from app.domains.partners.models import Customer, Supplier
 from app.domains.partners.schemas import CustomerOut, SupplierOut
 from app.domains.reporting.field_catalogue import (
+    PAYMENT_TERM_FIELD,
     FieldKind,
     FieldSpec,
     RecordLink,
@@ -38,12 +39,6 @@ def _contact_and_address(view_permission: str) -> tuple[FieldSpec, ...]:
     )
 
 
-_PAYMENT_TERM = FieldSpec(
-    "payment_term_id",
-    "Payment terms",
-    FieldKind.ID,
-    link=RecordLink("payment_term", "payment_term", view_permission="partners:payment-term:view"),
-)
 _VAT_CODE = FieldSpec(
     "vat_code_id",
     "Default VAT code",
@@ -170,6 +165,7 @@ _SUPPLIER_RELATIONS = (
                     view_permission="catalog:product:view",
                 ),
             ),
+            FieldSpec("supplier_part_number", "Supplier part number"),
             FieldSpec("unit_cost", "Unit cost", FieldKind.MONEY),
             FieldSpec("lead_time_days", "Lead time (days)", FieldKind.INTEGER),
             FieldSpec("is_default", "Default supplier", FieldKind.BOOLEAN),
@@ -238,7 +234,7 @@ CUSTOMER_RECORD = RecordTypeSpec(
                 "customer_group", "customer_group", view_permission="partners:customer-group:view"
             ),
         ),
-        _PAYMENT_TERM,
+        PAYMENT_TERM_FIELD,
         _FULFILMENT_METHOD,
         FieldSpec("credit_limit", "Credit limit", FieldKind.MONEY),
         FieldSpec("credit_hold", "On credit hold", FieldKind.BOOLEAN),
@@ -266,8 +262,11 @@ SUPPLIER_RECORD = RecordTypeSpec(
         FieldSpec("id", "Supplier ID", FieldKind.ID, view_column="supplier_id"),
         FieldSpec("code", "Supplier code", view_column="supplier_code"),
         FieldSpec("name", "Supplier name", view_column="supplier_name"),
-        _PAYMENT_TERM,
+        PAYMENT_TERM_FIELD,
         FieldSpec("lead_time_days", "Lead time (days)", FieldKind.INTEGER),
+        FieldSpec("incoterm_code", "Delivery term"),
+        FieldSpec("incoterm_version", "Delivery term version"),
+        FieldSpec("incoterm_location", "Delivery term place"),
         FieldSpec("currency", "Currency"),
         FieldSpec("vat_registration_number", "VAT registration number"),
         FieldSpec("tax_status", "Tax status"),

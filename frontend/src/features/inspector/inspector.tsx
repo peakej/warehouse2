@@ -4,19 +4,20 @@ import { ChevronRight, DatabaseZap } from "lucide-react";
 
 import { Dialog } from "@/components/ui/dialog";
 
-import type { RecordRef } from "./api";
 import { InspectorPanel } from "./inspector-panel";
 import type { QueryDraft } from "./query-popup";
+import { RECORD_TYPES, type RecordRef, type RecordType } from "./record-types";
 
 // The SQL editor is large, so it loads when the popup first opens.
 const QueryPopup = lazy(() => import("./query-popup"));
 
 /** The record on the page, read from the address so record screens need no changes. */
 function useCurrentRecord(): RecordRef | null {
-  const { customerId, supplierId, productId } = useParams({ strict: false });
-  if (customerId) return { type: "customer", id: customerId };
-  if (supplierId) return { type: "supplier", id: supplierId };
-  if (productId) return { type: "product", id: productId };
+  const params = useParams({ strict: false });
+  for (const type of Object.keys(RECORD_TYPES) as RecordType[]) {
+    const id = params[RECORD_TYPES[type].param];
+    if (id) return { type, id };
+  }
   return null;
 }
 

@@ -2335,6 +2335,12 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   table-layout: fixed;
 }
 
+/* Issue 111: columns fit their content, for a table that mostly shows text.
+   Fixed layout gives columns without a width an equal share, so long text
+   runs into the next one. */
+.doc-table.doc-table-auto {
+  table-layout: auto;
+}
 
 .doc-table .desc {
   white-space: normal;
@@ -2368,9 +2374,13 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   width: calc(150px * var(--col-scale));
 }
 
-.doc-table.po-lines-table .col-qty,
-.doc-table.po-lines-table .col-unit {
+.doc-table.po-lines-table .col-qty {
   width: calc(88px * var(--col-scale));
+}
+
+/* Holds the price source under the cost, such as "Last purchase PO-000123". */
+.doc-table.po-lines-table .col-unit {
+  width: calc(124px * var(--col-scale));
 }
 
 .doc-table.po-lines-table .col-disc {
@@ -2487,7 +2497,10 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   width: calc(170px * var(--col-scale));
 }
 
-/* The price source can name a price list, so it wraps under the price. */
+/* The price source can name a price list or an order, so it wraps under the
+   price. */
+.po-lines-table .col-unit .cell-sub,
+.planned-lines-table .col-unit .cell-sub,
 .so-lines-table .col-unit .cell-sub {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -2587,6 +2600,12 @@ html[data-document-rail="hidden"] .document-layout > .rail {
 .doc-table.journal-lines-table .col-debit,
 .doc-table.journal-lines-table .col-credit {
   width: calc(100px * var(--col-scale));
+}
+
+/* Issue 111: the edit table's own .col-remove width won over the one below,
+   so Copy and Remove ran past the column. */
+.doc-table.doc-edit-table.journal-lines-table .col-remove {
+  width: calc(120px * var(--col-scale));
 }
 
 /* Issue 63: the LINE column carries Copy and Remove actions, so it needs
@@ -2765,6 +2784,45 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   min-height: var(--control-sm);
 }
 
+/* Hints and errors wrap under their control, not across the next column. */
+.doc-edit-table .field-hint,
+.doc-edit-table .field-error {
+  white-space: normal;
+}
+
+/* Issue 111: entry tables whose columns depend on the document. Columns fit
+   their content; controls carry a minimum width, because in an automatic
+   layout a full-width control would otherwise shrink to nothing. */
+.doc-table.entry-lines-table {
+  table-layout: auto;
+}
+
+.entry-lines-table .input,
+.entry-lines-table .select {
+  min-width: calc(116px * var(--col-scale));
+}
+
+.entry-lines-table .num .input {
+  min-width: calc(84px * var(--col-scale));
+}
+
+.entry-lines-table .input[type="date"] {
+  min-width: calc(124px * var(--col-scale));
+}
+
+.entry-lines-table td:first-child .lookup-control .input {
+  min-width: calc(240px * var(--col-scale));
+}
+
+/* The planned line shows the SKU alone. */
+.entry-lines-table.planned-lines-table td:first-child .lookup-control .input {
+  min-width: calc(160px * var(--col-scale));
+}
+
+.entry-lines-table .desc {
+  min-width: calc(140px * var(--col-scale));
+}
+
 .doc-edit-table .input:hover,
 .doc-edit-table .select:hover {
   border-color: var(--ink-dim);
@@ -2840,7 +2898,7 @@ html[data-document-rail="hidden"] .document-layout > .rail {
 }
 
 .doc-table.receipt-allocation-table {
-  min-width: calc(840px * var(--col-scale));
+  min-width: calc(860px * var(--col-scale));
 }
 
 .receipt-allocation-table thead th {
@@ -2850,7 +2908,7 @@ html[data-document-rail="hidden"] .document-layout > .rail {
 
 .receipt-allocation-table th:nth-child(1),
 .receipt-allocation-table td:nth-child(1) {
-  width: calc(118px * var(--col-scale));
+  width: calc(138px * var(--col-scale));
 }
 
 .receipt-allocation-table th:nth-child(2),
@@ -4452,6 +4510,145 @@ dialog.picker.price-list-add-dialog {
   .price-list-break-field {
     max-width: none;
   }
+}
+
+.price-list-edit-main {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.price-list-range-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.price-list-range-toggle:hover {
+  color: var(--primary-text);
+}
+
+.price-list-range-toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.price-list-range-toggle svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  stroke-width: 1.75;
+}
+
+.price-list-range-body {
+  display: grid;
+  min-width: 0;
+}
+
+.price-list-range-meta .form-actions-inline {
+  flex: none;
+}
+
+.price-list-range-body > .error-state {
+  margin: var(--space-3) var(--space-4) 0;
+}
+
+.price-list-new-range {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--screen-soft);
+}
+
+.price-list-new-range h3 {
+  margin: 0;
+  color: var(--ink-bright);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.price-list-new-range .price-list-range-dates {
+  max-width: calc(640px * var(--col-scale));
+}
+
+.price-list-range-grid {
+  display: grid;
+  min-width: 0;
+}
+
+.price-list-grid-filter {
+  background: var(--screen-soft);
+}
+
+.price-list-grid-table {
+  min-width: calc(760px * var(--col-scale));
+}
+
+.price-list-grid-table td:nth-child(2) {
+  white-space: normal;
+  min-width: calc(200px * var(--col-scale));
+}
+
+.price-grid-base-cell {
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+  min-width: 0;
+}
+
+.price-grid-base-cell .field-error {
+  margin-top: 0;
+  white-space: normal;
+}
+
+.price-grid-input {
+  width: calc(122px * var(--col-scale));
+  height: var(--control-sm);
+  padding: var(--space-1) var(--space-3);
+  text-align: right;
+}
+
+.price-grid-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.price-list-grid-foot {
+  border-top: 1px solid var(--line);
+}
+
+.price-list-breaks-table {
+  width: 100%;
+}
+
+.price-list-breaks-table .input {
+  width: 100%;
+  min-width: calc(84px * var(--col-scale));
+}
+
+.price-list-breaks-table td {
+  white-space: normal;
+  vertical-align: top;
+}
+
+.price-list-breaks-table .field-error {
+  margin-top: 4px;
+}
+
+.price-list-breaks-actions {
+  justify-content: flex-start;
+}
+
+.price-list-add-error {
+  padding: var(--space-3) var(--space-4) 0;
 }
 
 .form-actions {

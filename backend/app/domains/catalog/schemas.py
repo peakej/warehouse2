@@ -265,10 +265,15 @@ class ItemSupplierOut(BaseModel):
     id: uuid.UUID
     product_id: uuid.UUID
     supplier_id: uuid.UUID
+    supplier_part_number: str | None
     lead_time_days: int | None
     unit_cost: Decimal | None
+    currency_code: str
     moq: Decimal | None
     order_multiple: Decimal | None
+    incoterm_code: str | None
+    incoterm_version: str | None
+    incoterm_location: str | None
     is_default: bool
     is_active: bool
     version: int
@@ -278,24 +283,56 @@ class ItemSupplierOut(BaseModel):
     updated_at: datetime
 
 
+class SupplierItemOut(ItemSupplierOut):
+    """A supplier item with the names a list needs (SIT-01)."""
+
+    product_sku: str
+    product_description: str
+    supplier_code: str
+    supplier_name: str
+    # Other products of this supplier with the same part number: allowed, but a
+    # warning, because one bought part can be stocked in two ways.
+    repeated_part_number_skus: list[str]
+
+
 class ItemSupplierCreateRequest(BaseModel):
     """Link a supplier to a product."""
 
     supplier_id: uuid.UUID
+    supplier_part_number: str | None = Field(default=None, max_length=50)
     lead_time_days: int | None = Field(default=None, ge=0)
+    # Needs catalog:supplier-price:edit (SIT-07).
     unit_cost: Decimal | None = Field(default=None, ge=0, decimal_places=4)
     moq: Decimal | None = Field(default=None, ge=0, decimal_places=4)
     order_multiple: Decimal | None = Field(default=None, gt=0, decimal_places=4)
+    # Blank uses the supplier's own terms.
+    # The three change together: sending any one of them replaces all three.
+    incoterm_code: str | None = Field(default=None, max_length=3)
+    incoterm_version: str | None = Field(default=None, max_length=4)
+    incoterm_location: str | None = Field(default=None, max_length=100)
     is_default: bool = False
     is_active: bool = True
 
 
-class ItemSupplierUpdateRequest(BaseModel):
-    """Change an editable item-supplier field; omitted fields are unchanged."""
+class SupplierItemCreateRequest(ItemSupplierCreateRequest):
+    """Create a supplier item for any product."""
 
+    product_id: uuid.UUID
+
+
+class ItemSupplierUpdateRequest(BaseModel):
+    """Change a supplier item: a null clears a field, a field left out is unchanged."""
+
+    supplier_part_number: str | None = Field(default=None, max_length=50)
     lead_time_days: int | None = Field(default=None, ge=0)
+    # Changing or clearing it needs catalog:supplier-price:edit (SIT-07).
     unit_cost: Decimal | None = Field(default=None, ge=0, decimal_places=4)
     moq: Decimal | None = Field(default=None, ge=0, decimal_places=4)
     order_multiple: Decimal | None = Field(default=None, gt=0, decimal_places=4)
+    # Blank uses the supplier's own terms.
+    # The three change together: sending any one of them replaces all three.
+    incoterm_code: str | None = Field(default=None, max_length=3)
+    incoterm_version: str | None = Field(default=None, max_length=4)
+    incoterm_location: str | None = Field(default=None, max_length=100)
     is_default: bool | None = None
     is_active: bool | None = None

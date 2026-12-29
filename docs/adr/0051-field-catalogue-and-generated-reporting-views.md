@@ -59,3 +59,9 @@ may see them. Keeping that list twice would let the two drift apart.
   result.
 - **Put sensitivity on the model columns.** Fewer files, but labels, links and
   permissions would crowd the models, and every domain would change at once.
+
+## Amendments
+
+- **2026-12-28 — documents have no generated view.** ADR-0052 limits generated
+  views to customers, suppliers and products. For a document, an Open field is in
+  a view only if a hand-written view holds it.

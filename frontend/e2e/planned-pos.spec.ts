@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import type { AuthUser } from "../src/features/auth/auth-adapter";
+import { overlappingCells } from "./column-overlap";
 
 const USER_ID = "00000000-0000-0000-0000-000000000001";
 const PRODUCT_ID = "00000000-0000-0000-0000-000000000301";
@@ -305,9 +306,17 @@ function plannedLine(
     quantity,
     required_date: requiredDate,
     estimated_unit_cost: estimated,
+    price_source: estimated ? "TYPED" : null,
     notes: null,
     source_suggestion_id: sourceSuggestionId,
   };
+}
+
+/** A typed price, or the agreed one the server finds when none is sent. */
+function estimateOf(line: MockRecord) {
+  return line.estimated_unit_cost
+    ? { estimated_unit_cost: line.estimated_unit_cost, price_source: "TYPED" }
+    : { estimated_unit_cost: "4.1000", price_source: "SUPPLIER_ITEM" };
 }
 
 interface PlannedSeed {
@@ -722,7 +731,7 @@ async function setup(page: Page, permissions: string[] = FULL_PERMISSIONS) {
         product_id: line.product_id,
         quantity: line.quantity,
         required_date: line.required_date ?? null,
-        estimated_unit_cost: line.estimated_unit_cost ?? null,
+        ...estimateOf(line),
         notes: line.notes ?? null,
         source_suggestion_id: line.source_suggestion_id ?? null,
       }));
@@ -779,7 +788,7 @@ async function setup(page: Page, permissions: string[] = FULL_PERMISSIONS) {
             product_id: line.product_id,
             quantity: line.quantity,
             required_date: line.required_date ?? null,
-            estimated_unit_cost: line.estimated_unit_cost ?? null,
+            ...estimateOf(line),
             notes: line.notes ?? null,
             source_suggestion_id: line.source_suggestion_id ?? null,
           }));
@@ -1063,6 +1072,18 @@ test("DRAFT edit saves with a PATCH carrying the loaded ETag", async ({ page }) 
   });
 });
 
+test("planned line columns never overlap on a draft (issue 111)", async ({ page }) => {
+  await setup(page);
+  await page.goto(`/planning/planned-pos/${PPO_DRAFT_ID}`);
+  await expect(page.locator("#planned-po-line-0-product")).toHaveValue(/FG-001-01/);
+  for (const density of ["comfy", "compact"]) {
+    await page
+      .locator("html")
+      .evaluate((root, value) => root.setAttribute("data-density", value), density);
+    expect(await overlappingCells(page.locator(".doc-table"))).toEqual([]);
+  }
+});
+
 test("submit blocks a short reason client-side, then shows the PENDING state", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/planning/planned-pos/${PPO_DRAFT_ID}`);
@@ -1187,5 +1208,27 @@ test("planned-pos route denies a session without the planned PO view scope", asy
   await page.goto("/planning/planned-pos");
 
   await expect(page).toHaveURL(/\/denied/);
-  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
+});
+
+test("a blank estimate is found on save and shows where it came from (SIT-04)", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto(`/planning/planned-pos/${PPO_DRAFT_ID}`);
+  const cost = page.locator("#planned-po-line-0-estimated-cost");
+  await cost.fill("");
+  await expect(page.getByText("Looked up on save")).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+
+  await expect(cost).toHaveValue("4.1000");
+  const source = page.getByTestId("planned-po-line-0-price-source");
+  await expect(source).toHaveText("Supplier item");
+  const lines = state.patchBodies[0]?.lines as MockRecord[];
+  expect(lines[0]).toMatchObject({ estimated_unit_cost: null });
+  expect(lines[0]).toHaveProperty("id");
+
+  // Typing a price replaces it.
+  await cost.fill("3.95");
+  await expect(source).toHaveText("Typed");
 });

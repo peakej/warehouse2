@@ -3,6 +3,7 @@ import { useId, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import type { PermissionRecord } from "@/lib/api/identity";
+import { codeLabel } from "@/lib/wording";
 
 export interface PermissionPickerProps {
   permissions: PermissionRecord[];
@@ -127,7 +128,7 @@ export function PermissionPicker({
       <div className="permission-picker-toolbar">
         <div className="permission-picker-section">
           <label className="mini-label" htmlFor={sectionId}>
-            SECTION
+            Section
           </label>
           <Select
             id={sectionId}
@@ -140,23 +141,23 @@ export function PermissionPicker({
               }
             }}
           >
-            <option value="ALL">ALL SECTIONS ({permissions.length})</option>
+            <option value="ALL">All sections · {permissions.length}</option>
             {domains.map((entry) => (
               <option key={entry.domain} value={entry.domain}>
-                {entry.domain.toUpperCase()} ({entry.count})
+                {codeLabel(entry.domain)} · {entry.count}
               </option>
             ))}
           </Select>
         </div>
         <div className="permission-picker-search">
           <label className="mini-label" htmlFor={searchId}>
-            FILTER PERMISSIONS
+            Filter permissions
           </label>
           <Input
             id={searchId}
             type="search"
             aria-label="Filter permissions"
-            placeholder="SEARCH CODE, NAME, DESCRIPTION OR DOMAIN"
+            placeholder="Search code, name, description or domain"
             value={search}
             autoComplete="off"
             spellCheck={false}
@@ -171,25 +172,25 @@ export function PermissionPicker({
         </div>
         <div className="permission-picker-meta">
           <span data-testid="permission-picker-visible-count">
-            SHOWING {visibleCount} OF {permissions.length}
+            Showing {visibleCount} of {permissions.length}
           </span>
           <span
             className="permission-picker-selected"
             data-testid="permission-picker-selected-count"
             aria-live="polite"
           >
-            {selectedCodes.length} SELECTED
+            {selectedCodes.length} selected
           </span>
         </div>
       </div>
 
       {permissions.length === 0 ? (
         <div className="empty-state" data-testid="permission-picker-empty">
-          NO PERMISSIONS AVAILABLE.
+          No permissions available.
         </div>
       ) : groups.length === 0 ? (
         <div className="empty-state" data-testid="permission-picker-empty">
-          NO PERMISSIONS MATCH THIS FILTER.
+          No permissions match this filter.
         </div>
       ) : (
         <div className="permission-domain-list">
@@ -208,12 +209,12 @@ export function PermissionPicker({
               >
                 <div className="permission-domain-head">
                   <div className="permission-domain-title">
-                    <h3 id={headingId}>{group.domain}</h3>
+                    <h3 id={headingId}>{codeLabel(group.domain)}</h3>
                     <span
                       className="permission-domain-count"
                       data-testid={`permission-domain-count-${group.domain}`}
                     >
-                      {selectedInGroup} / {group.permissions.length} SELECTED
+                      {selectedInGroup} / {group.permissions.length} selected
                     </span>
                   </div>
                   <button
@@ -222,8 +223,8 @@ export function PermissionPicker({
                     data-testid={`permission-domain-toggle-${group.domain}`}
                     aria-label={
                       allSelected
-                        ? `Clear ${group.domain} permissions`
-                        : `Select all ${group.domain} permissions`
+                        ? `Clear ${codeLabel(group.domain)} permissions`
+                        : `Select all ${codeLabel(group.domain)} permissions`
                     }
                     disabled={disabled}
                     onClick={() =>
@@ -233,7 +234,7 @@ export function PermissionPicker({
                       )
                     }
                   >
-                    {allSelected ? "[ CLEAR ]" : "[ SELECT ALL ]"}
+                    {allSelected ? "Clear" : "Select all"}
                   </button>
                 </div>
                 <div className="permission-check-grid">

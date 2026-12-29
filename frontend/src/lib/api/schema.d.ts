@@ -1491,6 +1491,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/supplier-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List and search supplier items */
+        get: operations["list_supplier_items_api_v1_supplier_items_get"];
+        put?: never;
+        /** Create a supplier item */
+        post: operations["create_supplier_item_api_v1_supplier_items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one supplier item */
+        get: operations["get_supplier_item_api_v1_supplier_items__item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a supplier item */
+        patch: operations["update_supplier_item_api_v1_supplier_items__item_id__patch"];
+        trace?: never;
+    };
     "/api/v1/warehouses": {
         parameters: {
             query?: never;
@@ -2122,6 +2158,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/incoterms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List delivery terms
+         * @description A short fixed list of published rules, so it is not paged.
+         */
+        get: operations["list_incoterms_api_v1_incoterms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incoterms/{code}/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Offer or stop offering a delivery term */
+        patch: operations["update_incoterm_api_v1_incoterms__code___version__patch"];
+        trace?: never;
+    };
     "/api/v1/payment-terms": {
         parameters: {
             query?: never;
@@ -2222,6 +2295,78 @@ export interface paths {
         put?: never;
         /** Deactivate a payment method */
         post: operations["deactivate_payment_method_api_v1_payment_methods__method_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fulfilment-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List fulfilment methods */
+        get: operations["list_fulfilment_methods_api_v1_fulfilment_methods_get"];
+        put?: never;
+        /** Create a fulfilment method */
+        post: operations["create_fulfilment_method_api_v1_fulfilment_methods_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fulfilment-methods/company-default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the company default fulfilment method */
+        get: operations["get_company_default_fulfilment_method_api_v1_fulfilment_methods_company_default_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set the company default fulfilment method */
+        patch: operations["update_company_default_fulfilment_method_api_v1_fulfilment_methods_company_default_patch"];
+        trace?: never;
+    };
+    "/api/v1/fulfilment-methods/{method_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one fulfilment method */
+        get: operations["get_fulfilment_method_api_v1_fulfilment_methods__method_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete an unused fulfilment method */
+        delete: operations["delete_fulfilment_method_api_v1_fulfilment_methods__method_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update a fulfilment method */
+        patch: operations["update_fulfilment_method_api_v1_fulfilment_methods__method_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/fulfilment-methods/{method_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a fulfilment method */
+        post: operations["deactivate_fulfilment_method_api_v1_fulfilment_methods__method_id__deactivate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3781,6 +3926,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-pricing/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview the prices a purchase order would use
+         * @description Return one row per product, in the order asked for. Read-only.
+         */
+        post: operations["preview_purchase_prices_api_v1_purchase_pricing_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goods-receipts": {
         parameters: {
             query?: never;
@@ -4537,6 +4702,94 @@ export interface paths {
         head?: never;
         /** Update a price list */
         patch: operations["update_price_list_api_v1_price_lists__price_list_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/price-lists/{price_list_id}/ranges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an effective range to a price list */
+        post: operations["add_price_list_range_api_v1_price_lists__price_list_id__ranges_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/price-lists/{price_list_id}/ranges/{range_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an effective range from a price list */
+        delete: operations["delete_price_list_range_api_v1_price_lists__price_list_id__ranges__range_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update one effective range's dates */
+        patch: operations["update_price_list_range_api_v1_price_lists__price_list_id__ranges__range_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/price-lists/{price_list_id}/ranges/{range_id}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List products in one price-list range (server paged and searched) */
+        get: operations["list_price_list_range_products_api_v1_price_lists__price_list_id__ranges__range_id__products_get"];
+        put?: never;
+        /** Bulk-add products to one price-list range */
+        post: operations["add_price_list_range_products_api_v1_price_lists__price_list_id__ranges__range_id__products_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/price-lists/{price_list_id}/ranges/{range_id}/products/{product_row_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a product row from a price-list range */
+        delete: operations["delete_price_list_range_product_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit one product row's base price in place */
+        patch: operations["update_price_list_range_product_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/price-lists/{price_list_id}/ranges/{range_id}/products/{product_row_id}/breaks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a product row's quantity breaks as one unit */
+        put: operations["update_price_list_range_product_breaks_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__breaks_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/price-lists/{price_list_id}/deactivate": {
@@ -5742,7 +5995,7 @@ export interface paths {
         };
         /**
          * List one kind of related record
-         * @description Return one page of a record's related records, newest first.
+         * @description Return one page of a record's related records: lines in order, others newest first.
          */
         get: operations["list_related_records_api_v1_inspector__record_type___record_id__related__relation__get"];
         put?: never;
@@ -8130,6 +8383,17 @@ export interface components {
             /** Blocks */
             blocks?: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"])[];
         };
+        /**
+         * CompanyDefaultFulfilmentMethodUpdateRequest
+         * @description Pick the company's default fulfilment method for customers with none.
+         */
+        CompanyDefaultFulfilmentMethodUpdateRequest: {
+            /**
+             * Fulfilment Method Id
+             * Format: uuid
+             */
+            fulfilment_method_id: string;
+        };
         /** CompanyProfileOut */
         CompanyProfileOut: {
             /** Id */
@@ -8398,6 +8662,8 @@ export interface components {
              * @default false
              */
             credit_warn_only: boolean;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Email */
             email?: string | null;
             /** Phone */
@@ -8663,6 +8929,8 @@ export interface components {
              * @default false
              */
             credit_warn_only: boolean;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Email */
             email: string | null;
             /** Phone */
@@ -8731,6 +8999,8 @@ export interface components {
             tax_status?: string | null;
             /** Customer Group Id */
             customer_group_id?: string | null;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Credit Hold */
             credit_hold?: boolean | null;
             /** Credit Warn Only */
@@ -9928,7 +10198,7 @@ export interface components {
          * @description What a field holds, which decides how its value is formatted.
          * @enum {string}
          */
-        FieldKind: "id" | "text" | "integer" | "money" | "quantity" | "measurement" | "boolean" | "date" | "timestamp" | "status";
+        FieldKind: "id" | "text" | "integer" | "money" | "quantity" | "measurement" | "rate" | "boolean" | "date" | "timestamp" | "status";
         /**
          * FiscalYearCloseRequest
          * @description Run the user-initiated year-end close.
@@ -10180,6 +10450,115 @@ export interface components {
              * @enum {string}
              */
             source: "MANUAL" | "STATISTICAL" | "PROMOTIONAL";
+        };
+        /**
+         * FulfilmentMethodCreateRequest
+         * @description Create a fulfilment method; omitted settings default to Standard's.
+         */
+        FulfilmentMethodCreateRequest: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Allocation Mode
+             * @default AUTOMATIC
+             * @enum {string}
+             */
+            allocation_mode: "AUTOMATIC" | "MANUAL";
+            /**
+             * Ship Complete
+             * @default false
+             */
+            ship_complete: boolean;
+            /**
+             * Non Stock Invoicing
+             * @default WITH_GOODS
+             * @enum {string}
+             */
+            non_stock_invoicing: "STRAIGHT_TO_INVOICE" | "WITH_GOODS";
+            /**
+             * Invoice Timing
+             * @default ON_DESPATCH
+             * @enum {string}
+             */
+            invoice_timing: "ON_DESPATCH" | "ON_ACKNOWLEDGEMENT";
+            /** Despatch Method Id */
+            despatch_method_id?: string | null;
+            /** Default Warehouse Id */
+            default_warehouse_id?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * FulfilmentMethodOut
+         * @description A fulfilment method as returned by the API.
+         */
+        FulfilmentMethodOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Allocation Mode */
+            allocation_mode: string;
+            /** Ship Complete */
+            ship_complete: boolean;
+            /** Non Stock Invoicing */
+            non_stock_invoicing: string;
+            /** Invoice Timing */
+            invoice_timing: string;
+            /** Despatch Method Id */
+            despatch_method_id: string | null;
+            /** Default Warehouse Id */
+            default_warehouse_id: string | null;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * FulfilmentMethodUpdateRequest
+         * @description Change an editable fulfilment-method setting; omitted fields are unchanged.
+         */
+        FulfilmentMethodUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Allocation Mode */
+            allocation_mode?: ("AUTOMATIC" | "MANUAL") | null;
+            /** Ship Complete */
+            ship_complete?: boolean | null;
+            /** Non Stock Invoicing */
+            non_stock_invoicing?: ("STRAIGHT_TO_INVOICE" | "WITH_GOODS") | null;
+            /** Invoice Timing */
+            invoice_timing?: ("ON_DESPATCH" | "ON_ACKNOWLEDGEMENT") | null;
+            /** Despatch Method Id */
+            despatch_method_id?: string | null;
+            /** Default Warehouse Id */
+            default_warehouse_id?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
         /**
          * GeneratePdfRequest
@@ -10668,6 +11047,46 @@ export interface components {
             /** Value */
             value?: string | null;
         };
+        /**
+         * IncotermOut
+         * @description One delivery rule from the Incoterms list (SIT-06).
+         */
+        IncotermOut: {
+            /** Code */
+            code: string;
+            /**
+             * Version
+             * @description The edition, such as 2020
+             */
+            version: string;
+            /** Name */
+            name: string;
+            /**
+             * Transport Mode
+             * @description SEA includes inland waterway
+             * @enum {string}
+             */
+            transport_mode: "ANY" | "SEA";
+            /** Seller Unloads */
+            seller_unloads: boolean;
+            /** Requires Named Place */
+            requires_named_place: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Row Version
+             * @description Sent back as If-Match
+             */
+            row_version: number;
+        };
+        /**
+         * IncotermUpdateRequest
+         * @description Only the active flag can change: the rules are the ICC's.
+         */
+        IncotermUpdateRequest: {
+            /** Is Active */
+            is_active: boolean;
+        };
         /** InspectorColumnOut */
         InspectorColumnOut: {
             /** Key */
@@ -10797,6 +11216,8 @@ export interface components {
              * Format: uuid
              */
             supplier_id: string;
+            /** Supplier Part Number */
+            supplier_part_number?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
             /** Unit Cost */
@@ -10805,6 +11226,12 @@ export interface components {
             moq?: number | string | null;
             /** Order Multiple */
             order_multiple?: number | string | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /**
              * Is Default
              * @default false
@@ -10836,14 +11263,24 @@ export interface components {
              * Format: uuid
              */
             supplier_id: string;
+            /** Supplier Part Number */
+            supplier_part_number: string | null;
             /** Lead Time Days */
             lead_time_days: number | null;
             /** Unit Cost */
             unit_cost: string | null;
+            /** Currency Code */
+            currency_code: string;
             /** Moq */
             moq: string | null;
             /** Order Multiple */
             order_multiple: string | null;
+            /** Incoterm Code */
+            incoterm_code: string | null;
+            /** Incoterm Version */
+            incoterm_version: string | null;
+            /** Incoterm Location */
+            incoterm_location: string | null;
             /** Is Default */
             is_default: boolean;
             /** Is Active */
@@ -10867,9 +11304,11 @@ export interface components {
         };
         /**
          * ItemSupplierUpdateRequest
-         * @description Change an editable item-supplier field; omitted fields are unchanged.
+         * @description Change a supplier item: a null clears a field, a field left out is unchanged.
          */
         ItemSupplierUpdateRequest: {
+            /** Supplier Part Number */
+            supplier_part_number?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
             /** Unit Cost */
@@ -10878,6 +11317,12 @@ export interface components {
             moq?: number | string | null;
             /** Order Multiple */
             order_multiple?: number | string | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /** Is Default */
             is_default?: boolean | null;
             /** Is Active */
@@ -11882,6 +12327,12 @@ export interface components {
             data: components["schemas"]["ForecastOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[FulfilmentMethodOut] */
+        Page_FulfilmentMethodOut_: {
+            /** Data */
+            data: components["schemas"]["FulfilmentMethodOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[ImportBatchResponse] */
         Page_ImportBatchResponse_: {
             /** Data */
@@ -11952,6 +12403,12 @@ export interface components {
         Page_PriceListOut_: {
             /** Data */
             data: components["schemas"]["PriceListOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[PriceListProductOut] */
+        Page_PriceListProductOut_: {
+            /** Data */
+            data: components["schemas"]["PriceListProductOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[ProductBarcodeOut] */
@@ -12060,6 +12517,12 @@ export interface components {
         Page_StockLogOut_: {
             /** Data */
             data: components["schemas"]["StockLogOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[SupplierItemOut] */
+        Page_SupplierItemOut_: {
+            /** Data */
+            data: components["schemas"]["SupplierItemOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[SupplierOut] */
@@ -13173,6 +13636,8 @@ export interface components {
             required_date: string | null;
             /** Estimated Unit Cost */
             estimated_unit_cost: string | null;
+            /** Price Source */
+            price_source: ("TYPED" | "SUPPLIER_ITEM" | "LAST_PURCHASE") | null;
             /** Notes */
             notes: string | null;
             /** Source Suggestion Id */
@@ -13184,6 +13649,11 @@ export interface components {
          */
         PlannedPurchaseOrderLineRequest: {
             /**
+             * Id
+             * @description The saved line this one replaces, so that it keeps its price
+             */
+            id?: string | null;
+            /**
              * Product Id
              * Format: uuid
              */
@@ -13192,7 +13662,10 @@ export interface components {
             quantity: number | string;
             /** Required Date */
             required_date?: string | null;
-            /** Estimated Unit Cost */
+            /**
+             * Estimated Unit Cost
+             * @description Send a price only when the planner typed it. Leave it out to find the price, or to keep the price the line has. Null finds the price again.
+             */
             estimated_unit_cost?: number | string | null;
             /** Notes */
             notes?: string | null;
@@ -13469,6 +13942,16 @@ export interface components {
             breaks: components["schemas"]["PriceListBreakOut"][];
         };
         /**
+         * PriceListRangeCreateRequest
+         * @description Add one effective date range to an existing price list.
+         */
+        PriceListRangeCreateRequest: {
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+        };
+        /**
          * PriceListRangeInput
          * @description One effective date range supplied on create or range replacement.
          */
@@ -13483,6 +13966,10 @@ export interface components {
         /**
          * PriceListRangeOut
          * @description One effective date range of a price list with its products.
+         *
+         *     ``product_count`` and ``break_count`` always cover the whole range, even
+         *     when ``products`` is omitted by a summary read (``include_products=false``)
+         *     or the range-products grid is filtered to one page.
          */
         PriceListRangeOut: {
             /**
@@ -13496,6 +13983,60 @@ export interface components {
             valid_to: string | null;
             /** Products */
             products: components["schemas"]["PriceListProductOut"][];
+            /**
+             * Product Count
+             * @default 0
+             */
+            product_count: number;
+            /**
+             * Break Count
+             * @default 0
+             */
+            break_count: number;
+        };
+        /**
+         * PriceListRangeProductBreaksUpdateRequest
+         * @description Replace every quantity break for one product row as one unit.
+         */
+        PriceListRangeProductBreaksUpdateRequest: {
+            /** Breaks */
+            breaks?: components["schemas"]["PriceListBreakInput"][];
+        };
+        /**
+         * PriceListRangeProductUpdateRequest
+         * @description Inline edit of one product row in a range (base price only).
+         */
+        PriceListRangeProductUpdateRequest: {
+            /** Unit Price */
+            unit_price: number | string;
+        };
+        /**
+         * PriceListRangeProductsAddOut
+         * @description Products added to a range and requested products already present.
+         */
+        PriceListRangeProductsAddOut: {
+            /** Added */
+            added: components["schemas"]["PriceListProductOut"][];
+            /** Skipped Product Ids */
+            skipped_product_ids: string[];
+        };
+        /**
+         * PriceListRangeProductsAddRequest
+         * @description Bulk-add product rows to one range.
+         */
+        PriceListRangeProductsAddRequest: {
+            /** Products */
+            products: components["schemas"]["PriceListProductInput"][];
+        };
+        /**
+         * PriceListRangeUpdateRequest
+         * @description Change one range's effective dates; omitted fields are unchanged.
+         */
+        PriceListRangeUpdateRequest: {
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
         };
         /**
          * PriceListUpdateRequest
@@ -15007,6 +15548,8 @@ export interface components {
             quantity: string;
             /** Unit Cost */
             unit_cost: string;
+            /** Price Source */
+            price_source: ("TYPED" | "SUPPLIER_ITEM" | "LAST_PURCHASE") | null;
             /** Discount Percent */
             discount_percent: string;
             /** Expected Date */
@@ -15060,8 +15603,11 @@ export interface components {
             product_id: string;
             /** Quantity */
             quantity: number | string;
-            /** Unit Cost */
-            unit_cost: number | string;
+            /**
+             * Unit Cost
+             * @description Send a price only when the buyer typed it. Leave it out to find the price, or to keep the price of an existing line. Null finds the price again.
+             */
+            unit_cost?: number | string | null;
             /**
              * Discount Percent
              * @default 0
@@ -15422,6 +15968,48 @@ export interface components {
             rate_source?: ("MANUAL" | "FORWARD") | null;
             /** Forward Contract Ref */
             forward_contract_ref?: string | null;
+        };
+        /**
+         * PurchasePricePreviewOut
+         * @description One product's price, or nulls when it has none.
+         */
+        PurchasePricePreviewOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Unit Cost */
+            unit_cost: string | null;
+            /** Price Source */
+            price_source: ("TYPED" | "SUPPLIER_ITEM" | "LAST_PURCHASE") | null;
+            /** Source Order Number */
+            source_order_number: string | null;
+            /** Source Order Date */
+            source_order_date: string | null;
+        };
+        /**
+         * PurchasePricePreviewRequest
+         * @description Ask what a supplier's products would cost on an order.
+         */
+        PurchasePricePreviewRequest: {
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Product Ids */
+            product_ids: string[];
+            /**
+             * Currency Code
+             * @default GBP
+             */
+            currency_code: string;
+            /**
+             * Purchase Order Id
+             * @description The order being edited, which is not its own last purchase
+             */
+            purchase_order_id?: string | null;
         };
         /**
          * PurchaseReturnCreateRequest
@@ -17636,6 +18224,27 @@ export interface components {
             /** Warehouse Name */
             warehouse_name: string | null;
             /**
+             * Fulfilment Method Id
+             * Format: uuid
+             */
+            fulfilment_method_id: string;
+            /** Fulfilment Method Code */
+            fulfilment_method_code: string;
+            /** Fulfilment Method Name */
+            fulfilment_method_name: string;
+            /** Fulfilment Allocation Mode */
+            fulfilment_allocation_mode: string;
+            /** Fulfilment Ship Complete */
+            fulfilment_ship_complete: boolean;
+            /** Fulfilment Non Stock Invoicing */
+            fulfilment_non_stock_invoicing: string;
+            /** Fulfilment Invoice Timing */
+            fulfilment_invoice_timing: string;
+            /** Fulfilment Despatch Method Id */
+            fulfilment_despatch_method_id?: string | null;
+            /** Fulfilment Default Warehouse Id */
+            fulfilment_default_warehouse_id?: string | null;
+            /**
              * Order Date
              * Format: date
              */
@@ -17876,6 +18485,8 @@ export interface components {
             payment_term_id?: string | null;
             /** Price List Id */
             price_list_id?: string | null;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Reference */
             reference?: string | null;
             /** Lines */
@@ -18206,6 +18817,27 @@ export interface components {
             /** Warehouse Name */
             warehouse_name: string | null;
             /**
+             * Fulfilment Method Id
+             * Format: uuid
+             */
+            fulfilment_method_id: string;
+            /** Fulfilment Method Code */
+            fulfilment_method_code: string;
+            /** Fulfilment Method Name */
+            fulfilment_method_name: string;
+            /** Fulfilment Allocation Mode */
+            fulfilment_allocation_mode: string;
+            /** Fulfilment Ship Complete */
+            fulfilment_ship_complete: boolean;
+            /** Fulfilment Non Stock Invoicing */
+            fulfilment_non_stock_invoicing: string;
+            /** Fulfilment Invoice Timing */
+            fulfilment_invoice_timing: string;
+            /** Fulfilment Despatch Method Id */
+            fulfilment_despatch_method_id?: string | null;
+            /** Fulfilment Default Warehouse Id */
+            fulfilment_default_warehouse_id?: string | null;
+            /**
              * Order Date
              * Format: date
              */
@@ -18363,6 +18995,8 @@ export interface components {
             payment_term_id?: string | null;
             /** Price List Id */
             price_list_id?: string | null;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Reference */
             reference?: string | null;
             /** Lines */
@@ -20138,6 +20772,12 @@ export interface components {
             phone?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /** Address Line1 */
             address_line1?: string | null;
             /** Address Line2 */
@@ -20162,6 +20802,117 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+        };
+        /**
+         * SupplierItemCreateRequest
+         * @description Create a supplier item for any product.
+         */
+        SupplierItemCreateRequest: {
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Supplier Part Number */
+            supplier_part_number?: string | null;
+            /** Lead Time Days */
+            lead_time_days?: number | null;
+            /** Unit Cost */
+            unit_cost?: number | string | null;
+            /** Moq */
+            moq?: number | string | null;
+            /** Order Multiple */
+            order_multiple?: number | string | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+        };
+        /**
+         * SupplierItemOut
+         * @description A supplier item with the names a list needs (SIT-01).
+         */
+        SupplierItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Supplier Part Number */
+            supplier_part_number: string | null;
+            /** Lead Time Days */
+            lead_time_days: number | null;
+            /** Unit Cost */
+            unit_cost: string | null;
+            /** Currency Code */
+            currency_code: string;
+            /** Moq */
+            moq: string | null;
+            /** Order Multiple */
+            order_multiple: string | null;
+            /** Incoterm Code */
+            incoterm_code: string | null;
+            /** Incoterm Version */
+            incoterm_version: string | null;
+            /** Incoterm Location */
+            incoterm_location: string | null;
+            /** Is Default */
+            is_default: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Product Description */
+            product_description: string;
+            /** Supplier Code */
+            supplier_code: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Repeated Part Number Skus */
+            repeated_part_number_skus: string[];
         };
         /**
          * SupplierOut
@@ -20193,6 +20944,12 @@ export interface components {
             phone: string | null;
             /** Lead Time Days */
             lead_time_days: number | null;
+            /** Incoterm Code */
+            incoterm_code: string | null;
+            /** Incoterm Version */
+            incoterm_version: string | null;
+            /** Incoterm Location */
+            incoterm_location: string | null;
             /** Address Line1 */
             address_line1: string | null;
             /** Address Line2 */
@@ -20304,6 +21061,12 @@ export interface components {
             phone?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /** Address Line1 */
             address_line1?: string | null;
             /** Address Line2 */
@@ -21315,6 +22078,8 @@ export interface components {
             name: string;
             /** Address */
             address?: string | null;
+            /** Goods In Instructions */
+            goods_in_instructions?: string | null;
             /**
              * Is Active
              * @default true
@@ -21337,6 +22102,8 @@ export interface components {
             name: string;
             /** Address */
             address: string | null;
+            /** Goods In Instructions */
+            goods_in_instructions: string | null;
             /** Is Active */
             is_active: boolean;
             /** Version */
@@ -21367,6 +22134,8 @@ export interface components {
             name?: string | null;
             /** Address */
             address?: string | null;
+            /** Goods In Instructions */
+            goods_in_instructions?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -25178,6 +25947,157 @@ export interface operations {
             };
         };
     };
+    list_supplier_items_api_v1_supplier_items_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                supplier_id?: string | null;
+                product_id?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SupplierItemOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_supplier_item_api_v1_supplier_items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierItemCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_supplier_item_api_v1_supplier_items__item_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierItemOut"];
+                };
+            };
+            /** @description Supplier item not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_supplier_item_api_v1_supplier_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemSupplierUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierItemOut"];
+                };
+            };
+            /** @description Supplier item not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_warehouses_api_v1_warehouses_get: {
         parameters: {
             query?: {
@@ -27279,6 +28199,69 @@ export interface operations {
             };
         };
     };
+    list_incoterms_api_v1_incoterms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncotermOut"][];
+                };
+            };
+        };
+    };
+    update_incoterm_api_v1_incoterms__code___version__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncotermUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncotermOut"];
+                };
+            };
+            /** @description Delivery term not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_payment_terms_api_v1_payment_terms_get: {
         parameters: {
             query?: {
@@ -27636,6 +28619,289 @@ export interface operations {
                 };
             };
             /** @description Payment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_fulfilment_methods_api_v1_fulfilment_methods_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FulfilmentMethodOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_fulfilment_method_api_v1_fulfilment_methods_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FulfilmentMethodCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_default_fulfilment_method_api_v1_fulfilment_methods_company_default_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+        };
+    };
+    update_company_default_fulfilment_method_api_v1_fulfilment_methods_company_default_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyDefaultFulfilmentMethodUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_fulfilment_method_api_v1_fulfilment_methods__method_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Fulfilment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_fulfilment_method_api_v1_fulfilment_methods__method_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Fulfilment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Fulfilment method is in use. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_fulfilment_method_api_v1_fulfilment_methods__method_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FulfilmentMethodUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Fulfilment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_fulfilment_method_api_v1_fulfilment_methods__method_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Fulfilment method not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -32224,6 +33490,39 @@ export interface operations {
             };
         };
     };
+    preview_purchase_prices_api_v1_purchase_pricing_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasePricePreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasePricePreviewOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_goods_receipts_api_v1_goods_receipts_get: {
         parameters: {
             query?: {
@@ -34247,7 +35546,9 @@ export interface operations {
     };
     get_price_list_api_v1_price_lists__price_list_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                include_products?: boolean;
+            };
             header?: never;
             path: {
                 price_list_id: string;
@@ -34285,7 +35586,9 @@ export interface operations {
     };
     update_price_list_api_v1_price_lists__price_list_id__patch: {
         parameters: {
-            query?: never;
+            query?: {
+                include_products?: boolean;
+            };
             header?: never;
             path: {
                 price_list_id: string;
@@ -34308,6 +35611,342 @@ export interface operations {
                 };
             };
             /** @description Price list not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_price_list_range_api_v1_price_lists__price_list_id__ranges_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRangeCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListRangeOut"];
+                };
+            };
+            /** @description Price list not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_price_list_range_api_v1_price_lists__price_list_id__ranges__range_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+                range_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Price list or range not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_price_list_range_api_v1_price_lists__price_list_id__ranges__range_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+                range_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRangeUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListRangeOut"];
+                };
+            };
+            /** @description Price list or range not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_price_list_range_products_api_v1_price_lists__price_list_id__ranges__range_id__products_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path: {
+                price_list_id: string;
+                range_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PriceListProductOut_"];
+                };
+            };
+            /** @description Price list or range not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_price_list_range_products_api_v1_price_lists__price_list_id__ranges__range_id__products_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+                range_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRangeProductsAddRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListRangeProductsAddOut"];
+                };
+            };
+            /** @description Price list or range not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_price_list_range_product_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+                range_id: string;
+                product_row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Price list, range or product row not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_price_list_range_product_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+                range_id: string;
+                product_row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRangeProductUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListProductOut"];
+                };
+            };
+            /** @description Price list, range or product row not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_price_list_range_product_breaks_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__breaks_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+                range_id: string;
+                product_row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRangeProductBreaksUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListProductOut"];
+                };
+            };
+            /** @description Price list, range or product row not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

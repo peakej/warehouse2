@@ -7,10 +7,11 @@ import { IconButton } from "@/components/ui/icon-button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { formatApiErrorMessage } from "@/lib/api/client";
 
-import { inspectorRecordQuery, type RecordRef } from "./api";
+import { inspectorRecordQuery } from "./api";
 import { FieldList } from "./field-list";
 import { recordHeading } from "./format";
 import { RelatedRecords } from "./related-records";
+import type { RecordRef } from "./record-types";
 
 const VIEWS = [
   { value: "fields", label: "Fields" },
@@ -106,7 +107,7 @@ export function InspectorPanel({ record, onQuery, onClose }: InspectorPanelProps
             </Button>
           </div>
           {view === "fields" ? (
-            <FieldList fields={data.fields} newTab={unsaved} />
+            <FieldList fields={data.fields} table={type} newTab={unsaved} />
           ) : (
             <RelatedRecords record={record} related={data.related} newTab={unsaved} />
           )}

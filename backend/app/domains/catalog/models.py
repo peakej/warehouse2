@@ -27,6 +27,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.domains.partners.models import IncotermMixin, incoterm_table_args
 from app.domains.platform.money import Money
 from app.domains.platform.quantity import Measurement, Quantity
 from app.models.base import Base, MasterDataMixin, master_data_table_args
@@ -273,8 +274,10 @@ class ProductBarcode(Base, MasterDataMixin):
     )
 
 
-class ItemSupplier(Base, MasterDataMixin):
-    """A supplier that can supply a product, with per-supplier terms (P2I-36).
+class ItemSupplier(Base, MasterDataMixin, IncotermMixin):
+    """The supplier item: what differs by supplier for one product (P2I-36, SIT-01).
+
+    A blank optional field means "use the general value", never zero (SIT-02).
 
     Unique per (product, supplier) pair; at most one row per product may be
     the default. The service clears the previous default in the same
@@ -297,8 +300,13 @@ class ItemSupplier(Base, MasterDataMixin):
         ForeignKey("supplier.id", ondelete="RESTRICT"),
         nullable=False,
     )
+    supplier_part_number: Mapped[str | None] = mapped_column(String(50), nullable=True)
     lead_time_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     unit_cost: Mapped[Decimal | None] = mapped_column(Money, nullable=True)
+    # Reserved for feature 32: an agreed price is always in GBP until then.
+    currency_code: Mapped[str] = mapped_column(
+        String(3), nullable=False, default="GBP", server_default=text("'GBP'")
+    )
     moq: Mapped[Decimal | None] = mapped_column(Quantity, nullable=True)
     order_multiple: Mapped[Decimal | None] = mapped_column(Quantity, nullable=True)
     is_default: Mapped[bool] = mapped_column(
@@ -309,10 +317,16 @@ class ItemSupplier(Base, MasterDataMixin):
         UniqueConstraint(
             "product_id", "supplier_id", name="uq_item_supplier_product_id_supplier_id"
         ),
+        *incoterm_table_args("item_supplier"),
         CheckConstraint(
             "lead_time_days IS NULL OR lead_time_days >= 0", name="lead_time_non_negative"
         ),
         CheckConstraint("unit_cost IS NULL OR unit_cost >= 0", name="unit_cost_non_negative"),
+        CheckConstraint(
+            "supplier_part_number IS NULL OR length(btrim(supplier_part_number)) > 0",
+            name="supplier_part_number_present",
+        ),
+        CheckConstraint("currency_code = 'GBP'", name="currency_code_gbp"),
         CheckConstraint("moq IS NULL OR moq >= 0", name="moq_non_negative"),
         CheckConstraint(
             "order_multiple IS NULL OR order_multiple > 0", name="order_multiple_positive"

@@ -123,7 +123,7 @@ class InspectorService:
     def related(
         self, record: RecordTypeSpec, record_id: uuid.UUID, key: str, *, page: int, page_size: int
     ) -> RelatedPage:
-        """Return one page of related records, newest first."""
+        """Return one page of related records, in the relation's order."""
 
         relation = next((item for item in record.relations if item.key == key), None)
         if relation is None:
@@ -138,7 +138,10 @@ class InspectorService:
             _select(table, relation.fields)
             .add_columns(table.c.id.label("_row_id"))
             .where(*_belongs_to(relation, record_id))
-            .order_by(table.c.created_at.desc(), table.c.id)
+            .order_by(
+                table.c[relation.order_by] if relation.order_by else table.c.created_at.desc(),
+                table.c.id,
+            )
             .limit(page_size)
             .offset((page - 1) * page_size)
         ).mappings()
@@ -160,7 +163,8 @@ class InspectorService:
                     spec.link.table,
                     row[f"{spec.key}__code"] if spec.link.code_column else None,
                     row[f"{spec.key}__name"],
-                    self._actor.has_permission(spec.link.view_permission),
+                    spec.link.view_permission is not None
+                    and self._actor.has_permission(spec.link.view_permission),
                 )
             values[spec.key] = FieldValue(value, link)
         return values

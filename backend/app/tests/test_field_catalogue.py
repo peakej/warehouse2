@@ -7,8 +7,10 @@ model still runs these checks. They need no database.
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
-from sqlalchemy import Boolean, Date, DateTime, Integer, String
+from sqlalchemy import Boolean, ColumnElement, Date, DateTime, Integer, Numeric, String
 from sqlalchemy.dialects.postgresql import UUID
 
 import app.api.v1.router  # noqa: F401  (registers every model, so links resolve)
@@ -34,11 +36,27 @@ _COLUMN_TYPES: dict[FieldKind, type | tuple[type, ...]] = {
     FieldKind.MONEY: Money,
     FieldKind.QUANTITY: Quantity,
     FieldKind.MEASUREMENT: Measurement,
+    FieldKind.RATE: Numeric,
     FieldKind.BOOLEAN: Boolean,
     FieldKind.DATE: Date,
     FieldKind.TIMESTAMP: DateTime,
     FieldKind.STATUS: (Integer, String),
 }
+
+
+def _linked_tables(column: ColumnElement[Any]) -> set[str]:
+    """Tables this column points to alone.
+
+    A key of several columns, such as a delivery term's code and version, is
+    already readable, so it needs no link to a record.
+    """
+
+    return {
+        key.column.table.name
+        for key in column.foreign_keys
+        if key.constraint is not None and len(key.constraint.elements) == 1
+    }
+
 
 _PERMISSIONS = {definition.code for definition in PERMISSION_CATALOGUE}
 
@@ -78,8 +96,7 @@ def test_INS_05_declared_kinds_match_the_columns(record: RecordTypeSpec) -> None
 def test_INS_05_links_match_the_foreign_keys(record: RecordTypeSpec) -> None:
     for spec in record.fields:
         column = record.model.__table__.columns[spec.key]
-        targets = {key.column.table.name for key in column.foreign_keys}
-        assert targets == ({spec.link.table} if spec.link else set()), spec.key
+        assert _linked_tables(column) == ({spec.link.table} if spec.link else set()), spec.key
         if spec.link:
             names = {spec.link.name_column, spec.link.code_column} - {None}
             assert names <= set(Base.metadata.tables[spec.link.table].columns.keys()), spec.key
@@ -89,7 +106,8 @@ def test_INS_05_links_match_the_foreign_keys(record: RecordTypeSpec) -> None:
 def test_INS_05_named_permissions_exist(record: RecordTypeSpec) -> None:
     fields = [*record.fields, *(spec for item in record.relations for spec in item.fields)]
     named = {spec.permission for spec in fields if spec.permission}
-    named |= {spec.link.view_permission for spec in fields if spec.link}
+    links = [spec.link for spec in fields if spec.link]
+    named |= {link.view_permission for link in links if link.view_permission}
     named |= {relation.view_permission for relation in record.relations}
 
     assert named | {record.view_permission} <= _PERMISSIONS
@@ -102,7 +120,8 @@ def test_INS_03_related_records_match_the_tables(record: RecordTypeSpec) -> None
         columns = Base.metadata.tables[relation.table].columns
         parents = {key.column.table.name for key in columns[relation.parent_column].foreign_keys}
         assert parents == {record.model.__tablename__}, relation.key
-        assert {"id", "created_at", *(relation.only or ())[:1]} <= set(columns.keys())
+        needed = {"id", "created_at", *(relation.only or ())[:1]}
+        assert needed | ({relation.order_by} - {None}) <= set(columns.keys())
         for spec in relation.fields:
             column = columns[spec.key]
             assert isinstance(column.type, _COLUMN_TYPES[spec.kind]), (relation.key, spec.key)
@@ -132,8 +151,16 @@ def test_INS_05_contact_details_are_restricted(key: str) -> None:
 @every_record_type
 def test_INS_05_login_names_are_restricted(record: RecordTypeSpec) -> None:
     fields = {spec.key for spec in record.fields_with(Sensitivity.RESTRICTED)}
+    logins = {spec.key for spec in record.fields if spec.key.endswith(("_by", "_by_user_id"))}
 
-    assert {"created_by", "updated_by"} <= fields
+    assert {"created_by", "updated_by"} <= logins <= fields
+
+
+@every_record_type
+def test_INS_05_street_addresses_are_restricted(record: RecordTypeSpec) -> None:
+    street_lines = {spec.key for spec in record.fields if "address_line" in spec.key}
+
+    assert street_lines <= {spec.key for spec in record.fields_with(Sensitivity.RESTRICTED)}
 
 
 def test_INS_05_restricted_field_must_name_a_permission() -> None:
