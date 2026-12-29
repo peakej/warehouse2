@@ -538,6 +538,140 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/labels/text/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get on-screen text for a language
+         * @description Public, because the sign-in page needs it. It holds on-screen text only.
+         */
+        get: operations["get_label_texts_api_v1_labels_text__language__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/languages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List languages */
+        get: operations["list_languages_api_v1_labels_languages_get"];
+        put?: never;
+        /** Add a language */
+        post: operations["create_language_api_v1_labels_languages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/languages/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a language or switch it on or off */
+        patch: operations["update_language_api_v1_labels_languages__language__patch"];
+        trace?: never;
+    };
+    "/api/v1/labels/translations/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a translation file (XLIFF 1.2)
+         * @description ``missing`` holds labels with no translation or whose English has changed since.
+         */
+        get: operations["export_translations_api_v1_labels_translations__language__get"];
+        put?: never;
+        /**
+         * Save the translations in a file
+         * @description Every entry is checked again here, so nothing relies on an earlier check.
+         */
+        post: operations["import_translations_api_v1_labels_translations__language__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/translations/{language}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a translation file without saving it */
+        post: operations["check_translations_api_v1_labels_translations__language__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List labels in one language */
+        get: operations["list_labels_api_v1_labels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/{key}/texts/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the company's text for a label */
+        put: operations["set_label_text_api_v1_labels__key__texts__language__put"];
+        post?: never;
+        /**
+         * Reset a label to its default text
+         * @description Remove the company's text for this language only (UI-05).
+         */
+        delete: operations["reset_label_text_api_v1_labels__key__texts__language__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -3936,7 +4070,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Preview the prices a purchase order would use
+         * Preview what purchase order lines would take from the supplier
          * @description Return one row per product, in the order asked for. Read-only.
          */
         post: operations["preview_purchase_prices_api_v1_purchase_pricing_preview_post"];
@@ -7432,6 +7566,8 @@ export interface components {
             density: ("comfy" | "compact") | null;
             /** Inspector Enabled */
             inspector_enabled: boolean;
+            /** Language */
+            language: string | null;
             /** Break Glass */
             break_glass: components["schemas"]["ActiveBreakGlassOut"][];
             /** Reauthenticated Until */
@@ -9718,6 +9854,8 @@ export interface components {
             density?: ("comfy" | "compact") | null;
             /** Inspector Enabled */
             inspector_enabled?: boolean | null;
+            /** Language */
+            language?: string | null;
         };
         /**
          * DisputeCloseRequest
@@ -11591,6 +11729,83 @@ export interface components {
             /** Lines */
             lines?: components["schemas"]["JournalLineRequest"][] | null;
         };
+        /** LabelOut */
+        LabelOut: {
+            /** Key */
+            key: string;
+            /** Area */
+            area: string;
+            /** Kind */
+            kind: string;
+            /** Used In */
+            used_in: string[];
+            /** Placeholders */
+            placeholders: string[];
+            /** Max Length */
+            max_length: number;
+            /** Built In English */
+            built_in_english: string;
+            /** English */
+            english: string;
+            /** Text */
+            text: string;
+            /** Default Text */
+            default_text: string;
+            /** Is Changed */
+            is_changed: boolean;
+            /** Is Translated */
+            is_translated: boolean;
+            /** Needs Review */
+            needs_review: boolean;
+            /** Version */
+            version: number | null;
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By */
+            updated_by: string | null;
+        };
+        /** LabelTextRequest */
+        LabelTextRequest: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * LabelTextsOut
+         * @description Text that differs from built-in English, ready to show.
+         */
+        LabelTextsOut: {
+            /** Language */
+            language: string;
+            /** Texts */
+            texts: {
+                [key: string]: string;
+            };
+        };
+        /** LanguageCreateRequest */
+        LanguageCreateRequest: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** LanguageOut */
+        LanguageOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+        };
+        /** LanguageUpdateRequest */
+        LanguageUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
         /**
          * LayoutSections
          * @description All seven sections, required on save (they may be empty lists).
@@ -12355,6 +12570,12 @@ export interface components {
         Page_JournalTemplateOut_: {
             /** Data */
             data: components["schemas"]["JournalTemplateOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[LabelOut] */
+        Page_LabelOut_: {
+            /** Data */
+            data: components["schemas"]["LabelOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[LocationOut] */
@@ -15477,6 +15698,12 @@ export interface components {
             payment_term_id?: string | null;
             /** Reference */
             reference?: string | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /** Lines */
             lines?: components["schemas"]["PurchaseOrderLineRequest"][];
             /** Charges */
@@ -15550,6 +15777,14 @@ export interface components {
             unit_cost: string;
             /** Price Source */
             price_source: ("TYPED" | "SUPPLIER_ITEM" | "LAST_PURCHASE") | null;
+            /** Supplier Part Number */
+            supplier_part_number: string | null;
+            /** Incoterm Code */
+            incoterm_code: string | null;
+            /** Incoterm Version */
+            incoterm_version: string | null;
+            /** Incoterm Location */
+            incoterm_location: string | null;
             /** Discount Percent */
             discount_percent: string;
             /** Expected Date */
@@ -15774,6 +16009,14 @@ export interface components {
             payment_term_code?: string | null;
             /** Reference */
             reference: string | null;
+            /** Incoterm Code */
+            incoterm_code: string | null;
+            /** Incoterm Version */
+            incoterm_version: string | null;
+            /** Incoterm Location */
+            incoterm_location: string | null;
+            /** Goods In Instructions */
+            goods_in_instructions: string | null;
             /** Line Net Total */
             line_net_total: string;
             /** Line Vat Total */
@@ -15956,6 +16199,12 @@ export interface components {
             payment_term_id?: string | null;
             /** Reference */
             reference?: string | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /** Lines */
             lines?: components["schemas"]["PurchaseOrderLineRequest"][] | null;
             /** Charges */
@@ -15971,7 +16220,7 @@ export interface components {
         };
         /**
          * PurchasePricePreviewOut
-         * @description One product's price, or nulls when it has none.
+         * @description One product as this supplier sells it, with nulls for what is not agreed.
          */
         PurchasePricePreviewOut: {
             /**
@@ -15987,10 +16236,24 @@ export interface components {
             source_order_number: string | null;
             /** Source Order Date */
             source_order_date: string | null;
+            /** Supplier Part Number */
+            supplier_part_number: string | null;
+            /** Incoterm Code */
+            incoterm_code: string | null;
+            /** Incoterm Version */
+            incoterm_version: string | null;
+            /** Incoterm Location */
+            incoterm_location: string | null;
+            /** Moq */
+            moq: string | null;
+            /** Order Multiple */
+            order_multiple: string | null;
+            /** Expected Date */
+            expected_date: string | null;
         };
         /**
          * PurchasePricePreviewRequest
-         * @description Ask what a supplier's products would cost on an order.
+         * @description Ask what lines for a supplier's products would take when the order is saved.
          */
         PurchasePricePreviewRequest: {
             /**
@@ -15998,6 +16261,13 @@ export interface components {
              * Format: uuid
              */
             supplier_id: string;
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /**
+             * Order Date
+             * @description Lead times count from this date, or from today
+             */
+            order_date?: string | null;
             /** Product Ids */
             product_ids: string[];
             /**
@@ -21509,6 +21779,42 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * TranslationEntryOut
+         * @description What the import does with one entry of a translation file.
+         */
+        TranslationEntryOut: {
+            /** Key */
+            key: string;
+            /** English */
+            english: string;
+            /** Text */
+            text: string;
+            /** Current Text */
+            current_text: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "added" | "updated" | "replaced" | "kept" | "unchanged" | "blank" | "unknown" | "outdated" | "invalid" | "duplicate";
+            /** Reason */
+            reason: string | null;
+        };
+        /** TranslationImportOut */
+        TranslationImportOut: {
+            /** Language */
+            language: string;
+            /** Is Saved */
+            is_saved: boolean;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Entries */
+            entries: components["schemas"]["TranslationEntryOut"][];
+            /** Entries Total */
+            entries_total: number;
+        };
         /** TrialBalanceBucketTotalOut */
         TrialBalanceBucketTotalOut: {
             /** Dimension Value Id */
@@ -21762,6 +22068,8 @@ export interface components {
             theme_mode: ("light" | "dark") | null;
             /** Density */
             density: ("comfy" | "compact") | null;
+            /** Language */
+            language: string | null;
             /** Roles */
             roles: components["schemas"]["RoleSummaryOut"][];
             /** Permissions */
@@ -23403,6 +23711,381 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Page_AuditEventOut_"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_label_texts_api_v1_labels_text__language__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelTextsOut"];
+                };
+            };
+            /** @description The browser's copy is up to date. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_languages_api_v1_labels_languages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageOut"][];
+                };
+            };
+        };
+    };
+    create_language_api_v1_labels_languages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageOut"];
+                };
+            };
+            /** @description The language has already been added. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_language_api_v1_labels_languages__language__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageOut"];
+                };
+            };
+            /** @description Language not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_translations_api_v1_labels_translations__language__get: {
+        parameters: {
+            query?: {
+                scope?: "missing" | "all";
+            };
+            header?: never;
+            path: {
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-xliff+xml": unknown;
+                };
+            };
+            /** @description Language not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_translations_api_v1_labels_translations__language__post: {
+        parameters: {
+            query?: {
+                replace_existing?: boolean;
+            };
+            header?: never;
+            path: {
+                language: string;
+            };
+            cookie?: never;
+        };
+        /** @description An XLIFF 1.2 file. */
+        requestBody: {
+            content: {
+                "application/x-xliff+xml": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationImportOut"];
+                };
+            };
+            /** @description The file cannot be read or is for another language. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    check_translations_api_v1_labels_translations__language__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                language: string;
+            };
+            cookie?: never;
+        };
+        /** @description An XLIFF 1.2 file. */
+        requestBody: {
+            content: {
+                "application/x-xliff+xml": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationImportOut"];
+                };
+            };
+            /** @description The file cannot be read or is for another language. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_labels_api_v1_labels_get: {
+        parameters: {
+            query?: {
+                language?: string;
+                search?: string | null;
+                area?: string | null;
+                state?: "all" | "changed" | "untranslated" | "review";
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_LabelOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_label_text_api_v1_labels__key__texts__language__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelTextRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelOut"];
+                };
+            };
+            /** @description Label or language not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Someone else has changed the label. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The text is blank, too long or missing a placeholder. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reset_label_text_api_v1_labels__key__texts__language__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelOut"];
+                };
+            };
+            /** @description Someone else has changed the label. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

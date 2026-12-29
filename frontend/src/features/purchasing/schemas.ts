@@ -1,11 +1,13 @@
 import { z } from "zod";
 
+import { trimDecimalZeros } from "@/features/charges/constants";
 import {
   compareDecimalStrings,
   isValidUnsignedDecimal,
   normalizeDecimalText,
   normalizeMoney2dp,
 } from "@/features/ledger/format";
+import { t } from "@/lib/labels";
 
 /**
  * Decimal-string validation and line maths for purchase orders (feature
@@ -308,14 +310,14 @@ export const purchaseOrderFormSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["supplierId"],
-        message: "Supplier is required.",
+        message: t("purchasing.supplier-is-required", "Supplier is required."),
       });
     }
     if (strict && !values.warehouseId) {
       ctx.addIssue({
         code: "custom",
         path: ["warehouseId"],
-        message: "Warehouse is required.",
+        message: t("common.warehouse-is-required", "Warehouse is required."),
       });
     }
     const picked = values.lines.filter((line) => line.productId);
@@ -323,7 +325,7 @@ export const purchaseOrderFormSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["lines"],
-        message: "At least one line is required.",
+        message: t("purchasing.at-least-one-line-is-required", "At least one line is required."),
       });
     }
     picked.forEach((line, index) => {
@@ -331,14 +333,22 @@ export const purchaseOrderFormSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["lines", index, "quantity"],
-          message: `Line ${index + 1}: quantity must be greater than zero.`,
+          message: t(
+            "purchasing.line-index-quantity-must-be-greater-than",
+            "Line {index}: quantity must be greater than zero.",
+            { index: index + 1 },
+          ),
         });
       }
       if (!isValidUnitCost(line.unitCost)) {
         ctx.addIssue({
           code: "custom",
           path: ["lines", index, "unitCost"],
-          message: `Line ${index + 1}: unit cost must be 0 or more.`,
+          message: t(
+            "purchasing.line-index-unit-cost-must-be-0",
+            "Line {index}: unit cost must be 0 or more.",
+            { index: index + 1 },
+          ),
         });
       }
       if (
@@ -348,17 +358,54 @@ export const purchaseOrderFormSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["lines", index, "discountPercent"],
-          message: `Line ${index + 1}: discount must be between 0 and 100.`,
+          message: t(
+            "purchasing.line-index-discount-must-be-between-0",
+            "Line {index}: discount must be between 0 and 100.",
+            { index: index + 1 },
+          ),
         });
       }
       if (strict && !isValidDateText(line.expectedDate)) {
         ctx.addIssue({
           code: "custom",
           path: ["lines", index, "expectedDate"],
-          message: `Line ${index + 1}: expected date is required.`,
+          message: t(
+            "purchasing.line-index-expected-date-is-required",
+            "Line {index}: expected date is required.",
+            { index: index + 1 },
+          ),
         });
       }
     });
   });
 
 export type PurchaseOrderFormValues = z.infer<typeof purchaseOrderFormSchema>;
+
+/**
+ * Warns when a quantity breaks what the supplier agreed. It never blocks the
+ * order: the buyer may have a reason.
+ */
+export function quantityWarning(
+  quantity: string,
+  minimum: string | null | undefined,
+  multiple: string | null | undefined,
+): string | null {
+  if (!isPositiveQuantity(quantity)) return null;
+  const problems: string[] = [];
+  if (minimum && compareDecimalStrings(normalizeDecimalText(quantity), minimum) < 0) {
+    problems.push(t("purchasing.below-the-minimum", "below the minimum of {minimum}", { minimum: trimDecimalZeros(minimum) }));
+  }
+  const amount = parseScaled(quantity);
+  const step = parseScaled(multiple ?? "0");
+  if (multiple && amount && step && step.scaled > 0n) {
+    const scale = Math.max(amount.scale, step.scale);
+    const left = amount.scaled * 10n ** BigInt(scale - amount.scale);
+    const right = step.scaled * 10n ** BigInt(scale - step.scale);
+    if (left % right !== 0n) {
+      problems.push(t("purchasing.not-a-multiple", "not a multiple of {multiple}", { multiple: trimDecimalZeros(multiple) }));
+    }
+  }
+  if (problems.length === 0) return null;
+  const text = problems.join(t("purchasing.problem-and", " and "));
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

@@ -1,6 +1,8 @@
 
 import type { components } from "./schema";
 
+import { t } from "@/lib/labels";
+
 export type HealthResponse = components["schemas"]["HealthResponse"];
 export type ReadyResponse = components["schemas"]["ReadyResponse"];
 export type ErrorResponse = components["schemas"]["ErrorResponse"];
@@ -50,7 +52,11 @@ export function staleVersionConflict(error: unknown): number | null {
 export function formatApiErrorMessage(error: unknown, fallback: string): string {
   const version = staleVersionConflict(error);
   if (version !== null) {
-    return `${fallback} It is now at version ${version}. Your edits are still here. Press Save again to save them over the current version, or reload the record to discard them.`;
+    return t(
+      "common.fallback-it-is-now-at-version-version",
+      "{fallback} It is now at version {version}. Your edits are still here. Press Save again to save them over the current version, or reload the record to discard them.",
+      { fallback, version },
+    );
   }
   return error instanceof ApiError ? error.message : fallback;
 }
@@ -104,7 +110,7 @@ function isErrorResponse(value: unknown): value is ErrorResponse {
   );
 }
 
-async function parseError(response: Response): Promise<ApiError> {
+export async function parseError(response: Response): Promise<ApiError> {
   let payload: unknown = null;
   try {
     payload = await response.json();
@@ -125,7 +131,7 @@ async function parseError(response: Response): Promise<ApiError> {
   return new ApiError(
     response.status,
     `http_${response.status}`,
-    response.statusText || "The request failed.",
+    response.statusText || t("common.the-request-failed", "The request failed."),
   );
 }
 
@@ -176,7 +182,9 @@ async function performRequest<T>(
     }
   }
   headers.set("Accept", "application/json");
-  if (body !== undefined) {
+  // A file is sent as it is; anything else is sent as JSON.
+  const isFile = body instanceof Blob;
+  if (body !== undefined && !isFile) {
     headers.set("Content-Type", "application/json");
   }
   if (idempotencyKey) {
@@ -187,7 +195,7 @@ async function performRequest<T>(
     credentials: "include",
     ...init,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined || isFile ? body : JSON.stringify(body),
   });
 
   if (!response.ok) {

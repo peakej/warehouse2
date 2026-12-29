@@ -1686,6 +1686,7 @@ main > .panel + .panel {
 }
 
 .pagination {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -1964,6 +1965,8 @@ html[data-document-rail="hidden"] .document-layout > .rail {
 }
 
 .rail {
+  /* Translated text can hold very long words. */
+  overflow-wrap: anywhere;
   display: grid;
   gap: var(--space-3);
   align-content: start;
@@ -2338,6 +2341,12 @@ html[data-document-rail="hidden"] .document-layout > .rail {
 /* Issue 111: columns fit their content, for a table that mostly shows text.
    Fixed layout gives columns without a width an equal share, so long text
    runs into the next one. */
+/* Columns have a fixed width, so a longer label wraps instead of spilling out. */
+.doc-table:not(.doc-table-auto) thead th {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
 .doc-table.doc-table-auto {
   table-layout: auto;
 }
@@ -2499,7 +2508,7 @@ html[data-document-rail="hidden"] .document-layout > .rail {
 
 /* The price source can name a price list or an order, so it wraps under the
    price. */
-.po-lines-table .col-unit .cell-sub,
+.po-lines-table .cell-sub,
 .planned-lines-table .col-unit .cell-sub,
 .so-lines-table .col-unit .cell-sub {
   white-space: normal;
@@ -4798,6 +4807,11 @@ dialog.picker.price-list-add-dialog {
   color: var(--ink-dim);
   font-size: var(--text-xs);
   line-height: 1.3;
+}
+
+.cell-warning {
+  color: var(--warning-ink);
+  white-space: normal;
 }
 
 /* Feature 46 slice 1: allocation clarity */
@@ -7121,4 +7135,22 @@ dialog.inspector-query {
   .app-frame.has-inspector #main {
     padding-right: 0;
   }
+}
+
+/* Custom labels screen (feature 38) */
+.data-table .label-source,
+.data-table .label-edit {
+  min-width: 16rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.data-table .label-edit {
+  width: 45%;
+}
+
+.label-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
