@@ -56,10 +56,52 @@ class ImportOutcome:
     replay: bool = False
 
 
+_MASTER_DEFINITIONS_REGISTERED = False
+
+
+def ensure_import_definitions_registered() -> None:
+    """Register feature 23 master definitions when that package exists.
+
+    The definitions package lands with the next slice; when present it must
+    expose ``register_import_definitions(registry)`` (aliases
+    ``register_definitions``/``register`` are also honoured). Called lazily
+    from :func:`get_import_registry` so importing this module stays cheap
+    and dependency-free overrides in tests are unaffected.
+    """
+
+    global _MASTER_DEFINITIONS_REGISTERED
+    if _MASTER_DEFINITIONS_REGISTERED:
+        return
+    _MASTER_DEFINITIONS_REGISTERED = True
+    import importlib.util
+
+    spec = importlib.util.find_spec("app.domains.platform.imports.definitions")
+    if spec is None:
+        return
+    module = importlib.import_module("app.domains.platform.imports.definitions")
+    for name in ("register_import_definitions", "register_definitions", "register"):
+        register = getattr(module, name, None)
+        if callable(register):
+            register(DEFAULT_IMPORT_REGISTRY)
+            return
+
+
 def get_import_registry() -> ImportDefinitionRegistry:
     """FastAPI dependency returning the shared definition registry."""
 
+    ensure_import_definitions_registered()
     return DEFAULT_IMPORT_REGISTRY
+
+
+def _batch_has_column(name: str) -> bool:
+    return name in ImportBatch.__table__.columns
+
+
+def _set_batch_field(batch: ImportBatch, name: str, value: object) -> None:
+    """Set a feature-23 batch column when the schema slice has landed."""
+
+    if _batch_has_column(name):
+        setattr(batch, name, value)
 
 
 def register_import_definition(definition: ImportDefinition) -> None:
@@ -79,12 +121,19 @@ class ImportBatchService:
         actor: str = "api",
         request_id: str | None = None,
         max_rows: int | None = 20_000,
+        load_spec_checksum: str = "",
     ) -> None:
         self._session = session
+        if registry is None or registry is DEFAULT_IMPORT_REGISTRY:
+            ensure_import_definitions_registered()
         self._registry = registry or DEFAULT_IMPORT_REGISTRY
         self._actor = actor
         self._request_id = request_id
         self._max_rows = max_rows
+        # Two-checksum batch identity (X-29): legacy journal/cutover callers
+        # keep the fixed empty value; feature 23 sessions pass the pinned
+        # load-spec checksum so a changed mapping/recipe/alias never replays.
+        self._load_spec_checksum = load_spec_checksum
 
     def execute(
         self,
@@ -94,14 +143,31 @@ class ImportBatchService:
         file_name: str,
         content: bytes,
         dry_run: bool = False,
+        load_spec_checksum: str | None = None,
+        load_spec: dict[str, object] | None = None,
+        approved_plan: dict[str, object] | None = None,
+        approved_plan_checksum: str | None = None,
     ) -> ImportOutcome:
         definition = self._registry.get(definition_key)
         if definition is None:
             raise ImportDefinitionError(f"Unknown import definition {definition_key!r}.")
+        if definition.is_transactional:
+            raise ImportDefinitionError(
+                f"Transactional import definition {definition_key!r} must use load sessions."
+            )
 
+        effective_spec_checksum = (
+            self._load_spec_checksum if load_spec_checksum is None else load_spec_checksum
+        )
         checksum = hashlib.sha256(content).hexdigest()
         if not dry_run:
-            existing = self._find_batch(definition_key, mode, checksum, dry_run=False)
+            existing = self._find_batch(
+                definition_key,
+                mode,
+                checksum,
+                dry_run=False,
+                load_spec_checksum=effective_spec_checksum,
+            )
             if existing is not None:
                 return self._replay(existing)
 
@@ -110,7 +176,16 @@ class ImportBatchService:
         if dry_run:
             return self._dry_run(definition, mode, document)
 
-        batch = self._create_batch(definition, mode, file_name, checksum)
+        batch = self._create_batch(
+            definition,
+            mode,
+            file_name,
+            checksum,
+            load_spec_checksum=effective_spec_checksum,
+            load_spec=load_spec,
+            approved_plan=approved_plan,
+            approved_plan_checksum=approved_plan_checksum,
+        )
         return self._validate_and_commit(definition, mode, batch, document)
 
     def find_replay(
@@ -120,6 +195,7 @@ class ImportBatchService:
         mode: ImportMode,
         content: bytes,
         dry_run: bool = False,
+        load_spec_checksum: str | None = None,
     ) -> ImportOutcome | None:
         """Return the stored outcome for the same definition/mode/checksum/dry run.
 
@@ -134,11 +210,18 @@ class ImportBatchService:
         definition = self._registry.get(definition_key)
         if definition is None:
             raise ImportDefinitionError(f"Unknown import definition {definition_key!r}.")
+        if definition.is_transactional:
+            raise ImportDefinitionError(
+                f"Transactional import definition {definition_key!r} must use load sessions."
+            )
         existing = self._find_batch(
             definition_key,
             mode,
             hashlib.sha256(content).hexdigest(),
             dry_run=dry_run,
+            load_spec_checksum=(
+                self._load_spec_checksum if load_spec_checksum is None else load_spec_checksum
+            ),
         )
         if existing is None:
             return None
@@ -161,11 +244,17 @@ class ImportBatchService:
         content: bytes,
         job_id: uuid.UUID,
         dry_run: bool = False,
+        load_spec_checksum: str | None = None,
     ) -> ImportBatch:
         """Store a file as a queued batch for the worker to process."""
 
-        if self._registry.get(definition_key) is None:
+        definition = self._registry.get(definition_key)
+        if definition is None:
             raise ImportDefinitionError(f"Unknown import definition {definition_key!r}.")
+        if definition.is_transactional:
+            raise ImportDefinitionError(
+                f"Transactional import definition {definition_key!r} must use load sessions."
+            )
         checksum = hashlib.sha256(content).hexdigest()
         batch = ImportBatch(
             definition_key=definition_key,
@@ -178,6 +267,12 @@ class ImportBatchService:
             status="QUEUED",
             actor=self._actor,
         )
+        _set_batch_field(
+            batch,
+            "load_spec_checksum",
+            self._load_spec_checksum if load_spec_checksum is None else load_spec_checksum,
+        )
+        _set_batch_field(batch, "definition_version", definition.version)
         try:
             with self._session.begin_nested():
                 self._session.add(batch)
@@ -196,6 +291,10 @@ class ImportBatchService:
         definition = self._registry.get(batch.definition_key)
         if definition is None:
             raise ImportDefinitionError(f"Unknown import definition {batch.definition_key!r}.")
+        if definition.is_transactional:
+            raise ImportDefinitionError(
+                f"Transactional import definition {batch.definition_key!r} must use load sessions."
+            )
 
         mode = ImportMode(batch.mode)
         document = CsvReader(max_rows=None).read(batch.content or b"")
@@ -216,15 +315,19 @@ class ImportBatchService:
         checksum: str,
         *,
         dry_run: bool,
+        load_spec_checksum: str = "",
     ) -> ImportBatch | None:
-        return self._session.execute(
-            select(ImportBatch).where(
-                ImportBatch.definition_key == definition_key,
-                ImportBatch.mode == mode.value,
-                ImportBatch.checksum == checksum,
-                ImportBatch.dry_run.is_(dry_run),
+        conditions = [
+            ImportBatch.definition_key == definition_key,
+            ImportBatch.mode == mode.value,
+            ImportBatch.checksum == checksum,
+            ImportBatch.dry_run.is_(dry_run),
+        ]
+        if _batch_has_column("load_spec_checksum"):
+            conditions.append(
+                ImportBatch.__table__.columns["load_spec_checksum"] == load_spec_checksum
             )
-        ).scalar_one_or_none()
+        return self._session.execute(select(ImportBatch).where(*conditions)).scalar_one_or_none()
 
     def _replay(self, batch: ImportBatch) -> ImportOutcome:
         if batch.status in {"QUEUED", "VALIDATING"}:
@@ -246,6 +349,11 @@ class ImportBatchService:
         mode: ImportMode,
         file_name: str,
         checksum: str,
+        *,
+        load_spec_checksum: str = "",
+        load_spec: dict[str, object] | None = None,
+        approved_plan: dict[str, object] | None = None,
+        approved_plan_checksum: str | None = None,
     ) -> ImportBatch:
         batch = ImportBatch(
             definition_key=definition.key,
@@ -255,12 +363,26 @@ class ImportBatchService:
             status="VALIDATING",
             actor=self._actor,
         )
+        _set_batch_field(batch, "load_spec_checksum", load_spec_checksum)
+        _set_batch_field(batch, "definition_version", definition.version)
+        if load_spec is not None:
+            _set_batch_field(batch, "load_spec", load_spec)
+        if approved_plan is not None:
+            _set_batch_field(batch, "approved_plan", approved_plan)
+        if approved_plan_checksum is not None:
+            _set_batch_field(batch, "approved_plan_checksum", approved_plan_checksum)
         try:
             with self._session.begin_nested():
                 self._session.add(batch)
                 self._session.flush()
         except IntegrityError:
-            existing = self._find_batch(definition.key, mode, checksum, dry_run=False)
+            existing = self._find_batch(
+                definition.key,
+                mode,
+                checksum,
+                dry_run=False,
+                load_spec_checksum=load_spec_checksum,
+            )
             if existing is None:
                 raise ImportBatchInProgress(
                     "The same import file is already being processed."
@@ -456,11 +578,14 @@ class ImportBatchService:
             definition=definition,
         )
         errors: list[ImportRowError] = []
+        handler = definition.handler
+        if handler is None:
+            raise ImportDefinitionError(f"Import definition {definition.key!r} has no row handler.")
         outer = self._session.begin_nested()
         for row in rows:
             row_savepoint = self._session.begin_nested()
             try:
-                definition.handler(row, context)
+                handler(row, context)
             except ImportCommandError as exc:
                 row_savepoint.rollback()
                 errors.append(

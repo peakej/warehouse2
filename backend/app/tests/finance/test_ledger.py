@@ -546,6 +546,20 @@ def test_R2R_50_fiscal_year_start_month_is_a_setting(
     assert following.end_date == date(2027, 12, 31)
 
 
+def test_R2R_50_fiscal_years_follow_on_from_one_another(ledger_session: Session) -> None:
+    service = FiscalCalendarService(ledger_session)
+    years = [
+        service.generate_fiscal_year(4, actor="admin", today=date(2026, 4, 15)) for _ in range(3)
+    ]
+    ledger_session.commit()
+
+    assert [(year.start_date, year.end_date) for year in years] == [
+        (date(2026, 4, 1), date(2027, 3, 31)),
+        (date(2027, 4, 1), date(2028, 3, 31)),
+        (date(2028, 4, 1), date(2029, 3, 31)),
+    ]
+
+
 def test_R2R_51_sales_invoice_after_month_end_is_rejected(ledger_session: Session) -> None:
     # Resolve-level (no sales invoice aggregate yet): AR family.
     _generate(ledger_session)
@@ -1203,7 +1217,7 @@ def test_permission_catalogue_includes_ledger_scopes_and_roles(
 ) -> None:
     catalogue = set(ledger_session.execute(select(Permission.code)).scalars().all())
     assert catalogue >= LEDGER_SCOPES
-    assert PERMISSION_CATALOGUE_VERSION == "2026-12-29.22"
+    assert PERMISSION_CATALOGUE_VERSION == "2026-12-30.23"
 
     finance = _role_permissions(ledger_session, "FINANCE")
     assert finance >= {

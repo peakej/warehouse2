@@ -735,6 +735,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/definitions/{key}/template.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download an import definition template CSV
+         * @description Template generated from the definition: header plus its sample row.
+         */
+        get: operations["get_import_template_api_v1_imports_definitions__key__template_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports": {
         parameters: {
             query?: never;
@@ -744,7 +764,7 @@ export interface paths {
         };
         /**
          * List import batches
-         * @description List import batches newest first with pagination metadata.
+         * @description List import batches newest first, filtered by entity view (DL-01).
          */
         get: operations["list_import_batches_api_v1_imports_get"];
         put?: never;
@@ -782,6 +802,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/{import_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get persisted per-document results of a transactional batch
+         * @description Return document results with their row results (DL-07).
+         *
+         *     Full list (no pagination): document counts per batch are load-sized,
+         *     and the load centre renders them in one per-document table.
+         */
+        get: operations["get_import_documents_api_v1_imports__import_id__documents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/{import_id}/errors.csv": {
         parameters: {
             query?: never;
@@ -796,6 +839,250 @@ export interface paths {
         get: operations["get_import_errors_csv_api_v1_imports__import_id__errors_csv_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{import_id}/issues.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download committed import issues as CSV
+         * @description Stream committed issues spreadsheet-safely from batch evidence (DL-02).
+         */
+        get: operations["get_import_issues_csv_api_v1_imports__import_id__issues_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{import_id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reverse an eligible update-only import batch */
+        post: operations["reverse_import_batch_api_v1_imports__import_id__reverse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List my load sessions */
+        get: operations["list_load_sessions_api_v1_imports_sessions_get"];
+        put?: never;
+        /** Create an owner-scoped load session */
+        post: operations["create_load_session_api_v1_imports_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a load session with file and job status */
+        get: operations["get_load_session_api_v1_imports_sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/sessions/{session_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a streamed CSV file to a load session */
+        post: operations["add_load_session_file_api_v1_imports_sessions__session_id__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/sessions/{session_id}/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Discard one uncommitted load session file */
+        delete: operations["discard_load_session_file_api_v1_imports_sessions__session_id__files__file_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/sessions/{session_id}/files/{file_id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Profile a load session file before mapping */
+        post: operations["profile_load_session_file_api_v1_imports_sessions__session_id__files__file_id__profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/sessions/{session_id}/files/{file_id}/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pin mapping, recipes and aliases on a load session file */
+        put: operations["pin_load_session_mapping_api_v1_imports_sessions__session_id__files__file_id__mapping_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/sessions/{session_id}/files/{file_id}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate a load session file */
+        post: operations["validate_load_session_file_api_v1_imports_sessions__session_id__files__file_id__validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/sessions/{session_id}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Commit a load session in dependency order */
+        post: operations["commit_load_session_api_v1_imports_sessions__session_id__commit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/sessions/{session_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard uncommitted files of a load session */
+        post: operations["discard_load_session_api_v1_imports_sessions__session_id__discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/mapping-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List shared mapping profiles */
+        get: operations["list_mapping_profiles_api_v1_imports_mapping_profiles_get"];
+        put?: never;
+        /** Create a shared mapping profile */
+        post: operations["create_mapping_profile_api_v1_imports_mapping_profiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/mapping-profiles/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit a shared mapping profile */
+        put: operations["update_mapping_profile_api_v1_imports_mapping_profiles__profile_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/aliases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List code aliases (built-in starter set plus company rows) */
+        get: operations["list_aliases_api_v1_imports_aliases_get"];
+        put?: never;
+        /** Create or update a company code alias */
+        post: operations["upsert_alias_api_v1_imports_aliases_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3594,6 +3881,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/budgets/{budget_id}/amounts.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a budget as a CSV file that can be imported
+         * @description An empty budget gives a blank line for every period of every usable account.
+         */
+        get: operations["export_budget_api_v1_budgets__budget_id__amounts_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{budget_id}/import/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a budget CSV file without saving it */
+        post: operations["check_budget_import_api_v1_budgets__budget_id__import_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{budget_id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a CSV file into a draft budget
+         * @description Every line is saved, or none.
+         */
+        post: operations["import_budget_api_v1_budgets__budget_id__import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock/balances": {
         parameters: {
             query?: never;
@@ -5799,6 +6143,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/financial/budget-vs-actual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Budget vs actual
+         * @description Whole periods; the current period and the active budget by default.
+         */
+        get: operations["budget_vs_actual_api_v1_reports_financial_budget_vs_actual_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/financial/balance-sheet": {
         parameters: {
             query?: never;
@@ -7504,6 +7868,31 @@ export interface components {
             /** Grand Total Open */
             grand_total_open: string;
         };
+        /** AliasRequest */
+        AliasRequest: {
+            /** Domain */
+            domain: string;
+            /** Alias */
+            alias: string;
+            /** Canonical */
+            canonical: string;
+        };
+        /** AliasResponse */
+        AliasResponse: {
+            /** Id */
+            id?: string | null;
+            /** Domain */
+            domain: string;
+            /** Alias */
+            alias: string;
+            /** Canonical */
+            canonical: string;
+            /**
+             * Source
+             * @default company
+             */
+            source: string;
+        };
         /**
          * AllocationLineResultOut
          * @description Per-line allocation outcome (stock quantities).
@@ -8567,6 +8956,43 @@ export interface components {
             value_id: string;
         };
         /**
+         * BudgetImportCheckOut
+         * @description What a file would do to a draft. A file with errors cannot be imported.
+         */
+        BudgetImportCheckOut: {
+            /** Line Count */
+            line_count: number;
+            /** Added */
+            added: number;
+            /** Changed */
+            changed: number;
+            /** Cleared */
+            cleared: number;
+            /** Unchanged */
+            unchanged: number;
+            /** Error Count */
+            error_count: number;
+            /**
+             * Errors
+             * @description The first 200 errors.
+             */
+            errors: components["schemas"]["BudgetImportErrorOut"][];
+        };
+        /**
+         * BudgetImportErrorOut
+         * @description One problem in an import file; ``row`` is the line in the file.
+         */
+        BudgetImportErrorOut: {
+            /** Row */
+            row: number;
+            /** Column */
+            column: string;
+            /** Message */
+            message: string;
+            /** Value */
+            value?: string | null;
+        };
+        /**
          * BudgetOut
          * @description A budget version without its rows.
          */
@@ -8746,6 +9172,102 @@ export interface components {
             notes?: string | null;
             /** Rows */
             rows?: components["schemas"]["BudgetRowInput"][];
+        };
+        /** BudgetVarianceMetaOut */
+        BudgetVarianceMetaOut: {
+            /** Dimension Id */
+            dimension_id: string | null;
+            /** Dimension Mode */
+            dimension_mode: string | null;
+            /** Dimension Value Id */
+            dimension_value_id: string | null;
+            /** Dimension Code */
+            dimension_code: string | null;
+            /** Dimension Value Code */
+            dimension_value_code: string | null;
+            /** Report Key */
+            report_key: string;
+            /** Show Zeros */
+            show_zeros: boolean;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Budget Id
+             * Format: uuid
+             */
+            budget_id: string;
+            /** Budget Name */
+            budget_name: string;
+            /** Budget Version Number */
+            budget_version_number: number;
+            /** Budget Status */
+            budget_status: string;
+            /** Period From */
+            period_from: number;
+            /** Period To */
+            period_to: number;
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /**
+             * Year Start Date
+             * Format: date
+             */
+            year_start_date: string;
+        };
+        /** BudgetVarianceOut */
+        BudgetVarianceOut: {
+            /** Data */
+            data: components["schemas"]["BudgetVarianceRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            totals: components["schemas"]["BudgetVarianceTotalsOut"];
+            meta: components["schemas"]["BudgetVarianceMetaOut"];
+        };
+        /** BudgetVarianceRowOut */
+        BudgetVarianceRowOut: {
+            /** Account Id */
+            account_id: string | null;
+            /** Account Code */
+            account_code: string | null;
+            /** Account Name */
+            account_name: string;
+            /** Account Type */
+            account_type: string | null;
+            /** Row Kind */
+            row_kind: string;
+            /** Section */
+            section: string | null;
+            /** Depth */
+            depth: number;
+            /** Dimension Value Id */
+            dimension_value_id: string | null;
+            /** Dimension Value Code */
+            dimension_value_code: string | null;
+            /** Dimension Value Name */
+            dimension_value_name: string | null;
+            /** Dimension Bucket Label */
+            dimension_bucket_label: string | null;
+            period: components["schemas"]["VarianceFiguresOut"];
+            year_to_date: components["schemas"]["VarianceFiguresOut"];
+        };
+        /** BudgetVarianceTotalsOut */
+        BudgetVarianceTotalsOut: {
+            period_income: components["schemas"]["VarianceFiguresOut"];
+            period_expenses: components["schemas"]["VarianceFiguresOut"];
+            period_profit: components["schemas"]["VarianceFiguresOut"];
+            year_to_date_income: components["schemas"]["VarianceFiguresOut"];
+            year_to_date_expenses: components["schemas"]["VarianceFiguresOut"];
+            year_to_date_profit: components["schemas"]["VarianceFiguresOut"];
         };
         /**
          * BulkActionResponse
@@ -9056,15 +9578,21 @@ export interface components {
          * ChatRequest
          * @description Body of ``POST /assistant/chat``.
          *
-         *     The redesign spec mentions an optional ``page`` field, but feature 48's
-         *     engine has no page-context seam and slice 2c owns validated page context;
-         *     no page field is accepted here (recorded open question).
+         *     ``page`` is the optional page context (slice 2c, AST-09): the final wire
+         *     shape is ``{"entity_type": "<record type>", "entity_id": "<uuid>"}`` —
+         *     see :class:`~app.domains.assistant.page_context.PageContext` for the
+         *     supported entity types. The server validates it against the actor's
+         *     permissions and location scope and derives every prompt detail from the
+         *     loaded record; an unsupported, missing, malformed or invisible entity is
+         *     omitted silently and the turn proceeds normally. ``page`` is part of the
+         *     request body, so it joins the X-10 idempotency fingerprint.
          */
         ChatRequest: {
             /** Conversation Id */
             conversation_id?: string | null;
             /** Message */
             message: string;
+            page?: components["schemas"]["PageContext"] | null;
         };
         /**
          * CleanupStatusOut
@@ -9108,6 +9636,32 @@ export interface components {
             type: "column";
             /** Blocks */
             blocks?: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"])[];
+        };
+        /**
+         * CommitResponse
+         * @description Per-file commit outcomes for a load session.
+         */
+        CommitResponse: {
+            session?: components["schemas"]["LoadSessionResponse"] | null;
+            /**
+             * Batches
+             * @default []
+             */
+            batches: components["schemas"]["ImportBatchResponse"][];
+            /** Failed File Id */
+            failed_file_id?: string | null;
+            /**
+             * Blocked File Ids
+             * @default []
+             */
+            blocked_file_ids: string[];
+            /**
+             * Issues
+             * @default []
+             */
+            issues: {
+                [key: string]: unknown;
+            }[];
         };
         /**
          * CompanyDefaultFulfilmentMethodUpdateRequest
@@ -11712,11 +12266,25 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "CREATE" | "UPDATE";
+            mode: "CREATE" | "UPDATE" | "UPSERT";
             /** File Name */
             file_name: string;
             /** Checksum */
             checksum: string;
+            /** Load Spec Checksum */
+            load_spec_checksum?: string | null;
+            /** Definition Version */
+            definition_version?: string | null;
+            /** Load Spec */
+            load_spec?: {
+                [key: string]: unknown;
+            } | null;
+            /** Approved Plan */
+            approved_plan?: {
+                [key: string]: unknown;
+            } | null;
+            /** Approved Plan Checksum */
+            approved_plan_checksum?: string | null;
             /**
              * Status
              * @enum {string}
@@ -11777,13 +12345,78 @@ export interface components {
             columns: components["schemas"]["ImportColumnResponse"][];
             /** Dependencies */
             dependencies: string[];
+            /**
+             * Version
+             * @default 1
+             */
+            version: string;
+            /**
+             * Natural Key Columns
+             * @default []
+             */
+            natural_key_columns: string[];
+            /**
+             * Kind
+             * @default MASTER
+             */
+            kind: string;
+            /** Document Group Column */
+            document_group_column?: string | null;
+        };
+        /**
+         * ImportDocumentResultResponse
+         * @description One persisted per-document outcome with its row results (DL-07).
+         */
+        ImportDocumentResultResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /** Definition Key */
+            definition_key: string;
+            /** Document Group Key */
+            document_group_key: string;
+            /** Document Type */
+            document_type?: string | null;
+            /** Document Id */
+            document_id?: string | null;
+            /** Document Number */
+            document_number?: string | null;
+            /** Outcome */
+            outcome: string;
+            /**
+             * Issues
+             * @default []
+             */
+            issues: {
+                [key: string]: unknown;
+            }[];
+            /** Reversal Outcome */
+            reversal_outcome?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Rows
+             * @default []
+             */
+            rows: components["schemas"]["ImportRowResultResponse"][];
         };
         /**
          * ImportMode
          * @description Create is the default; update matches on the immutable code.
+         *
+         *     ``UPSERT`` (feature 23, DL-06) creates when the natural key is absent and
+         *     updates when it exists; the per-row operation is decided by the engine
+         *     from the definition's ``find_existing`` hook and recorded in the plan.
          * @enum {string}
          */
-        ImportMode: "CREATE" | "UPDATE";
+        ImportMode: "CREATE" | "UPDATE" | "UPSERT";
         /**
          * ImportOutcomeResponse
          * @description Dry-run or validation outcome with no stored batch for a dry run.
@@ -11822,6 +12455,37 @@ export interface components {
             message: string;
             /** Value */
             value?: string | null;
+        };
+        /**
+         * ImportRowResultResponse
+         * @description One persisted per-row outcome of a transactional batch (DL-07).
+         */
+        ImportRowResultResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /** Document Result Id */
+            document_result_id?: string | null;
+            /** Document Group Key */
+            document_group_key?: string | null;
+            /** Source Row */
+            source_row: number;
+            /** Outcome */
+            outcome: string;
+            /**
+             * Issues
+             * @default []
+             */
+            issues: {
+                [key: string]: unknown;
+            }[];
         };
         /**
          * IncotermOut
@@ -12479,6 +13143,151 @@ export interface components {
             can_open: boolean;
         };
         /**
+         * LoadSessionFileResponse
+         * @description One file child of a load session, including its job progress.
+         */
+        LoadSessionFileResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /** Definition Key */
+            definition_key: string;
+            /** Mode */
+            mode: string;
+            /** Position */
+            position: number;
+            /** File Name */
+            file_name: string;
+            /** Source Checksum */
+            source_checksum: string;
+            /** Load Spec Checksum */
+            load_spec_checksum?: string | null;
+            /** Load Spec */
+            load_spec?: {
+                [key: string]: unknown;
+            } | null;
+            /** Mapping Profile Id */
+            mapping_profile_id?: string | null;
+            /**
+             * Mapping
+             * @default {}
+             */
+            mapping: {
+                [key: string]: unknown;
+            };
+            /**
+             * Recipes
+             * @default []
+             */
+            recipes: unknown[];
+            /**
+             * Resolved Aliases
+             * @default {}
+             */
+            resolved_aliases: {
+                [key: string]: unknown;
+            };
+            /**
+             * Column Profile
+             * @default {}
+             */
+            column_profile: {
+                [key: string]: unknown;
+            };
+            /**
+             * Cleanliness
+             * @default {}
+             */
+            cleanliness: {
+                [key: string]: unknown;
+            };
+            /**
+             * Issues
+             * @default []
+             */
+            issues: {
+                [key: string]: unknown;
+            }[];
+            /** Execution Plan */
+            execution_plan?: {
+                [key: string]: unknown;
+            } | null;
+            /** Plan Checksum */
+            plan_checksum?: string | null;
+            /**
+             * Revision
+             * @default 1
+             */
+            revision: number;
+            /** Status */
+            status: string;
+            /** Import Batch Id */
+            import_batch_id?: string | null;
+            /** Job Id */
+            job_id?: string | null;
+            /** Job Status */
+            job_status?: string | null;
+            /** Job Progress */
+            job_progress?: number | null;
+            /**
+             * Valid Row Count
+             * @default 0
+             */
+            valid_row_count: number;
+            /**
+             * Error Count
+             * @default 0
+             */
+            error_count: number;
+            /**
+             * Warning Count
+             * @default 0
+             */
+            warning_count: number;
+            /**
+             * Skip Count
+             * @default 0
+             */
+            skip_count: number;
+            /** Last Touched At */
+            last_touched_at?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /**
+         * LoadSessionResponse
+         * @description An owner-scoped load session with its files.
+         */
+        LoadSessionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Owner */
+            owner: string;
+            /** Status */
+            status: string;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Files
+             * @default []
+             */
+            files: components["schemas"]["LoadSessionFileResponse"][];
+        };
+        /**
          * LocationCreateRequest
          * @description Create a location inside a warehouse.
          */
@@ -12834,6 +13643,96 @@ export interface components {
             /** Movements */
             movements: components["schemas"]["TraceMovementOut"][];
         };
+        /** MappingProfileRequest */
+        MappingProfileRequest: {
+            /** Definition Key */
+            definition_key: string;
+            /** Source System */
+            source_system: string;
+            /** Name */
+            name: string;
+            /**
+             * Mapping
+             * @default {}
+             */
+            mapping: {
+                [key: string]: unknown;
+            };
+            /**
+             * Recipes
+             * @default []
+             */
+            recipes: unknown[];
+        };
+        /** MappingProfileResponse */
+        MappingProfileResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Definition Key */
+            definition_key: string;
+            /** Source System */
+            source_system: string;
+            /** Name */
+            name: string;
+            /**
+             * Mapping
+             * @default {}
+             */
+            mapping: {
+                [key: string]: unknown;
+            };
+            /**
+             * Recipes
+             * @default []
+             */
+            recipes: unknown[];
+            /** Created By */
+            created_by?: string | null;
+            /** Updated By */
+            updated_by?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** MappingProfileUpdateRequest */
+        MappingProfileUpdateRequest: {
+            /** Source System */
+            source_system?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Mapping */
+            mapping?: {
+                [key: string]: unknown;
+            } | null;
+            /** Recipes */
+            recipes?: unknown[] | null;
+        };
+        /**
+         * MappingRequest
+         * @description Pin mapping/recipes/options/aliases on a session file.
+         */
+        MappingRequest: {
+            /** Mapping */
+            mapping?: {
+                [key: string]: unknown;
+            } | null;
+            /** Recipes */
+            recipes?: unknown[] | null;
+            /** Options */
+            options?: {
+                [key: string]: unknown;
+            } | null;
+            /** Resolved Aliases */
+            resolved_aliases?: {
+                [key: string]: unknown;
+            } | null;
+            /** Profile Id */
+            profile_id?: string | null;
+        };
         /**
          * MatchOut
          * @description One live reconciliation match row.
@@ -13037,6 +13936,34 @@ export interface components {
              * @enum {string}
              */
             type: "page_break";
+        };
+        /**
+         * PageContext
+         * @description Page reference sent with a chat message (feature 48 slice 2c).
+         *
+         *     Final wire shape: ``{"entity_type": "<type>", "entity_id": "<uuid>"}``.
+         *     Supported ``entity_type`` values are the assistant record types:
+         *     ``customer``, ``supplier``, ``product``, ``sales_order``,
+         *     ``purchase_order`` and ``sales_invoice``. Any other type, an unknown or
+         *     malformed id, a missing record or a record outside the actor's
+         *     permissions or location scope is omitted silently by the server: the turn
+         *     still runs, without a page-context block.
+         *
+         *     The client supplies only the type and id. Name, code and status in the
+         *     model prompt are derived from the loaded record; unknown keys (including
+         *     a client-supplied ``name`` or ``status``) are rejected.
+         */
+        PageContext: {
+            /**
+             * Entity Type
+             * @description Record type: customer, supplier, product, sales_order, purchase_order or sales_invoice.
+             */
+            entity_type: string;
+            /**
+             * Entity Id
+             * @description UUID of the record on the current page.
+             */
+            entity_id: string;
         };
         /**
          * PageMeta
@@ -15565,6 +16492,21 @@ export interface components {
             allow_negative_stock?: boolean | null;
             /** Default Location Id */
             default_location_id?: string | null;
+        };
+        /**
+         * ProfileResponse
+         * @description Pre-mapping column profile for one file (no cleanliness score).
+         */
+        ProfileResponse: {
+            /**
+             * File Id
+             * Format: uuid
+             */
+            file_id: string;
+            /** Column Profile */
+            column_profile: {
+                [key: string]: unknown;
+            };
         };
         /** ProfitLossBucketTotalOut */
         ProfitLossBucketTotalOut: {
@@ -18548,6 +19490,50 @@ export interface components {
             lot_number?: string | null;
             /** Serial Number */
             serial_number?: string | null;
+        };
+        /**
+         * ReversalResponse
+         * @description Outcome of a requested batch reversal.
+         *
+         *     Master reversals report ``reversed_rows``; transactional reversals
+         *     (DL-07) additionally report per-document ``documents`` entries
+         *     (``group_key``, ``outcome``, document identity and reversal detail)
+         *     plus ``reversed_documents`` / ``refused_documents`` counts.
+         */
+        ReversalResponse: {
+            /** Reversed */
+            reversed: boolean;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /**
+             * Reversed Rows
+             * @default 0
+             */
+            reversed_rows: number;
+            /** Reversed At */
+            reversed_at?: string | null;
+            /**
+             * Documents
+             * @default []
+             */
+            documents: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Reversed Documents
+             * @default 0
+             */
+            reversed_documents: number;
+            /**
+             * Refused Documents
+             * @default 0
+             */
+            refused_documents: number;
         };
         /** RoleCreateRequest */
         RoleCreateRequest: {
@@ -22972,6 +23958,22 @@ export interface components {
             negative_quantity: boolean;
         };
         /**
+         * VarianceFiguresOut
+         * @description Actual against budget; a blank budget is null, not zero (R2R-79/80).
+         */
+        VarianceFiguresOut: {
+            /** Actual */
+            actual: string;
+            /** Budget */
+            budget: string | null;
+            /** Variance */
+            variance: string;
+            /** Variance Percentage */
+            variance_percentage: string | null;
+            /** Outcome */
+            outcome: ("FAVOURABLE" | "ADVERSE") | null;
+        };
+        /**
          * VatCodeCreateRequest
          * @description Create a VAT code; rates are added afterwards.
          */
@@ -24970,6 +25972,46 @@ export interface operations {
             };
         };
     };
+    get_import_template_api_v1_imports_definitions__key__template_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Definition not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_import_batches_api_v1_imports_get: {
         parameters: {
             query?: {
@@ -25113,6 +26155,46 @@ export interface operations {
             };
         };
     };
+    get_import_documents_api_v1_imports__import_id__documents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDocumentResultResponse"][];
+                };
+            };
+            /** @description Batch not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_import_errors_csv_api_v1_imports__import_id__errors_csv_get: {
         parameters: {
             query?: never;
@@ -25138,6 +26220,653 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_import_issues_csv_api_v1_imports__import_id__issues_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Batch not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reverse_import_batch_api_v1_imports__import_id__reverse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReversalResponse"];
+                };
+            };
+            /** @description Batch not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Batch is not reversible, or records changed since the load. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_load_sessions_api_v1_imports_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadSessionResponse"][];
+                };
+            };
+        };
+    };
+    create_load_session_api_v1_imports_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadSessionResponse"];
+                };
+            };
+        };
+    };
+    get_load_session_api_v1_imports_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadSessionResponse"];
+                };
+            };
+            /** @description Load session not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_load_session_file_api_v1_imports_sessions__session_id__files_post: {
+        parameters: {
+            query: {
+                definition: string;
+                mode?: components["schemas"]["ImportMode"];
+                file_name?: string;
+                all_or_nothing?: boolean;
+            };
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadSessionFileResponse"];
+                };
+            };
+            /** @description Load session not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_load_session_file_api_v1_imports_sessions__session_id__files__file_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadSessionFileResponse"];
+                };
+            };
+            /** @description Load session file not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    profile_load_session_file_api_v1_imports_sessions__session_id__files__file_id__profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description Load session file not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pin_load_session_mapping_api_v1_imports_sessions__session_id__files__file_id__mapping_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadSessionFileResponse"];
+                };
+            };
+            /** @description Load session file not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_load_session_file_api_v1_imports_sessions__session_id__files__file_id__validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Synchronous validation result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadSessionFileResponse"];
+                };
+            };
+            /** @description Large file queued for async validation. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobResponse"];
+                };
+            };
+            /** @description Load session file not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    commit_load_session_api_v1_imports_sessions__session_id__commit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitResponse"];
+                };
+            };
+            /** @description Load session not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A file failed; later files are blocked. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    discard_load_session_api_v1_imports_sessions__session_id__discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadSessionResponse"];
+                };
+            };
+            /** @description Load session not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mapping_profiles_api_v1_imports_mapping_profiles_get: {
+        parameters: {
+            query?: {
+                definition_key?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingProfileResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_mapping_profile_api_v1_imports_mapping_profiles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingProfileResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_mapping_profile_api_v1_imports_mapping_profiles__profile_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingProfileUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingProfileResponse"];
+                };
+            };
+            /** @description Mapping profile not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_aliases_api_v1_imports_aliases_get: {
+        parameters: {
+            query?: {
+                domain?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AliasResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_alias_api_v1_imports_aliases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AliasRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AliasResponse"];
                 };
             };
             /** @description Validation Error */
@@ -33714,6 +35443,128 @@ export interface operations {
             };
         };
     };
+    export_budget_api_v1_budgets__budget_id__amounts_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_budget_import_api_v1_budgets__budget_id__import_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description A UTF-8 CSV file: account_code, period, amount and optional dimension. */
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetImportCheckOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_budget_api_v1_budgets__budget_id__import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description A UTF-8 CSV file: account_code, period, amount and optional dimension. */
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file has errors; nothing was saved. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_balances_api_v1_stock_balances_get: {
         parameters: {
             query?: {
@@ -39763,6 +41614,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfitLossOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    budget_vs_actual_api_v1_reports_financial_budget_vs_actual_get: {
+        parameters: {
+            query?: {
+                fiscal_year_id?: string | null;
+                budget_id?: string | null;
+                period_from?: number | null;
+                period_to?: number | null;
+                show_zeros?: boolean;
+                dimension_id?: string | null;
+                dimension_mode?: string | null;
+                dimension_value_id?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetVarianceOut"];
                 };
             };
             /** @description Validation Error */
