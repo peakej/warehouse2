@@ -5,6 +5,8 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from app.api.v1.routes import documents, health, imports, jobs
+from app.domains.assistant.chat_routes import router as assistant_chat_router
+from app.domains.assistant.conversation_routes import router as assistant_conversations_router
 from app.domains.assistant.routes import router as assistant_router
 from app.domains.catalog.routes import (
     product_categories_router,
@@ -25,6 +27,7 @@ from app.domains.finance.banking.reconciliation_routes import (
     statements_router,
 )
 from app.domains.finance.banking.routes import router as bank_accounts_router
+from app.domains.finance.budgets.routes import budgets_router
 from app.domains.finance.creditcontrol.disputes import router as creditcontrol_disputes_router
 from app.domains.finance.creditcontrol.history import router as creditcontrol_history_router
 from app.domains.finance.creditcontrol.promises import router as creditcontrol_promises_router
@@ -80,6 +83,7 @@ from app.domains.planning.routes import planned_pos_router as planned_pos_router
 from app.domains.planning.routes import router as planning_policies_router
 from app.domains.planning.routes import suggestions_router as planning_suggestions_router
 from app.domains.platform.attachments.routes import router as attachments_router
+from app.domains.platform.company_settings.routes import router as company_settings_router
 from app.domains.purchasing.invoices.routes import router as purchase_invoices_router
 from app.domains.purchasing.orders.routes import pricing_router as purchase_pricing_router
 from app.domains.purchasing.orders.routes import router as purchase_orders_router
@@ -127,6 +131,7 @@ router.include_router(jobs.router)
 router.include_router(documents.router)
 router.include_router(imports.router)
 router.include_router(attachments_router)
+router.include_router(company_settings_router)
 router.include_router(documents_design_router)
 router.include_router(email_settings_router)
 router.include_router(email_outbox_router)
@@ -168,6 +173,7 @@ router.include_router(journal_reversal_router)
 router.include_router(charge_definitions_router)
 router.include_router(dimensions_router)
 router.include_router(dimension_defaults_router)
+router.include_router(budgets_router)
 router.include_router(stock_router)
 router.include_router(stock_counts_router)
 router.include_router(lots_router)
@@ -212,3 +218,5 @@ router.include_router(creditcontrol_promises_router)
 router.include_router(creditcontrol_history_router)
 router.include_router(creditcontrol_reminders_router)
 router.include_router(assistant_router)
+router.include_router(assistant_conversations_router)
+router.include_router(assistant_chat_router)

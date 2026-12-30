@@ -17,6 +17,7 @@ from app.domains.charges import models as charges_models
 from app.domains.documents import models as documents_models
 from app.domains.emailing import models as emailing_models
 from app.domains.finance.banking import models as banking_models
+from app.domains.finance.budgets import models as budget_models
 from app.domains.finance.creditcontrol import models as creditcontrol_models
 from app.domains.finance.currency import models as currency_models
 from app.domains.finance.dimensions import models as dimension_models
@@ -32,6 +33,7 @@ from app.domains.partners import models as partners_models
 from app.domains.planning import models as planning_models
 from app.domains.platform import models as platform_models
 from app.domains.platform.attachments import models as attachment_models
+from app.domains.platform.company_settings import models as company_setting_models
 from app.domains.purchasing.invoices import models as purchase_invoice_models
 from app.domains.purchasing.orders import models as purchase_orders_models
 from app.domains.purchasing.receiving import models as receiving_models
@@ -56,7 +58,9 @@ _ = warehouse_models
 _ = partners_models
 _ = planning_models
 _ = attachment_models
+_ = company_setting_models
 _ = ledger_models
+_ = budget_models
 _ = currency_models
 _ = charges_models
 _ = dimension_models
