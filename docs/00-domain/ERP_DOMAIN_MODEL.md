@@ -76,7 +76,7 @@ flowchart LR
 | X-14 | Authorization is permission-based (`stock:post`, `sales:invoice:issue`, `accounting:period:close`, etc.). Roles are bundles of permissions; warehouse/location scoping is data-level. | `INV` |
 | X-15 | Segregation of duties: creating, approving, posting and paying are separate permissions. Approval applies only to commitments, planned POs and stock counts (X-26); a user cannot both create and approve the same high-value document unless explicitly granted both by an administrator and audited. | `POL` |
 | X-16 | Sensitive data (bank details, payroll-like data, secrets) is encrypted at rest and access is permission-gated and audited. | `INV` |
-| X-17 | Sessions expire; privileged actions require re-authentication; MFA is supported for administrators and finance users. Role create/update/permission saves require `identity:roles:manage` and an authenticated non-break-glass session but not fresh re-authentication; other privileged actions retain it. | `POL` `DECISION` |
+| X-17 | Sessions expire; privileged actions require re-authentication; MFA is supported for administrators and finance users. Role create/update/permission saves require `identity:roles:manage` and an authenticated non-break-glass session but not fresh re-authentication; other privileged actions retain it, except approval decisions, which need no fresh re-authentication (issue 153); the below-threshold override request still does. | `POL` `DECISION` |
 | X-18 | There is no implicit “god mode”. If an emergency override exists, it is explicit, time-bound and audited. | `POL` |
 
 ### 2.4 Audit, master data and integration
@@ -255,7 +255,7 @@ flowchart LR
 
 | ID | Rule | Tag |
 |---|---|---|
-| R2R-01 | The chart of accounts is seeded with system accounts at go-live: Cash at Bank (1100), Accounts Receivable (1200), Inventory (1300), Accounts Payable (2100), Goods Received Not Invoiced/GRNI (2150), VAT Output (2200), VAT Input (2300), Retained Earnings (3200), Year-End Clearing (3900), Sales Revenue (4100), COGS (5100), and Purchase Price Variance/PPV (5150). System accounts cannot be deleted or re-typed; their mapping is configuration, not hard-coded IDs. | `INV` |
+| R2R-01 | The chart of accounts is seeded with system accounts at go-live: Cash at Bank (1100), Accounts Receivable (1200), Inventory (1300), Accounts Payable (2100), Goods Received Not Invoiced/GRNI (2150), VAT Output (2200), VAT Input (1420), Retained Earnings (3200), Year-End Clearing (3900), Sales Revenue (4100), COGS (5100), and Purchase Price Variance/PPV (5150). System accounts cannot be deleted or re-typed; their mapping is configuration, not hard-coded IDs. | `INV` |
 | R2R-02 | Account codes are unique and immutable after use. Header accounts (`is_header`) group children and cannot be posted to. Control accounts (`is_control`) are posted only by their subledger. Inactive accounts cannot receive postings. An account carries a name and an optional description. | `INV` |
 | R2R-03 | Normal balance follows account type: ASSET/EXPENSE are debit-normal; LIABILITY/EQUITY/REVENUE are credit-normal. Reports apply the normal side; the ledger stores gross debits and credits. | `CALC` |
 | R2R-04 | Every journal entry has at least two lines. For each line, exactly one of debit or credit is greater than zero. Sum of debits equals sum of credits to 2 decimal places. | `INV` |
